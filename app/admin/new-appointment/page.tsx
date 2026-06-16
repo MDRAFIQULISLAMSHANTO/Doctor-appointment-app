@@ -73,7 +73,7 @@ export default function NewAppointmentPage() {
       if (!user) { router.replace("/admin/login"); return; }
       const { data: doc } = await supabase
         .from("doctors")
-        .select("id, name, specialty, hospital, services, currency")
+        .select("*")
         .eq("user_id", user.id).single();
       if (!doc) { router.replace("/admin/login"); return; }
       const d = doc as Doctor;

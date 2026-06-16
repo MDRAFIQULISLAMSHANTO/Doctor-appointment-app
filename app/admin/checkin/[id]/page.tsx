@@ -49,7 +49,7 @@ export default function CheckinPage() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { router.push("/admin/login"); return; }
 
-    const { data: doc } = await supabase.from("doctors").select("id, name, currency").eq("user_id", user.id).single();
+    const { data: doc } = await supabase.from("doctors").select("*").eq("user_id", user.id).single();
     if (!doc) { router.push("/admin/login"); return; }
     setDoctor(doc);
 

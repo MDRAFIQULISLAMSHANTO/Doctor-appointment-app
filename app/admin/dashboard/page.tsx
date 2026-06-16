@@ -171,13 +171,15 @@ export default function AdminDashboard() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { window.location.href = "/admin/login"; return; }
 
-    const { data: doc } = await supabase
+    // select("*") so a not-yet-migrated column (e.g. currency) can't fail the
+    // whole query and bounce a logged-in doctor back to login.
+    const { data: doc, error: docErr } = await supabase
       .from("doctors")
-      .select("id, slug, name, specialty, email, phone, hospital, address, city, bio, hours, services, plan, features, currency")
+      .select("*")
       .eq("user_id", user.id)
       .single();
 
-    if (!doc) { window.location.href = "/admin/login"; return; }
+    if (docErr || !doc) { window.location.href = "/admin/login"; return; }
     setDoctor(doc);
     setSettingsForm({ name: doc.name, specialty: doc.specialty, phone: doc.phone ?? "", hospital: doc.hospital ?? "", address: doc.address ?? "", bio: doc.bio ?? "", currency: doc.currency ?? "USD" });
 

@@ -62,7 +62,7 @@ export default function PatientDashboard() {
 
     const [patRes, docRes] = await Promise.all([
       supabase.from("patients").select("id, name, phone, age, gender").eq("user_id", user.id).single(),
-      supabase.from("doctors").select("id, name, specialty, hospital, slug, currency").eq("slug", slug).single(),
+      supabase.from("doctors").select("*").eq("slug", slug).single(),
     ]);
 
     if (!patRes.data) { window.location.href = `/${slug}/login`; return; }
