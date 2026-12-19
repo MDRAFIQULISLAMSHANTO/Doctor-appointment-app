@@ -87,6 +87,37 @@ where dp.doctor_id = g.doctor_id
     where a.doctor_id = dp.doctor_id and a.patient_id = dp.patient_id and a.guest_phone is null
   );
 
+-- Where a clinic has no copy, it sees the patient's own profile only if the
+-- link says so: patients who booked the doctor themselves, and links made
+-- before this update. Set once, when the column is first added, so running
+-- this file again never opens up links made later.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'doctor_patients' and column_name = 'shares_profile'
+  ) then
+    alter table doctor_patients add column shares_profile boolean not null default false;
+    update doctor_patients set shares_profile = true where name is null;
+  end if;
+end $$;
+
+-- Only the server (or the SQL editor) may change who an appointment belongs to.
+-- Without this, a signed-in doctor could point one of their own appointments
+-- at any patient and gain access to them.
+create or replace function appointments_keep_patient() returns trigger
+language plpgsql as $$
+begin
+  if new.patient_id is distinct from old.patient_id
+     and coalesce(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'role', '') in ('anon', 'authenticated') then
+    raise exception 'An appointment''s patient can only be changed by the server.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists appointments_keep_patient on appointments;
+create trigger appointments_keep_patient before update on appointments
+  for each row execute function appointments_keep_patient();
+
 update prescriptions r
 set patient_id = a.patient_id
 from appointments a

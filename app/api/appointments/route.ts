@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 
 // GET /api/appointments — fetch patient's appointments
 export async function GET() {
@@ -67,9 +67,17 @@ export async function POST(req: NextRequest) {
   // Mark slot as booked
   await supabase.from("booked_slots").insert({ doctor_id, date, time_slot });
 
-  // Link patient to doctor
-  await supabase.from("doctor_patients")
-    .upsert({ doctor_id, patient_id: patient.id }, { onConflict: "doctor_id,patient_id" });
+  // Link patient to doctor. The patient booked this doctor themselves, so the
+  // clinic may see the profile they wrote (shares_profile, migration 010).
+  // Written with the server key: patients have no write access to these links.
+  const svc = createServiceClient();
+  const link = await svc.from("doctor_patients")
+    .upsert({ doctor_id, patient_id: patient.id, shares_profile: true }, { onConflict: "doctor_id,patient_id" });
+  if (link.error) {
+    // Before migration 010 the column doesn't exist yet.
+    await svc.from("doctor_patients")
+      .upsert({ doctor_id, patient_id: patient.id }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
+  }
 
   return NextResponse.json({ appointment }, { status: 201 });
 }

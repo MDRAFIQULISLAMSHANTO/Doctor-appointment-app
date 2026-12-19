@@ -26,6 +26,9 @@ export async function GET(req: NextRequest) {
     .from("doctor_patients").select("*").eq("doctor_id", doctor.id).eq("patient_id", patient.id).maybeSingle();
   if (!link) return NextResponse.json({ patient: null });
 
-  const own = link.name ? { name: link.name, age: link.age ?? null, gender: link.gender ?? null } : {};
-  return NextResponse.json({ patient: { ...patient, ...own } });
+  // The clinic's own copy, else the shared profile only where the patient shared
+  // it (shares_profile; before migration 010 the column is absent: old links).
+  if (link.name) return NextResponse.json({ patient: { ...patient, name: link.name, age: link.age ?? null, gender: link.gender ?? null } });
+  if (link.shares_profile === false) return NextResponse.json({ patient: { ...patient, name: "Patient", age: null, gender: null } });
+  return NextResponse.json({ patient });
 }

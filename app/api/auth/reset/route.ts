@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { candidateEmails, isPlaceholderEmail, landingFor, roleOf } from "@/lib/auth/identity";
 import { passwordProblem } from "@/lib/auth/password";
+import { checkResetToken, RESET_COOKIE } from "@/lib/auth/resetToken";
 
 // POST /api/auth/reset
 // body: { identifier, code, password }   — code from the reset email
@@ -32,6 +33,11 @@ export async function POST(req: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Your reset session ended. Send a new code." }, { status: 401 });
+  // Without a code, only a browser that just opened the reset link may set a
+  // password this way. Anyone else changes it in Settings with the current one.
+  if (!code && !checkResetToken(req.cookies.get(RESET_COOKIE)?.value, user.id)) {
+    return NextResponse.json({ error: "This reset link has expired. Send a new code." }, { status: 401 });
+  }
 
   const { error: updErr } = await supabase.auth.updateUser({ password });
   if (updErr) {
@@ -40,5 +46,7 @@ export async function POST(req: NextRequest) {
   }
 
   const role = await roleOf(user.id, user.email);
-  return NextResponse.json({ redirect: role ? landingFor(role, null) : "/login" });
+  const res = NextResponse.json({ redirect: role ? landingFor(role, null) : "/login" });
+  res.cookies.set(RESET_COOKIE, "", { path: "/api/auth/reset", maxAge: 0 });
+  return res;
 }

@@ -34,21 +34,31 @@ export const PATIENT_COLS = "*";
 // allergies, blood group) lives on that clinic's doctor_patients row. A clinic
 // never sees or changes what another clinic or the patient wrote, so typing a
 // phone number at the front desk reveals nothing about who else knows them.
-// Links made before migration 010 have no copy yet; those clinics already
-// worked from the shared record, so it is shown until they edit it.
-export const PROFILE_COLS = "patient_id, name, age, gender, allergies, blood_group";
-export type Profile = { name?: string | null; age?: number | null; gender?: string | null; allergies?: string | null; blood_group?: string | null };
+// The shared record is shown only where the link says so (shares_profile):
+// links from before migration 010, and patients who booked this doctor
+// themselves. Anything else without a copy shows as "Patient", never the
+// shared details.
+export const PROFILE_COLS = "patient_id, name, age, gender, allergies, blood_group, shares_profile";
+export type Profile = {
+  name?: string | null;
+  age?: number | null;
+  gender?: string | null;
+  allergies?: string | null;
+  blood_group?: string | null;
+  shares_profile?: boolean | null;
+};
 
 export function toPatient(p: Row | null | undefined, profile?: Profile | null): Patient | null {
   if (!p) return null;
   const own = profile?.name ? profile : null;
+  const shared = !own && profile?.shares_profile === true;
   return {
     id: p.id,
     patient_code: p.patient_code ?? null,
-    name: own ? own.name! : p.name,
+    name: own ? own.name! : shared ? p.name : "Patient",
     phone: p.phone,
-    age: own ? own.age ?? null : p.age ?? null,
-    gender: own ? own.gender ?? null : p.gender ?? null,
+    age: own ? own.age ?? null : shared ? p.age ?? null : null,
+    gender: own ? own.gender ?? null : shared ? p.gender ?? null : null,
     allergies: profile?.allergies ?? null,
     blood_group: profile?.blood_group ?? null,
   };
@@ -88,8 +98,8 @@ export async function linkedPatients(ctx: DoctorCtx, raw: string, limit: number)
     queries = [
       base().or(idOrPhone.join(","), { referencedTable: "patients" }).limit(limit),
       base().ilike("name", `%${safe}%`).limit(limit),
-      // Links from before migration 010 have no copy yet: match the shared name.
-      base().is("name", null).ilike("patients.name", `%${safe}%`).limit(limit),
+      // Links that share the patient's own profile: match the shared name.
+      base().is("name", null).eq("shares_profile", true).ilike("patients.name", `%${safe}%`).limit(limit),
     ];
   }
   const found = new Map<string, { patient: Patient; first_visit: string | null }>();
@@ -217,7 +227,7 @@ export async function schemaReady(svc: DoctorCtx["svc"]) {
   const checks = await Promise.all([
     svc.from("patients").select("patient_code").limit(1),
     svc.from("prescriptions").select("vitals, complaints").limit(1),
-    svc.from("doctor_patients").select("name, allergies, blood_group").limit(1),
+    svc.from("doctor_patients").select("name, allergies, blood_group, shares_profile").limit(1),
   ]);
   schemaOk = checks.every((c) => !c.error);
   return schemaOk;

@@ -51,7 +51,8 @@ export async function POST(req: NextRequest) {
     if (!(await doctorHasPatient(ctx, body.patient_id))) return bad("That patient wasn't found.", 404);
     const { data } = await ctx.svc.from("patients").select(PATIENT_COLS).eq("id", body.patient_id).maybeSingle();
     if (!data) return bad("That patient wasn't found.", 404);
-    await ctx.svc.from("doctor_patients").upsert({ doctor_id: ctx.doctor.id, patient_id: data.id }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
+    // No link yet means an appointment the patient booked themselves: they shared their profile.
+    await ctx.svc.from("doctor_patients").upsert({ doctor_id: ctx.doctor.id, patient_id: data.id, shares_profile: true }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
     patient = toPatient(data, (await profilesFor(ctx, [data.id])).get(data.id))!;
   } else {
     const phone = cleanPhone(body.phone);

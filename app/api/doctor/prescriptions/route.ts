@@ -28,7 +28,8 @@ export async function POST(req: NextRequest) {
     patientId = p.id;
     await ctx.svc.from("appointments").update({ patient_id: patientId }).eq("id", apt.id);
   } else {
-    await ctx.svc.from("doctor_patients").upsert({ doctor_id: ctx.doctor.id, patient_id: patientId }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
+    // No link yet means the patient booked this visit themselves: they shared their profile.
+    await ctx.svc.from("doctor_patients").upsert({ doctor_id: ctx.doctor.id, patient_id: patientId, shares_profile: true }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
   }
 
   const medicines = normaliseMedicines(body.medicines).slice(0, 40);

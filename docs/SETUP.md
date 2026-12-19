@@ -15,6 +15,7 @@ What it does:
 - gives each clinic its own copy of a patient's details (name, age, sex, allergies, blood group), so clinics never see or change each other's notes;
 - adds the "in consultation" and "no-show" visit statuses;
 - adds the consultation fields (complaints, vitals, investigations, advice);
+- only lets the server change which patient an appointment belongs to;
 - removes the unused `otp_codes` table, which anyone could read.
 
 ### b. Supabase sign-in emails (Authentication → Emails / Sign In)
