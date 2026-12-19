@@ -72,6 +72,15 @@ export async function POST(req: NextRequest) {
   let patient_id: string | null = provided_patient_id ?? null;
   let portal_credentials: { phone: string; password: string } | null = null;
 
+  // A patient picked by id must already be one of this doctor's patients.
+  if (patient_id) {
+    const [{ data: link }, { count }] = await Promise.all([
+      svc.from("doctor_patients").select("patient_id").eq("doctor_id", doctor.id).eq("patient_id", patient_id).maybeSingle(),
+      svc.from("appointments").select("id", { count: "exact", head: true }).eq("doctor_id", doctor.id).eq("patient_id", patient_id),
+    ]);
+    if (!link && !count) return NextResponse.json({ error: "That patient wasn't found." }, { status: 404 });
+  }
+
   if (!patient_id && patient_phone) {
     const cleanPhone = patient_phone.replace(/\D/g, "");
 
@@ -152,8 +161,20 @@ export async function POST(req: NextRequest) {
 
   // Link patient to doctor (if real patient)
   if (patient_id) {
-    await svc.from("doctor_patients")
-      .upsert({ doctor_id: doctor.id, patient_id }, { onConflict: "doctor_id,patient_id" });
+    const { data: link } = await svc.from("doctor_patients")
+      .select("patient_id").eq("doctor_id", doctor.id).eq("patient_id", patient_id).maybeSingle();
+    if (!link) {
+      // First visit to this clinic: keep the details typed here as the clinic's
+      // own copy (migration 010), never another clinic's or the patient's.
+      const validGender = ["male", "female", "other"].includes(patient_gender) ? patient_gender : null;
+      const own = { name: (patient_name ?? "").trim() || "Patient", age: patient_age ? parseInt(String(patient_age)) || null : null, gender: validGender };
+      const ins = await svc.from("doctor_patients").insert({ doctor_id: doctor.id, patient_id, ...own });
+      if (ins.error) {
+        // Before migration 010 there are no copy columns: link without them.
+        await svc.from("doctor_patients")
+          .upsert({ doctor_id: doctor.id, patient_id }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
+      }
+    }
   }
 
   // ── Optional prescription ────────────────────────────────────────────────────

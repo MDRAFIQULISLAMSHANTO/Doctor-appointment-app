@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/server";
 
-// GET /api/admin/patients?phone=01XXXXXXXXX — search patient by phone
+// GET /api/admin/patients?phone=01XXXXXXXXX — find one of THIS doctor's patients
+// by phone. Patients of other clinics are not returned (they look new), so a
+// phone number can't be used to look up who is registered elsewhere.
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -17,6 +19,13 @@ export async function GET(req: NextRequest) {
   const svc = createServiceClient();
   const { data: patient } = await svc
     .from("patients").select("id, name, phone, age, gender, has_portal_access").eq("phone", phone).maybeSingle();
+  if (!patient) return NextResponse.json({ patient: null });
 
-  return NextResponse.json({ patient: patient ?? null });
+  // select("*") works before and after migration 010 (which adds the clinic's own copy).
+  const { data: link } = await svc
+    .from("doctor_patients").select("*").eq("doctor_id", doctor.id).eq("patient_id", patient.id).maybeSingle();
+  if (!link) return NextResponse.json({ patient: null });
+
+  const own = link.name ? { name: link.name, age: link.age ?? null, gender: link.gender ?? null } : {};
+  return NextResponse.json({ patient: { ...patient, ...own } });
 }

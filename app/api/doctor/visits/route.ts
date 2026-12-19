@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bad, cleanPhone, doctorHasPatient, ensurePatient, getDoctor, toPatient, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
+import { bad, cleanPhone, doctorHasPatient, ensurePatient, getDoctor, profilesFor, toPatient, toVisits, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 import type { Visit } from "@/lib/doctor/types";
 
 const VISIT_COLS = `*, patients(${PATIENT_COLS})`;
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   const { data, error } = await q.order("date").order("serial_number", { ascending: true, nullsFirst: false }).order("created_at").limit(500);
   if (error) return bad(error.message, 500);
-  const visits: Visit[] = (data ?? []).map(toVisit);
+  const visits: Visit[] = await toVisits(ctx, data ?? []);
 
   // Which of these already have a prescription (one cheap query).
   const ids = visits.map((v) => v.id);
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const { data } = await ctx.svc.from("patients").select(PATIENT_COLS).eq("id", body.patient_id).maybeSingle();
     if (!data) return bad("That patient wasn't found.", 404);
     await ctx.svc.from("doctor_patients").upsert({ doctor_id: ctx.doctor.id, patient_id: data.id }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
-    patient = toPatient(data)!;
+    patient = toPatient(data, (await profilesFor(ctx, [data.id])).get(data.id))!;
   } else {
     const phone = cleanPhone(body.phone);
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     .not("status", "in", "(cancelled,no-show)")
     .limit(1)
     .maybeSingle();
-  if (existing) return NextResponse.json({ visit: toVisit(existing), existing: true });
+  if (existing) return NextResponse.json({ visit: (await toVisits(ctx, [existing]))[0], existing: true });
 
   const { data: last } = await ctx.svc
     .from("appointments")
@@ -107,5 +107,5 @@ export async function POST(req: NextRequest) {
     .select(VISIT_COLS)
     .single();
   if (error) return bad(error.message, 500);
-  return NextResponse.json({ visit: toVisit(created) }, { status: 201 });
+  return NextResponse.json({ visit: (await toVisits(ctx, [created]))[0] }, { status: 201 });
 }

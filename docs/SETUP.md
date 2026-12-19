@@ -12,6 +12,7 @@ Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.
 What it does:
 - gives every patient a permanent ID (`P100001`, `P100002`, …), printed as a barcode on prescriptions;
 - turns guest bookings into real patient records, and links every past prescription to its patient;
+- gives each clinic its own copy of a patient's details (name, age, sex, allergies, blood group), so clinics never see or change each other's notes;
 - adds the "in consultation" and "no-show" visit statuses;
 - adds the consultation fields (complaints, vitals, investigations, advice);
 - removes the unused `otp_codes` table, which anyone could read.
@@ -48,7 +49,8 @@ Supabase (one project)
 
 - Each doctor is one row in `doctors` with a unique `slug`; their public page is `bookmydoc.online/<slug>`.
 - Every appointment, prescription and schedule row carries `doctor_id`.
-- Patients are shared people (one person can see several doctors); `doctor_patients` records which doctors a patient belongs to.
+- Patients are shared people: one phone number = one patient record, one Patient ID and one portal login, so a patient sees all their doctors in one place. `doctor_patients` records which doctors a patient belongs to.
+- Each clinic keeps its own copy of the patient's details on that `doctor_patients` row. When a front desk enters a phone number that another clinic already knows, the new clinic sees only what it typed. It never sees the other clinic's name, age, allergies or visits, and its edits never change theirs.
 - The doctor workspace reads data only through server routes that check the signed-in doctor and filter by their `doctor_id`. A doctor can only open patients linked to them.
 
 **Adding a new doctor (tenant):**

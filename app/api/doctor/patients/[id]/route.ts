@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bad, doctorHasPatient, getDoctor, toPatient, toRx, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
+import { bad, doctorHasPatient, getDoctor, profilesFor, toPatient, toRx, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 
 // GET /api/doctor/patients/:id → the patient, their visits and prescriptions with this doctor.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -18,30 +18,39 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     ctx.svc.from("prescriptions").select("*").eq("doctor_id", ctx.doctor.id).eq("patient_id", id).order("created_at", { ascending: false }).limit(100),
   ]);
 
+  const profile = (await profilesFor(ctx, [id])).get(id);
   return NextResponse.json({
-    patient: toPatient(p),
-    visits: (visits.data ?? []).map(toVisit),
+    patient: toPatient(p, profile),
+    visits: (visits.data ?? []).map((v: Parameters<typeof toVisit>[0]) => toVisit(v, profile)),
     prescriptions: (rx.data ?? []).map(toRx),
     linked: true,
   });
 }
 
 // PATCH /api/doctor/patients/:id  body: { name?, age?, gender?, allergies?, blood_group? }
+// Changes this clinic's copy only. The shared record (what the patient or other
+// clinics see) is never changed here.
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await getDoctor();
   if (!ctx) return unauthorised();
   const { id } = await params;
   if (!(await doctorHasPatient(ctx, id))) return bad("That patient wasn't found.", 404);
+  const { data: p } = await ctx.svc.from("patients").select(PATIENT_COLS).eq("id", id).maybeSingle();
+  if (!p) return bad("That patient wasn't found.", 404);
+  const cur = toPatient(p, (await profilesFor(ctx, [id])).get(id))!;
+
   const body = await req.json().catch(() => ({}));
-  const patch: Record<string, unknown> = {};
-  if (typeof body.name === "string" && body.name.trim()) patch.name = body.name.trim();
-  if (body.age === null || body.age === "") patch.age = null;
-  else if (Number.isFinite(Number(body.age))) patch.age = Math.max(0, Math.min(130, Math.round(Number(body.age))));
-  if (body.gender === null || ["male", "female", "other"].includes(body.gender)) patch.gender = body.gender;
-  if (typeof body.allergies === "string") patch.allergies = body.allergies.trim() || null;
-  if (typeof body.blood_group === "string") patch.blood_group = body.blood_group.trim() || null;
-  if (Object.keys(patch).length === 0) return bad("Nothing to change.");
-  const { data, error } = await ctx.svc.from("patients").update(patch).eq("id", id).select(PATIENT_COLS).single();
+  const next = { name: cur.name, age: cur.age, gender: cur.gender, allergies: cur.allergies ?? null, blood_group: cur.blood_group ?? null };
+  if (typeof body.name === "string" && body.name.trim()) next.name = body.name.trim().slice(0, 120);
+  if (body.age === null || body.age === "") next.age = null;
+  else if (body.age !== undefined && Number.isFinite(Number(body.age))) next.age = Math.max(0, Math.min(130, Math.round(Number(body.age))));
+  if (body.gender === null || body.gender === "" || ["male", "female", "other"].includes(body.gender)) next.gender = body.gender || null;
+  if (typeof body.allergies === "string") next.allergies = body.allergies.trim().slice(0, 500) || null;
+  if (typeof body.blood_group === "string") next.blood_group = body.blood_group.trim().slice(0, 5) || null;
+
+  const { error } = await ctx.svc
+    .from("doctor_patients")
+    .upsert({ doctor_id: ctx.doctor.id, patient_id: id, ...next }, { onConflict: "doctor_id,patient_id" });
   if (error) return bad(error.message, 500);
-  return NextResponse.json({ patient: toPatient(data) });
+  return NextResponse.json({ patient: toPatient(p, next) });
 }

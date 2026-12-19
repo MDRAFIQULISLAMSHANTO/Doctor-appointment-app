@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bad, getDoctor, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
+import { bad, getDoctor, toVisits, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 import type { VisitStatus } from "@/lib/doctor/types";
 
 const ALLOWED: VisitStatus[] = ["scheduled", "checked-in", "in-consultation", "checked-out", "cancelled", "no-show"];
@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { data } = await ctx.svc.from("appointments").select(`*, patients(${PATIENT_COLS})`).eq("id", id).eq("doctor_id", ctx.doctor.id).maybeSingle();
   if (!data) return bad("That visit wasn't found.", 404);
   const { count } = await ctx.svc.from("prescriptions").select("id", { count: "exact", head: true }).eq("appointment_id", id);
-  return NextResponse.json({ visit: { ...toVisit(data), has_rx: (count ?? 0) > 0 } });
+  return NextResponse.json({ visit: { ...(await toVisits(ctx, [data]))[0], has_rx: (count ?? 0) > 0 } });
 }
 
 // PATCH /api/doctor/visits/:id   body: { status?, date?, time_slot?, fee? }
@@ -73,5 +73,5 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (moved && data.status !== "cancelled") {
     await ctx.svc.from("booked_slots").insert({ doctor_id: ctx.doctor.id, date: data.date, time_slot: data.time_slot });
   }
-  return NextResponse.json({ visit: toVisit(data) });
+  return NextResponse.json({ visit: (await toVisits(ctx, [data]))[0] });
 }

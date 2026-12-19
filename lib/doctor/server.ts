@@ -28,24 +28,90 @@ export const bad = (error: string, status = 400) => NextResponse.json({ error },
 
 export const PATIENT_COLS = "*";
 
-export function toPatient(p: Row | null | undefined): Patient | null {
+// ── Each clinic's own copy of a patient ─────────────────────────────────────
+// A patient is one shared person (one phone, one Patient ID, one portal
+// login). What a clinic records about them (name as written, age, sex,
+// allergies, blood group) lives on that clinic's doctor_patients row. A clinic
+// never sees or changes what another clinic or the patient wrote, so typing a
+// phone number at the front desk reveals nothing about who else knows them.
+// Links made before migration 010 have no copy yet; those clinics already
+// worked from the shared record, so it is shown until they edit it.
+export const PROFILE_COLS = "patient_id, name, age, gender, allergies, blood_group";
+export type Profile = { name?: string | null; age?: number | null; gender?: string | null; allergies?: string | null; blood_group?: string | null };
+
+export function toPatient(p: Row | null | undefined, profile?: Profile | null): Patient | null {
   if (!p) return null;
+  const own = profile?.name ? profile : null;
   return {
     id: p.id,
     patient_code: p.patient_code ?? null,
-    name: p.name,
+    name: own ? own.name! : p.name,
     phone: p.phone,
-    age: p.age ?? null,
-    gender: p.gender ?? null,
-    allergies: p.allergies ?? null,
-    blood_group: p.blood_group ?? null,
+    age: own ? own.age ?? null : p.age ?? null,
+    gender: own ? own.gender ?? null : p.gender ?? null,
+    allergies: profile?.allergies ?? null,
+    blood_group: profile?.blood_group ?? null,
   };
 }
 
-export function toVisit(a: Row): Visit {
+/** This clinic's copies for these patients, by patient id. */
+export async function profilesFor(ctx: DoctorCtx, ids: (string | null | undefined)[]) {
+  const uniq = [...new Set(ids.filter((x): x is string => !!x))];
+  const map = new Map<string, Profile>();
+  // In batches, so a long list never outgrows the request URL.
+  const batches: string[][] = [];
+  for (let i = 0; i < uniq.length; i += 100) batches.push(uniq.slice(i, i + 100));
+  const results = await Promise.all(
+    batches.map((ids) => ctx.svc.from("doctor_patients").select(PROFILE_COLS).eq("doctor_id", ctx.doctor.id).in("patient_id", ids)),
+  );
+  for (const { data } of results) for (const r of (data ?? []) as (Profile & { patient_id: string })[]) map.set(r.patient_id, r);
+  return map;
+}
+
+/**
+ * This clinic's patients matching what was typed: Patient ID (or a scanned
+ * barcode), phone, or the name as this clinic knows it. No query → the most
+ * recent links. Never returns anyone outside this clinic.
+ */
+export async function linkedPatients(ctx: DoctorCtx, raw: string, limit: number) {
+  const base = () =>
+    ctx.svc.from("doctor_patients").select(`first_visit, ${PROFILE_COLS}, patients!inner(${PATIENT_COLS})`).eq("doctor_id", ctx.doctor.id);
+  const q = raw.trim();
+  let queries;
+  if (q.length < 2) {
+    queries = [base().order("first_visit", { ascending: false }).limit(limit)];
+  } else {
+    const safe = q.replace(/[%,()*\\]/g, " ").trim();
+    const digits = q.replace(/\D/g, "");
+    const idOrPhone = [`patient_code.ilike.%${safe}%`];
+    if (digits.length >= 4) idOrPhone.push(`phone.ilike.%${digits}%`);
+    queries = [
+      base().or(idOrPhone.join(","), { referencedTable: "patients" }).limit(limit),
+      base().ilike("name", `%${safe}%`).limit(limit),
+      // Links from before migration 010 have no copy yet: match the shared name.
+      base().is("name", null).ilike("patients.name", `%${safe}%`).limit(limit),
+    ];
+  }
+  const found = new Map<string, { patient: Patient; first_visit: string | null }>();
+  for (const { data } of await Promise.all(queries)) {
+    for (const r of (data ?? []) as Row[]) {
+      const p = toPatient(Array.isArray(r.patients) ? r.patients[0] : r.patients, r);
+      if (p && !found.has(p.id)) found.set(p.id, { patient: p, first_visit: r.first_visit ?? null });
+    }
+  }
+  return [...found.values()];
+}
+
+/** Visits with each patient shown as this clinic knows them. */
+export async function toVisits(ctx: DoctorCtx, rows: Row[]): Promise<Visit[]> {
+  const profiles = await profilesFor(ctx, rows.map((r) => r.patient_id));
+  return rows.map((r) => toVisit(r, profiles.get(r.patient_id)));
+}
+
+export function toVisit(a: Row, profile?: Profile | null): Visit {
   const p = Array.isArray(a.patients) ? a.patients[0] : a.patients;
   const patient =
-    toPatient(p) ??
+    toPatient(p, profile) ??
     (a.guest_name || a.guest_phone
       ? { id: "", patient_code: null, name: a.guest_name || "Patient", phone: a.guest_phone || "", age: a.guest_age ?? null, gender: a.guest_gender ?? null }
       : null);
@@ -97,9 +163,9 @@ export async function ensurePatient(
 ): Promise<Patient> {
   const { svc, doctor } = ctx;
   const phone = cleanPhone(input.phone);
+  const gender = input.gender && ["male", "female", "other"].includes(input.gender.toLowerCase()) ? input.gender.toLowerCase() : null;
   let { data: p } = await svc.from("patients").select(PATIENT_COLS).eq("phone", phone).maybeSingle();
   if (!p) {
-    const gender = input.gender && ["male", "female", "other"].includes(input.gender.toLowerCase()) ? input.gender.toLowerCase() : null;
     const ins = await svc
       .from("patients")
       .insert({ phone, name: input.name.trim() || "Patient", age: input.age ?? null, gender, has_portal_access: false, created_by_doctor_id: doctor.id })
@@ -114,8 +180,20 @@ export async function ensurePatient(
       p = ins.data;
     }
   }
-  await svc.from("doctor_patients").upsert({ doctor_id: doctor.id, patient_id: p!.id }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
-  return toPatient(p)!;
+  const { data: link } = await svc.from("doctor_patients").select(PROFILE_COLS).eq("doctor_id", doctor.id).eq("patient_id", p!.id).maybeSingle();
+  if (link) return toPatient(p, link)!;
+
+  // First visit to this clinic: the clinic's copy is what the front desk typed,
+  // never the details another clinic or the patient entered.
+  const own: Profile = { name: input.name.trim() || "Patient", age: input.age ?? null, gender };
+  const ins = await svc.from("doctor_patients").insert({ doctor_id: doctor.id, patient_id: p!.id, ...own });
+  if (ins.error) {
+    // Lost a race with another save for the same person: use that copy.
+    const again = await svc.from("doctor_patients").select(PROFILE_COLS).eq("doctor_id", doctor.id).eq("patient_id", p!.id).maybeSingle();
+    if (!again.data) throw new Error(ins.error.message);
+    return toPatient(p, again.data)!;
+  }
+  return toPatient(p, own)!;
 }
 
 /** True when this doctor has seen (or booked) this patient. */
@@ -136,10 +214,11 @@ export async function schemaReady(svc: DoctorCtx["svc"]) {
   if (schemaOk) return true;
   if (Date.now() - lastCheck < 15_000) return false;
   lastCheck = Date.now();
-  const [a, b] = await Promise.all([
+  const checks = await Promise.all([
     svc.from("patients").select("patient_code").limit(1),
     svc.from("prescriptions").select("vitals, complaints").limit(1),
+    svc.from("doctor_patients").select("name, allergies, blood_group").limit(1),
   ]);
-  schemaOk = !a.error && !b.error;
+  schemaOk = checks.every((c) => !c.error);
   return schemaOk;
 }

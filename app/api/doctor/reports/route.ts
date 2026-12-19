@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bad, getDoctor, unauthorised } from "@/lib/doctor/server";
+import { bad, getDoctor, profilesFor, toPatient, unauthorised } from "@/lib/doctor/server";
 import { normaliseMedicines } from "@/lib/doctor/types";
 
 const isDate = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const [visits, rx, links] = await Promise.all([
     ctx.svc
       .from("appointments")
-      .select("id, date, time_slot, status, fee, patient_id, is_manual, guest_name, patients(name, patient_code)")
+      .select("id, date, time_slot, status, fee, patient_id, is_manual, guest_name, patients(id, name, phone, age, gender, patient_code)")
       .eq("doctor_id", ctx.doctor.id)
       .gte("date", prevFrom)
       .lte("date", to)
@@ -30,9 +30,12 @@ export async function GET(req: NextRequest) {
   ]);
 
   type V = { id: string; date: string; time_slot: string; status: string; fee: number | null; patient_id: string | null; is_manual: boolean | null; guest_name: string | null; patients: unknown };
+  const rows = (visits.data ?? []) as V[];
+  const profiles = await profilesFor(ctx, rows.map((v) => v.patient_id));
   return NextResponse.json({
-    visits: ((visits.data ?? []) as V[]).map((v) => {
-      const p = (Array.isArray(v.patients) ? v.patients[0] : v.patients) as { name?: string; patient_code?: string } | null;
+    visits: rows.map((v) => {
+      const raw = (Array.isArray(v.patients) ? v.patients[0] : v.patients) as Parameters<typeof toPatient>[0];
+      const p = toPatient(raw, v.patient_id ? profiles.get(v.patient_id) : null);
       return { id: v.id, date: v.date, time: v.time_slot, status: v.status, fee: v.fee ?? 0, walk_in: !!v.is_manual, patient_id: v.patient_id, name: p?.name ?? v.guest_name ?? "Patient", code: p?.patient_code ?? null };
     }),
     prescriptions: ((rx.data ?? []) as { diagnosis: string | null; medicines: unknown }[]).map((r) => ({ diagnosis: r.diagnosis, medicines: normaliseMedicines(r.medicines).map((m) => m.name) })),

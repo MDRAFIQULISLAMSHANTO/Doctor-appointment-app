@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bad, ensurePatient, getDoctor, toRx, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
+import { bad, ensurePatient, getDoctor, toRx, toVisits, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 import { normaliseMedicines } from "@/lib/doctor/types";
 
 const text = (v: unknown, max = 4000) => (typeof v === "string" ? v.trim().slice(0, max) || null : null);
@@ -69,5 +69,5 @@ export async function POST(req: NextRequest) {
   }
   const { data: visit } = await ctx.svc.from("appointments").update(visitPatch).eq("id", apt.id).select(`*, patients(${PATIENT_COLS})`).single();
 
-  return NextResponse.json({ prescription: toRx(saved.data), visit: visit ? toVisit(visit) : null });
+  return NextResponse.json({ prescription: toRx(saved.data), visit: visit ? (await toVisits(ctx, [visit]))[0] : null });
 }

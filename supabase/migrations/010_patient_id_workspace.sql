@@ -9,8 +9,6 @@ begin;
 create sequence if not exists patient_code_seq start 100001;
 
 alter table patients add column if not exists patient_code text;
-alter table patients add column if not exists allergies text;
-alter table patients add column if not exists blood_group text;
 
 -- Give existing patients an ID in the order they joined.
 with ordered as (
@@ -25,6 +23,16 @@ alter table patients alter column patient_code set default ('P' || nextval('pati
 alter table patients alter column patient_code set not null;
 create unique index if not exists patients_patient_code_key on patients (patient_code);
 create index if not exists patients_name_idx on patients (lower(name));
+
+-- ── 1b. Each clinic keeps its own copy of a patient's details ──────────────
+-- One person = one patient record (shared by phone, Patient ID and portal
+-- login). What a clinic writes about them lives on its doctor_patients row,
+-- so one clinic never sees or changes what another clinic or the patient wrote.
+alter table doctor_patients add column if not exists name text;
+alter table doctor_patients add column if not exists age integer;
+alter table doctor_patients add column if not exists gender text;
+alter table doctor_patients add column if not exists allergies text;
+alter table doctor_patients add column if not exists blood_group text;
 
 -- ── 2. Guests become real patients, so every prescription has a patient ────
 insert into patients (phone, name, age, gender, has_portal_access, created_by_doctor_id)
@@ -57,6 +65,28 @@ where patient_id is not null
 group by doctor_id, patient_id
 on conflict (doctor_id, patient_id) do nothing;
 
+-- A clinic that only knew someone from guest bookings keeps the details typed
+-- at booking, not the profile another clinic or the patient wrote.
+update doctor_patients dp
+set name = g.name, age = g.age, gender = g.gender
+from (
+  select distinct on (doctor_id, patient_id)
+    doctor_id, patient_id,
+    coalesce(nullif(trim(guest_name), ''), 'Patient') as name,
+    guest_age as age,
+    case when lower(guest_gender) in ('male', 'female', 'other') then lower(guest_gender) end as gender
+  from appointments
+  where patient_id is not null and guest_phone is not null
+  order by doctor_id, patient_id, created_at desc
+) g
+where dp.doctor_id = g.doctor_id
+  and dp.patient_id = g.patient_id
+  and dp.name is null
+  and not exists (
+    select 1 from appointments a
+    where a.doctor_id = dp.doctor_id and a.patient_id = dp.patient_id and a.guest_phone is null
+  );
+
 update prescriptions r
 set patient_id = a.patient_id
 from appointments a
@@ -82,18 +112,14 @@ alter table prescriptions alter column diagnosis drop not null;
 create index if not exists prescriptions_patient_idx on prescriptions (patient_id, created_at desc);
 create index if not exists prescriptions_appointment_idx on prescriptions (appointment_id);
 
--- ── 5. Access rules: doctors can read the patients they see ────────────────
+-- ── 5. Access rules ────────────────────────────────────────────────────────
+-- Doctors read patients through the server (filtered to their own clinic), so
+-- there is no direct read on the shared patients table for doctors.
+drop policy if exists "doctor_read_patients" on patients;
+
 drop policy if exists "doctor_read_links" on doctor_patients;
 create policy "doctor_read_links" on doctor_patients for select
   using (doctor_id in (select id from doctors where user_id = auth.uid()));
-
-drop policy if exists "doctor_read_patients" on patients;
-create policy "doctor_read_patients" on patients for select
-  using (id in (
-    select dp.patient_id from doctor_patients dp
-    join doctors d on d.id = dp.doctor_id
-    where d.user_id = auth.uid()
-  ));
 
 -- ── 6. Security clean-up ───────────────────────────────────────────────────
 -- otp_codes was readable and writable by anyone and is not used by the app.
