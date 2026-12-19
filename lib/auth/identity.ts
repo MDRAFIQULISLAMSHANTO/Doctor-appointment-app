@@ -1,0 +1,111 @@
+// Server-only helpers for the single sign-in used by doctors and patients.
+// Doctors sign in with their email; patients were created with a phone-based
+// placeholder email (<digits>@patient.docapp.local) until they add a real one.
+// Either kind can type an email or a phone number on the same form.
+import "server-only";
+import { createServiceClient } from "@/lib/supabase/server";
+
+export type Role = "super_admin" | "doctor" | "patient";
+
+export const PLACEHOLDER_DOMAIN = "@patient.docapp.local";
+
+export function isEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
+
+export function isPlaceholderEmail(email: string | null | undefined) {
+  return !!email && email.toLowerCase().endsWith(PLACEHOLDER_DOMAIN);
+}
+
+/** The ways one Bangladeshi number can be stored: 01712345678, 8801712345678. */
+export function phoneVariants(value: string): string[] {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length < 6) return [];
+  const out = new Set<string>([digits]);
+  if (digits.startsWith("880")) out.add("0" + digits.slice(3));
+  if (digits.startsWith("0")) out.add("88" + digits);
+  return [...out];
+}
+
+/**
+ * Every auth email an identifier could belong to, most likely first.
+ * Never returns more than a handful, so a sign-in tries at most a few accounts.
+ */
+export async function candidateEmails(identifier: string): Promise<string[]> {
+  const raw = identifier.trim();
+  if (!raw) return [];
+  if (isEmail(raw)) return [raw.toLowerCase()];
+
+  const variants = phoneVariants(raw);
+  if (variants.length === 0) return [];
+  const svc = createServiceClient();
+  const out: string[] = [];
+
+  // Patients: the auth email may have changed from the placeholder to a real one.
+  const { data: patients } = await svc.from("patients").select("user_id").in("phone", variants).not("user_id", "is", null).limit(3);
+  for (const p of (patients ?? []) as { user_id: string }[]) {
+    const { data } = await svc.auth.admin.getUserById(p.user_id);
+    if (data?.user?.email) out.push(data.user.email.toLowerCase());
+  }
+  // Placeholder emails for patients whose profile row is missing or stored differently.
+  for (const v of variants) out.push(`${v}${PLACEHOLDER_DOMAIN}`);
+
+  // Doctors who saved this phone on their profile.
+  const { data: doctors } = await svc.from("doctors").select("email").in("phone", variants).limit(2);
+  for (const d of (doctors ?? []) as { email: string }[]) if (d.email) out.push(d.email.toLowerCase());
+
+  return [...new Set(out)].slice(0, 5);
+}
+
+/** What this signed-in user is, decided on the server. */
+export async function roleOf(userId: string, email: string | null | undefined): Promise<Role | null> {
+  if (email && process.env.SUPER_ADMIN_EMAIL && email.toLowerCase() === process.env.SUPER_ADMIN_EMAIL.toLowerCase()) return "super_admin";
+  const svc = createServiceClient();
+  const { data: doctor } = await svc.from("doctors").select("id").eq("user_id", userId).maybeSingle();
+  if (doctor) return "doctor";
+  const { data: patient } = await svc.from("patients").select("id").eq("user_id", userId).maybeSingle();
+  if (patient) return "patient";
+  return null;
+}
+
+export const HOME: Record<Role, string> = {
+  super_admin: "/super-admin",
+  doctor: "/doctor",
+  patient: "/patient",
+};
+
+/** Only same-site paths are allowed as a return address after sign-in. */
+export function safeNext(next: unknown): string | null {
+  if (typeof next !== "string" || next.length > 512) return null;
+  // Browsers drop tabs/newlines and treat a backslash like "/", which can turn a
+  // path into "//other-site". Refuse those, then keep only a same-site path.
+  if (/[\u0000-\u001f\u007f\\]/.test(next) || !next.startsWith("/") || next.startsWith("//")) return null;
+  let url: URL;
+  try {
+    url = new URL(next, "https://same.origin");
+  } catch {
+    return null;
+  }
+  if (url.origin !== "https://same.origin") return null;
+  const path = url.pathname + url.search + url.hash;
+  if (path.startsWith("/login") || path.startsWith("/forgot-password")) return null;
+  return path;
+}
+
+/** Where to send a user after sign-in: their `next` if it fits their role, else home. */
+export function landingFor(role: Role, next: string | null): string {
+  if (!next) return HOME[role];
+  const doctorArea = next.startsWith("/doctor") || next.startsWith("/admin");
+  const adminArea = next.startsWith("/super-admin");
+  if (role === "patient" && (doctorArea || adminArea)) return HOME[role];
+  if (role === "doctor" && (adminArea || next.startsWith("/patient"))) return HOME[role];
+  return next;
+}
+
+/** "sh****@gmail.com" — enough for a person to recognise their own address. */
+export function maskEmail(email: string) {
+  const [user, domain] = email.split("@");
+  if (!domain) return email;
+  const shown = user.slice(0, Math.min(2, user.length));
+  return `${shown}${"•".repeat(Math.max(2, user.length - shown.length))}@${domain}`;
+}

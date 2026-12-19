@@ -1,9 +1,50 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400;1,9..40,600&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@700&display=swap');
+/* Legacy fonts used inline by screens not yet redesigned; remove when they move. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif:ital,wght@0,400;0,700;1,400;1,700&family=Space+Grotesk:wght@700&display=swap");
+
+/* ============================================================================
+   Design tokens — "The Design System for SaaS" v2.6
+   Source of truth: the Figma library (Dev Mode CSS names are used verbatim).
+   Layers: Brand (one mode per product) → semantic Color / Typography / Spacing /
+   Radius / Effects → components. Screens use ONLY the semantic layer.
+   ========================================================================== */
 
 @import "tailwindcss";
 
+/* ── Brand layer ─────────────────────────────────────────────────────────────
+   One mode per product (handbook §5). Components never read --brand-* directly;
+   they go through the semantic --color-brand-* / --color-text-brand tokens.
+   Doctor portals override these per tenant (see lib/brand.ts). */
+:root,
+[data-brand="bookmydoc"] {
+  --brand-base: #0d7a66;          /* primary — 5.3:1 with white text */
+  --brand-hover: #0a6357;         /* one step darker */
+  --brand-pressed: #084f45;       /* two steps darker */
+  --brand-on-brand: #ffffff;
+  --brand-subtle: rgba(13, 122, 102, 0.10);
+  --brand-subtle-hover: rgba(13, 122, 102, 0.16);
+  --brand-ring: rgba(13, 122, 102, 0.24);
+  --brand-text: #0d7a66;          /* ≥ 4.5:1 on white */
+}
+
+/* Reference: the library's grayscale Default mode. */
+[data-brand="default"] {
+  --brand-base: #171717;
+  --brand-hover: #262626;
+  --brand-pressed: #333333;
+  --brand-on-brand: #ffffff;
+  --brand-subtle: #a3a3a31a;
+  --brand-subtle-hover: #a3a3a329;
+  --brand-ring: #a3a3a33d;
+  --brand-text: #171717;
+}
+
+/* ── Semantic tokens (Light mode) ────────────────────────────────────────────
+   Tailwind's default palette, type scale, radii and shadows are switched off
+   so only design-system tokens can be used. */
 @theme {
+  /* Tailwind defaults are kept while older screens move to the design system. */
+
+  /* Legacy brand names still used by screens not yet redesigned. */
   --color-primary: #14967F;
   --color-primary-dark: #0d7a66;
   --color-primary-light: #e8f5f2;
@@ -12,22 +53,441 @@
   --color-brand-dark: #191919;
   --color-brand-gray: #A3A3A3;
   --color-brand-light: #F4F4F5;
-  --font-sans: 'DM Sans', sans-serif;
+
+  /* Text */
+  --color-text-primary: #171717;
+  --color-text-secondary: #5c5c5c;
+  --color-text-tertiary: #6b6b6b;   /* placeholders and metadata only */
+  --color-text-disabled: #d1d1d1;
+  --color-text-inverted: #ffffff;
+
+  /* Icon */
+  --color-icon-primary: #171717;
+  --color-icon-secondary: #5c5c5c;
+  --color-icon-tertiary: #6b6b6b;
+  --color-icon-disabled: #d1d1d1;
+  --color-icon-inverted: #ffffff;
+
+  /* Border */
+  --color-border-primary: #171717;
+  --color-border-secondary: #d1d1d1;
+  --color-border-tertiary: #ebebeb;  /* card borders and dividers */
+  --color-border-stroke-inverted: #ffffff;
+  --color-border-error: #d02533;
+  --color-border-success: #1a7544;
+  --color-border-warning: #b75310;
+  --color-border-info: #335cff;
+  --color-border-disabled: #ebebeb;
+
+  /* Background */
+  --color-background-primary: #ffffff;
+  --color-background-secondary: #fafafa;
+  --color-background-tertiary: #ebebeb;
+  --color-background-pop: #d1d1d1;
+  --color-background-dark-strong: #171717;
+  --color-background-dark-medium: #262626;
+  --color-background-dark-soft: #333333;
+  --color-background-hover: #f5f5f5;
+  --color-background-pressed: #ebebeb;
+  --color-background-disabled: #f5f5f5;
+
+  /* Status (meaning only) */
+  --color-status-neutral-dark: #262626;
+  --color-status-neutral-base: #6b6b6b;
+  --color-status-neutral-light: #ebebeb;
+  --color-status-neutral-lighter: #f5f5f5;
+  --color-status-info-dark: #122368;
+  --color-status-info-base: #335cff;
+  --color-status-info-light: #c0d5ff;
+  --color-status-info-lighter: #ebf1ff;
+  --color-status-warning-dark: #71330a;
+  --color-status-warning-base: #b75310;
+  --color-status-warning-light: #ffd9c0;
+  --color-status-warning-lighter: #fff3eb;
+  --color-status-error-dark: #681219;
+  --color-status-error-base: #d02533;
+  --color-status-error-light: #ffc0c5;
+  --color-status-error-lighter: #ffebec;
+  --color-status-success-dark: #0b4627;
+  --color-status-success-base: #1a7544;
+  --color-status-success-light: #c2f5da;
+  --color-status-success-lighter: #e0faec;
+
+  /* Accent (categories only — tags, avatars, charts; never status) */
+  --color-accent-yellow-dark: #624c18;
+  --color-accent-yellow-base: #f6b51e;
+  --color-accent-yellow-light: #ffecc0;
+  --color-accent-yellow-lighter: #fffaeb;
+  --color-accent-purple-dark: #351a75;
+  --color-accent-purple-base: #7d52f4;
+  --color-accent-purple-light: #cac0ff;
+  --color-accent-purple-lighter: #efebff;
+  --color-accent-sky-dark: #124b68;
+  --color-accent-sky-base: #47c2ff;
+  --color-accent-sky-light: #c0eaff;
+  --color-accent-sky-lighter: #ebf8ff;
+  --color-accent-pink-dark: #68123d;
+  --color-accent-pink-base: #fb4ba3;
+  --color-accent-pink-light: #ffc0df;
+  --color-accent-pink-lighter: #ffebf4;
+  --color-accent-teal-dark: #0b463e;
+  --color-accent-teal-base: #22d3bb;
+  --color-accent-teal-light: #c2f5ee;
+  --color-accent-teal-lighter: #e4fbf8;
+
+  /* Chart (use in order) */
+  --color-chart-2: #7d52f4;
+  --color-chart-3: #22d3bb;
+  --color-chart-4: #fa7319;
+  --color-chart-5: #47c2ff;
+  --color-chart-6: #fb4ba3;
+  --color-chart-7: #f6b51e;
+  --color-chart-8: #335cff;
+  --color-chart-grid: #ebebeb;
+
+  /* Other */
+  --color-overlay-default: #3333333d;
+  --color-static-black: #171717;
+  --color-static-white: #ffffff;
+  --color-illustration-strong-400: #a3a3a3;
+  --color-illustration-sub-300: #d1d1d1;
+  --color-illustration-soft-200: #ebebeb;
+  --color-illustration-weak-100: #f5f5f5;
+
+  /* ── Typography (Desktop mode; Mobile overrides below) ── */
+  /* Brand font/family: Inter, with Noto Sans Bengali as the Bangla fallback (decision D6). */
+  --font-sans: var(--font-inter), "Inter", var(--font-bengali), "Noto Sans Bengali", ui-sans-serif, system-ui, sans-serif;
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --text-display: 72px;   --text-display--line-height: 88px;  --text-display--letter-spacing: -1.44px;
+  --text-title-1: 64px;   --text-title-1--line-height: 70px;  --text-title-1--letter-spacing: -0.8px;
+  --text-title-2: 40px;   --text-title-2--line-height: 48px;  --text-title-2--letter-spacing: -0.64px;
+  --text-title-3: 32px;   --text-title-3--line-height: 36px;  --text-title-3--letter-spacing: -0.6px;
+  --text-h1: 28px;        --text-h1--line-height: 32px;       --text-h1--letter-spacing: -0.56px;
+  --text-h2: 26px;        --text-h2--line-height: 30px;       --text-h2--letter-spacing: -0.26px;
+  --text-h3: 24px;        --text-h3--line-height: 28px;       --text-h3--letter-spacing: -0.24px;
+  --text-h4: 20px;        --text-h4--line-height: 24px;       --text-h4--letter-spacing: -0.2px;
+  --text-h5: 18px;        --text-h5--line-height: 24px;       --text-h5--letter-spacing: -0.18px;
+  --text-h6: 16px;        --text-h6--line-height: 22px;       --text-h6--letter-spacing: -0.16px;
+  --text-label-1: 18px;   --text-label-1--line-height: 20px;  --text-label-1--letter-spacing: -0.18px;
+  --text-label-2: 16px;   --text-label-2--line-height: 18px;  --text-label-2--letter-spacing: -0.16px;
+  --text-label-3: 14px;   --text-label-3--line-height: 16px;  --text-label-3--letter-spacing: -0.14px;
+  --text-label-4: 12px;   --text-label-4--line-height: 14px;  --text-label-4--letter-spacing: -0.12px;
+  --text-body-1: 16px;    --text-body-1--line-height: 22px;   --text-body-1--letter-spacing: 0px;
+  --text-body-2: 14px;    --text-body-2--line-height: 20px;   --text-body-2--letter-spacing: 0px;
+  --text-body-3: 12px;    --text-body-3--line-height: 16px;   --text-body-3--letter-spacing: 0px;
+  --text-tiny: 10px;      --text-tiny--line-height: 12px;     --text-tiny--letter-spacing: 0px;
+  --text-tiny-extended: 10px; --text-tiny-extended--line-height: 12px; --text-tiny-extended--letter-spacing: 1px;
+
+  /* ── Radius (spacing uses Tailwind's 4px multiplier: p-4 = spacing-16) ── */
+  --radius-0: 0px;
+  --radius-2: 2px;
+  --radius-4: 4px;
+  --radius-6: 6px;
+  --radius-8: 8px;
+  --radius-10: 10px;
+  --radius-12: 12px;
+  --radius-16: 16px;
+  --radius-20: 20px;
+  --radius-24: 24px;
+  --radius-40: 40px;
+  --radius-control: 999px;  /* Buttons, Text Input, Select */
+  --radius-card: 16px;      /* Card */
+  --radius-modal: 20px;     /* Modal, Drawer */
+
+  /* ── Effect styles ── */
+  --shadow-regular-xs: 0 1px 2px 0 #0a0d1408;
+  --shadow-regular-sm: 0 2px 4px 0 #1b1c1d0a;
+  --shadow-regular-md: 0 16px 32px -12px #0e121b1a;
+  --shadow-layered-xs: 0 1px 2px 0 #3333330a, 0 2px 4px 0 #3333330a, 0 4px 8px -2px #3333330f, 0 0 0 1px #3333330a, inset 0 -1px 1px -0.5px #3333330f;
+  --shadow-layered-sm: 0 1px 3px -1.5px #33333329, 0 5px 5px -2.5px #33333314, 0 12px 6px -6px #33333305, 0 16px 8px -8px #33333303, 0 0 0 1px #3333330a, inset 0 -0.5px 0.5px 0 #33333314;
+  --shadow-layered-md: 0 48px 48px -24px #3333330a, 0 24px 24px -12px #3333330a, 0 12px 12px -6px #3333330a, 0 6px 6px -3px #3333330a, 0 3px 3px -1.5px #33333305, 0 1px 1px 0.5px #3333330a, 0 0 0 1px #3333330a, inset 0 -1px 1px -0.5px #3333330f;
+  --shadow-layered-lg: 0 96px 96px -32px #3333330f, 0 48px 48px -24px #3333330a, 0 24px 24px -12px #3333330a, 0 12px 12px -6px #3333330a, 0 6px 6px -3px #3333330a, 0 3px 3px -1.5px #33333305, 0 1px 1px 0.5px #3333330a, 0 0 0 1px #3333330a, inset 0 -1px 1px -0.5px #3333330f;
+  --shadow-layered-tooltip: inset 0 -1px 1px -0.5px #1717170f, 0 0 0 1px #ebebeb, 0 48px 48px -24px #1717170a, 0 24px 24px -12px #1717170a, 0 12px 12px -6px #1717170a, 0 6px 6px -3px #1717170a, 0 3px 3px -1.5px #17171705, 0 1px 1px 0.5px #1717170a;
+  --shadow-focus-neutral: 0 0 0 2px #ffffff, 0 0 0 4px #a3a3a329;
+  --shadow-focus-error: 0 0 0 2px #ffffff, 0 0 0 4px #fb37481a;
+
+  /* ── Motion ── */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+  --animate-spin: spin 800ms linear infinite;
 }
 
-* {
-  box-sizing: border-box;
+/* Brand-aliased semantic tokens: `inline` so a per-tenant --brand-* override
+   on any ancestor flows through to every component. */
+@theme inline {
+  --color-brand-base: var(--brand-base);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-pressed: var(--brand-pressed);
+  --color-brand-subtle: var(--brand-subtle);
+  --color-brand-subtle-hover: var(--brand-subtle-hover);
+  --color-brand-ring: var(--brand-ring);
+  --color-text-brand: var(--brand-text);
+  --color-text-on-brand: var(--brand-on-brand);
+  --color-icon-brand: var(--brand-base);
+  --color-icon-on-brand: var(--brand-on-brand);
+  --color-border-brand: var(--brand-base);
+  --color-border-focus: var(--brand-base);
+  --color-background-selected: var(--brand-subtle);
+  --color-chart-1: var(--brand-base);
+  --shadow-focus-brand: 0 0 0 2px #ffffff, 0 0 0 4px var(--brand-ring);
 }
 
-html {
-  scroll-behavior: smooth;
+/* Remaining non-colour tokens, exposed with their design-system CSS names. */
+:root {
+  /* Spacing (handbook §8.4). Tailwind's 4px multiplier gives the same values
+     as classes (p-4 = spacing-16); these names are for custom CSS. */
+  --spacing-0: 0px;   --spacing-2: 2px;   --spacing-4: 4px;   --spacing-6: 6px;
+  --spacing-8: 8px;   --spacing-10: 10px; --spacing-12: 12px; --spacing-14: 14px;
+  --spacing-16: 16px; --spacing-20: 20px; --spacing-24: 24px; --spacing-32: 32px;
+  --spacing-40: 40px; --spacing-48: 48px; --spacing-56: 56px; --spacing-64: 64px;
+  --spacing-80: 80px; --spacing-96: 96px; --spacing-128: 128px;
+  /* Border width (§8.6) */
+  --border-width-0: 0px;
+  --border-width-1: 1px;
+  --border-width-2: 2px;
+  /* Component / Button — Medium mode (§8.1); sizes override in .btn-* */
+  --button-radius: var(--radius-control);
+  --button-gap: 8px;
+  --button-h-padding: 20px;
+  --button-icon-size: 20px;
+  /* Field heights (§14): X-Small 32 / Small 40 / Medium 48. With the v2.6
+     inside label the box grows by ~10 px through its vertical padding. */
+  --field-h-xs: 32px;
+  --field-h-sm: 40px;
+  --field-h-md: 48px;
+  /* Overlay and panel widths */
+  --modal-w-sm: 400px;
+  --modal-w-md: 560px;
+  --modal-w-lg: 720px;
+  --drawer-w-sm: 400px;
+  --drawer-w-md: 560px;
+  --toast-max-w: 400px;
+  --otp-max-w: 328px;
+  --sidebar-w: 264px;
+  --content-max-w: 1200px;
+  --marketing-max-w: 1432px;
+  /* Touch target minimum on mobile (§15). */
+  --touch-target: 44px;
+  --opacity-disabled: 0.4;
+  --opacity-overlay: 0.6;
+  --z-index-dropdown: 1000;
+  --z-index-sticky: 1100;
+  --z-index-overlay: 1200;
+  --z-index-modal: 1300;
+  --z-index-toast: 1400;
+  --z-index-tooltip: 1500;
+  --motion-duration-instant: 100ms;
+  --motion-duration-fast: 150ms;
+  --motion-duration-base: 200ms;
+  --motion-duration-slow: 300ms;
+  --motion-duration-slower: 400ms;
 }
 
-body {
-  font-family: 'DM Sans', sans-serif;
-  color: #191919;
-  background: #fff;
-  -webkit-font-smoothing: antialiased;
+/* Color → Dark mode (§8.2). Not shipped in the MVP (decision D7); a
+   [data-theme="dark"] block overriding the --color-* tokens goes here. */
+
+/* Typography → Mobile mode below 768 px (handbook §8.3: Display drops to 48/56). */
+@media (max-width: 767px) {
+  :root {
+    --text-display: 48px;
+    --text-display--line-height: 56px;
+    --text-title-1: 48px;
+    --text-title-1--line-height: 56px;
+    --text-title-2: 32px;
+    --text-title-2--line-height: 36px;
+  }
+}
+
+/* ── Base ─────────────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-body-2);
+    line-height: var(--text-body-2--line-height);
+    color: var(--color-text-primary);
+    background: var(--color-background-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Focus/Brand on every interactive control — never removed. */
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-brand);
+  }
+
+  ::placeholder {
+    color: var(--color-text-tertiary);
+    opacity: 1;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--brand-base);
+    width: 16px;
+    height: 16px;
+  }
+
+  ::selection {
+    background: var(--brand-subtle-hover);
+  }
+}
+
+/* ── Components (code versions of the library components) ─────────────────── */
+@layer components {
+  /* Button — Size: X-Small 32 / Small 40 / Medium 48 / Large 52.
+     Type: Primary / Secondary / Tertiary / Ghost / Link / Destructive. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 48px;
+    padding-inline: 20px;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    font-size: var(--text-label-2);
+    line-height: var(--text-label-2--line-height);
+    letter-spacing: var(--text-label-2--letter-spacing);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--motion-duration-instant) var(--ease-standard),
+      border-color var(--motion-duration-instant) var(--ease-standard),
+      color var(--motion-duration-instant) var(--ease-standard),
+      box-shadow var(--motion-duration-fast) var(--ease-standard);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+  }
+  .btn-xs { height: 32px; padding-inline: 12px; gap: 6px; font-size: var(--text-label-3); line-height: var(--text-label-3--line-height); letter-spacing: var(--text-label-3--letter-spacing); }
+  .btn-sm { height: 40px; padding-inline: 16px; gap: 6px; font-size: var(--text-label-3); line-height: var(--text-label-3--line-height); letter-spacing: var(--text-label-3--letter-spacing); }
+  .btn-md { height: 48px; padding-inline: 20px; }
+  .btn-lg { height: 52px; padding-inline: 24px; }
+  .btn-icon { padding-inline: 0; aspect-ratio: 1 / 1; }
+
+  .btn-primary { background: var(--color-brand-base); color: var(--color-text-on-brand); }
+  .btn-primary:hover:not(:disabled) { background: var(--color-brand-hover); }
+  .btn-primary:active:not(:disabled) { background: var(--color-brand-pressed); }
+
+  .btn-secondary { background: var(--color-background-primary); color: var(--color-text-primary); border-color: var(--color-border-secondary); box-shadow: var(--shadow-regular-xs); }
+  .btn-secondary:hover:not(:disabled) { background: var(--color-background-hover); }
+  .btn-secondary:active:not(:disabled) { background: var(--color-background-pressed); }
+
+  .btn-tertiary { background: var(--color-brand-subtle); color: var(--color-text-brand); }
+  .btn-tertiary:hover:not(:disabled) { background: var(--color-brand-subtle-hover); }
+
+  .btn-ghost { background: transparent; color: var(--color-text-primary); }
+  .btn-ghost:hover:not(:disabled) { background: var(--color-background-hover); }
+  .btn-ghost:active:not(:disabled) { background: var(--color-background-pressed); }
+
+  .btn-link { background: transparent; color: var(--color-text-brand); height: auto; padding-inline: 0; }
+  .btn-link:hover:not(:disabled) { text-decoration: underline; }
+
+  .btn-destructive { background: var(--color-status-error-base); color: var(--color-text-inverted); }
+  .btn-destructive:hover:not(:disabled) { background: var(--color-status-error-dark); }
+  .btn-destructive:focus-visible { box-shadow: var(--shadow-focus-error); }
+
+  /* Text Input / Select / Text Area — Size: X-Small 32 / Small 40 / Medium 48. */
+  .field {
+    display: block;
+    width: 100%;
+    height: 48px;
+    padding-inline: 16px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--color-border-secondary);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    font-size: var(--text-body-1);
+    line-height: var(--text-body-1--line-height);
+    box-shadow: var(--shadow-regular-xs);
+    transition: border-color var(--motion-duration-instant) var(--ease-standard),
+      box-shadow var(--motion-duration-fast) var(--ease-standard);
+  }
+  .field:hover:not(:disabled):not(:focus) { border-color: var(--color-icon-tertiary); }
+  .field:focus,
+  .field:focus-visible { outline: none; border-color: var(--color-border-brand); box-shadow: var(--shadow-focus-brand); }
+  .field:disabled { background: var(--color-background-disabled); color: var(--color-text-disabled); border-color: var(--color-border-disabled); box-shadow: none; cursor: not-allowed; }
+  .field[aria-invalid="true"] { border-color: var(--color-border-error); }
+  .field[aria-invalid="true"]:focus { box-shadow: var(--shadow-focus-error); }
+  .field-sm { height: 40px; padding-inline: 14px; font-size: var(--text-body-2); line-height: var(--text-body-2--line-height); }
+  .field-xs { height: 32px; padding-inline: 12px; font-size: var(--text-body-2); line-height: var(--text-body-2--line-height); }
+  select.field {
+    appearance: none;
+    padding-right: 40px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235c5c5c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  textarea.field { height: auto; min-height: 96px; padding-block: 12px; border-radius: var(--radius-12); resize: vertical; }
+
+  /* Field Label */
+  .field-label {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--color-text-primary);
+    font-size: var(--text-label-3);
+    line-height: var(--text-label-3--line-height);
+    letter-spacing: var(--text-label-3--letter-spacing);
+    font-weight: var(--font-weight-medium);
+  }
+  .field-hint { margin-top: 6px; color: var(--color-text-secondary); font-size: var(--text-body-3); line-height: var(--text-body-3--line-height); }
+  .field-error { margin-top: 6px; color: var(--color-status-error-base); font-size: var(--text-body-3); line-height: var(--text-body-3--line-height); }
+
+  /* Card — Style: Outline / Elevated. */
+  .card { background: var(--color-background-primary); border: 1px solid var(--color-border-tertiary); border-radius: var(--radius-card); }
+  .card-elevated { box-shadow: var(--shadow-regular-sm); }
+
+  /* Status Badge */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding-inline: 8px;
+    border-radius: var(--radius-control);
+    font-size: var(--text-label-4);
+    line-height: var(--text-label-4--line-height);
+    letter-spacing: var(--text-label-4--letter-spacing);
+    font-weight: var(--font-weight-medium);
+    white-space: nowrap;
+  }
+  .badge-neutral { background: var(--color-status-neutral-lighter); color: var(--color-status-neutral-dark); }
+  .badge-info { background: var(--color-status-info-lighter); color: var(--color-status-info-dark); }
+  .badge-success { background: var(--color-status-success-lighter); color: var(--color-status-success-dark); }
+  .badge-warning { background: var(--color-status-warning-lighter); color: var(--color-status-warning-dark); }
+  .badge-error { background: var(--color-status-error-lighter); color: var(--color-status-error-dark); }
+  .badge-brand { background: var(--color-brand-subtle); color: var(--color-text-brand); }
+
+  /* Alert — Style: Lighter. */
+  .alert { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-12); font-size: var(--text-body-2); line-height: var(--text-body-2--line-height); }
+  .alert-error { background: var(--color-status-error-lighter); color: var(--color-status-error-dark); }
+  .alert-success { background: var(--color-status-success-lighter); color: var(--color-status-success-dark); }
+  .alert-warning { background: var(--color-status-warning-lighter); color: var(--color-status-warning-dark); }
+  .alert-info { background: var(--color-status-info-lighter); color: var(--color-status-info-dark); }
+}
+
+/* ── Utilities ─────────────────────────────────────────────────────────────── */
+@utility marquee-track {
+  animation: marquee 25s linear infinite;
+  display: flex;
+  white-space: nowrap;
+}
+
+@utility fade-in-up {
+  animation: fadeInUp var(--motion-duration-slower) var(--ease-enter) forwards;
 }
 
 @keyframes marquee {
@@ -35,21 +495,16 @@ body {
   100% { transform: translateX(-50%); }
 }
 
-.marquee-track {
-  animation: marquee 25s linear infinite;
-  display: flex;
-  white-space: nowrap;
-}
-
 @keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-.fade-in-up {
-  animation: fadeInUp 0.6s ease forwards;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
 
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: #F4F4F5; }
-::-webkit-scrollbar-thumb { background: #14967F; border-radius: 3px; }
+/* Scrollbar — Style: Default, Size: X-Small */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-background-pop); border-radius: var(--radius-control); }

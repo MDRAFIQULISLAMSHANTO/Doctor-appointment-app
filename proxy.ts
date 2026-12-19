@@ -46,40 +46,31 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
 
+  const toLogin = (next: string) => NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(next)}`, origin));
+  const here = pathname + request.nextUrl.search;
+
   // Super admin — /super-admin/*
-  if (pathname.startsWith("/super-admin")) {
-    if (pathname === "/super-admin/login") return supabaseResponse;
-    if (!user) return NextResponse.redirect(new URL("/super-admin/login", origin));
-    if (user.email !== process.env.SUPER_ADMIN_EMAIL) {
-      return NextResponse.redirect(new URL("/", origin));
-    }
+  if (pathname.startsWith("/super-admin") && pathname !== "/super-admin/login") {
+    if (!user) return toLogin(here);
+    if (user.email !== process.env.SUPER_ADMIN_EMAIL) return NextResponse.redirect(new URL("/", origin));
   }
 
-  // Doctor admin dashboard — /admin/dashboard
-  if (pathname.startsWith("/admin/dashboard") && !user) {
-    return NextResponse.redirect(new URL("/admin/login", origin));
-  }
+  // Doctor workspace — /doctor/* and the older /admin screens (sign-up stays open)
+  const doctorArea = pathname === "/doctor" || pathname.startsWith("/doctor/") ||
+    pathname.startsWith("/admin/dashboard") || pathname.startsWith("/admin/checkin") || pathname.startsWith("/admin/new-appointment");
+  if (doctorArea && !user) return toLogin(here);
 
-  // Patient dashboard (old path)
-  if (pathname.startsWith("/patient/dashboard") && !user) {
-    return NextResponse.redirect(new URL("/patient/login", origin));
-  }
+  // Patient area — /patient and /patient/dashboard
+  if ((pathname === "/patient" || pathname.startsWith("/patient/dashboard")) && !user) return toLogin(here);
 
-  // Doctor-scoped patient dashboard — /[slug]/patient/dashboard
-  const slugDashboardMatch = pathname.match(/^\/([^/]+)\/patient\/dashboard/);
-  if (slugDashboardMatch) {
-    const slug = slugDashboardMatch[1];
-    const reserved = ["super-admin", "admin", "patient", "api", "auth", "appointment", "_next"];
-    if (!reserved.includes(slug) && !user) {
-      return NextResponse.redirect(new URL(`/${slug}/login`, origin));
-    }
-  }
+  // Old doctor-scoped patient dashboards — /[slug]/patient/dashboard
+  if (/^\/(d\/)?[^/]+\/patient\/dashboard/.test(pathname) && !user) return toLogin("/patient");
 
   return supabaseResponse;
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

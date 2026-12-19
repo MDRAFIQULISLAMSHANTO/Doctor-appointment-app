@@ -1,0 +1,87 @@
+// Shapes shared by the doctor workspace screens and its API routes.
+
+export type Gender = "male" | "female" | "other";
+
+export type Patient = {
+  id: string;
+  patient_code: string | null;
+  name: string;
+  phone: string;
+  age: number | null;
+  gender: Gender | null;
+  allergies?: string | null;
+  blood_group?: string | null;
+};
+
+export type VisitStatus = "scheduled" | "checked-in" | "in-consultation" | "checked-out" | "cancelled" | "no-show";
+
+export type Visit = {
+  id: string;
+  date: string;
+  time_slot: string;
+  serial_number: number | null;
+  status: VisitStatus;
+  service: string;
+  visit_type: string;
+  fee: number | null;
+  problem_text: string | null;
+  notes: string | null;
+  created_at: string;
+  checked_in_at?: string | null;
+  completed_at?: string | null;
+  patient: Patient | null;
+  has_rx?: boolean;
+};
+
+export type Medicine = {
+  name: string;
+  dosage: string;     // strength, e.g. "500 mg"
+  frequency: string;  // e.g. "1+0+1"
+  duration: string;   // e.g. "7 days"
+  instructions: string; // e.g. "After food"
+};
+
+export type Vitals = { bp?: string; pulse?: string; temp?: string; weight?: string; spo2?: string };
+
+export type Prescription = {
+  id: string;
+  appointment_id: string;
+  patient_id: string | null;
+  complaints: string | null;
+  diagnosis: string | null;
+  investigations: string | null;
+  advice: string | null;
+  medicines: Medicine[];
+  notes: string | null;
+  fee: number | null;
+  next_appointment_date: string | null;
+  vitals: Vitals | null;
+  created_at: string;
+};
+
+export type PatientHistory = {
+  patient: Patient;
+  visits: Visit[];
+  prescriptions: Prescription[];
+};
+
+export const STATUS_LABEL: Record<VisitStatus, string> = {
+  scheduled: "Booked",
+  "checked-in": "Waiting",
+  "in-consultation": "In room",
+  "checked-out": "Done",
+  cancelled: "Cancelled",
+  "no-show": "No-show",
+};
+
+/** Old prescriptions stored medicines under `medications` or as loose objects. */
+export function normaliseMedicines(raw: unknown): Medicine[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((m) => {
+      const o = (m ?? {}) as Record<string, unknown>;
+      const s = (k: string) => (typeof o[k] === "string" ? (o[k] as string) : typeof o[k] === "number" ? String(o[k]) : "");
+      return { name: s("name"), dosage: s("dosage") || s("dose"), frequency: s("frequency"), duration: s("duration"), instructions: s("instructions") };
+    })
+    .filter((m) => m.name.trim());
+}

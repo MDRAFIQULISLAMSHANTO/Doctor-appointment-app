@@ -1,0 +1,102 @@
+-- 010 · Patient ID + barcode, every visit linked to a patient, one-screen
+-- consultation fields, and access-rule fixes.
+-- Safe to run more than once. Run it in Supabase → SQL Editor. Until it has run,
+-- doctors keep the classic dashboard; the new workspace switches on by itself after.
+
+begin;
+
+-- ── 1. Patient ID (printed as a barcode on every prescription) ─────────────
+create sequence if not exists patient_code_seq start 100001;
+
+alter table patients add column if not exists patient_code text;
+alter table patients add column if not exists allergies text;
+alter table patients add column if not exists blood_group text;
+
+-- Give existing patients an ID in the order they joined.
+with ordered as (
+  select id from patients where patient_code is null order by created_at, id
+)
+update patients p
+set patient_code = 'P' || nextval('patient_code_seq')::text
+from ordered o
+where p.id = o.id;
+
+alter table patients alter column patient_code set default ('P' || nextval('patient_code_seq')::text);
+alter table patients alter column patient_code set not null;
+create unique index if not exists patients_patient_code_key on patients (patient_code);
+create index if not exists patients_name_idx on patients (lower(name));
+
+-- ── 2. Guests become real patients, so every prescription has a patient ────
+insert into patients (phone, name, age, gender, has_portal_access, created_by_doctor_id)
+select distinct on (clean_phone)
+  clean_phone,
+  coalesce(nullif(trim(a.guest_name), ''), 'Patient'),
+  a.guest_age,
+  case when lower(a.guest_gender) in ('male', 'female', 'other') then lower(a.guest_gender) end,
+  false,
+  a.doctor_id
+from (
+  select *, regexp_replace(coalesce(guest_phone, ''), '\D', '', 'g') as clean_phone
+  from appointments
+  where patient_id is null
+) a
+where length(a.clean_phone) >= 6
+order by clean_phone, a.created_at desc
+on conflict (phone) do nothing;
+
+update appointments a
+set patient_id = p.id
+from patients p
+where a.patient_id is null
+  and p.phone = regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g');
+
+insert into doctor_patients (doctor_id, patient_id, first_visit)
+select doctor_id, patient_id, min(created_at)
+from appointments
+where patient_id is not null
+group by doctor_id, patient_id
+on conflict (doctor_id, patient_id) do nothing;
+
+update prescriptions r
+set patient_id = a.patient_id
+from appointments a
+where r.patient_id is null
+  and r.appointment_id = a.id
+  and a.patient_id is not null;
+
+-- ── 3. Visit statuses: add "in consultation" and "no-show" ─────────────────
+alter table appointments drop constraint if exists appointments_status_check;
+alter table appointments add constraint appointments_status_check
+  check (status in ('scheduled', 'checked-in', 'in-consultation', 'checked-out', 'cancelled', 'no-show'));
+alter table appointments add column if not exists checked_in_at timestamptz;
+alter table appointments add column if not exists completed_at timestamptz;
+create index if not exists appointments_doctor_date_idx on appointments (doctor_id, date);
+
+-- ── 4. Prescription fields for the one-screen consultation ─────────────────
+alter table prescriptions add column if not exists complaints text;
+alter table prescriptions add column if not exists investigations text;
+alter table prescriptions add column if not exists advice text;
+alter table prescriptions add column if not exists vitals jsonb default '{}'::jsonb;
+alter table prescriptions add column if not exists updated_at timestamptz default now();
+alter table prescriptions alter column diagnosis drop not null;
+create index if not exists prescriptions_patient_idx on prescriptions (patient_id, created_at desc);
+create index if not exists prescriptions_appointment_idx on prescriptions (appointment_id);
+
+-- ── 5. Access rules: doctors can read the patients they see ────────────────
+drop policy if exists "doctor_read_links" on doctor_patients;
+create policy "doctor_read_links" on doctor_patients for select
+  using (doctor_id in (select id from doctors where user_id = auth.uid()));
+
+drop policy if exists "doctor_read_patients" on patients;
+create policy "doctor_read_patients" on patients for select
+  using (id in (
+    select dp.patient_id from doctor_patients dp
+    join doctors d on d.id = dp.doctor_id
+    where d.user_id = auth.uid()
+  ));
+
+-- ── 6. Security clean-up ───────────────────────────────────────────────────
+-- otp_codes was readable and writable by anyone and is not used by the app.
+drop table if exists otp_codes;
+
+commit;

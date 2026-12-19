@@ -1,0 +1,42 @@
+import { Suspense, type ReactNode } from "react";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getDoctor, schemaReady } from "@/lib/doctor/server";
+import { DoctorShell } from "@/components/doctor/DoctorShell";
+import type { DoctorInfo } from "@/components/doctor/DoctorContext";
+import { SetupPending } from "@/components/doctor/SetupPending";
+
+export const metadata: Metadata = { title: "Doctor", robots: { index: false } };
+
+export default async function DoctorLayout({ children }: { children: ReactNode }) {
+  const ctx = await getDoctor();
+  if (!ctx) {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    redirect(user ? "/patient" : "/login?next=/doctor");
+  }
+  const d = ctx.doctor;
+  if (!(await schemaReady(ctx.svc))) return <SetupPending name={d.name} />;
+  const doctor: DoctorInfo = {
+    id: d.id,
+    name: d.name,
+    slug: d.slug,
+    specialty: d.specialty,
+    email: d.email ?? null,
+    phone: d.phone ?? null,
+    hospital: d.hospital ?? null,
+    address: d.address ?? null,
+    city: d.city ?? null,
+    bio: d.bio ?? null,
+    currency: d.currency ?? null,
+    theme_color: d.theme_color ?? null,
+    photo_url: d.photo_url ?? null,
+    plan: d.plan ?? null,
+  };
+  return (
+    <Suspense>
+      <DoctorShell doctor={doctor}>{children}</DoctorShell>
+    </Suspense>
+  );
+}
