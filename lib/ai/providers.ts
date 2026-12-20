@@ -4,7 +4,7 @@
 // never logged or echoed in error messages.
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import type { Provider } from "./models";
+import { OPENAI_SERVICES, type Provider } from "./models";
 
 export type ProviderConfig = { provider: Provider; model: string; key: string; baseUrl?: string | null };
 export type Turn = { role: "user" | "assistant"; content: string };
@@ -22,19 +22,10 @@ export class AiError extends Error {}
 // Claude models that accept server-side refusal fallbacks ("default" routing).
 const CLAUDE_FALLBACK_MODELS = new Set(["claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"]);
 
-/** A base URL the server may call: https, a real host name, nothing internal. */
+/** Only the listed OpenAI-compatible services; anything else is refused. */
 export function safeBaseUrl(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  try {
-    const u = new URL(raw.trim());
-    const host = u.hostname.toLowerCase();
-    if (u.protocol !== "https:" || u.username || u.password) return null;
-    if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal") || !host.includes(".")) return null;
-    if (/^[\d.]+$/.test(host) || host.startsWith("[")) return null; // IP literals
-    return u.toString().replace(/\/+$/, "");
-  } catch {
-    return null;
-  }
+  const want = (raw ?? "").trim().replace(/\/+$/, "");
+  return OPENAI_SERVICES.find((s) => s.value === want)?.value ?? null;
 }
 
 function httpError(provider: string, status: number) {
@@ -54,6 +45,7 @@ async function postJson(provider: string, url: string, headers: Record<string, s
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
+      redirect: "error", // a redirect could lead the request (and the key) elsewhere
     });
   } catch (e) {
     if (e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")) throw new AiError(`${provider} took too long to answer.`);
@@ -86,7 +78,7 @@ async function askGemini(cfg: ProviderConfig, o: AskOptions, timeoutMs: number):
 
 async function askOpenAiCompatible(cfg: ProviderConfig, o: AskOptions, timeoutMs: number): Promise<string> {
   const base = safeBaseUrl(cfg.baseUrl);
-  if (!base) throw new AiError("The service address must be an https:// link.");
+  if (!base) throw new AiError("Choose the AI service again in Settings.");
   const system = o.schema ? `${o.system}\n\nReply with JSON only, matching this schema:\n${JSON.stringify(o.schema)}` : o.system;
   const j = await postJson(
     "The AI service",
@@ -101,7 +93,8 @@ async function askOpenAiCompatible(cfg: ProviderConfig, o: AskOptions, timeoutMs
 }
 
 async function askClaude(cfg: ProviderConfig, o: AskOptions, timeoutMs: number): Promise<string> {
-  const client = new Anthropic({ apiKey: cfg.key, timeout: timeoutMs, maxRetries: 1 });
+  // Fixed address: never taken from settings or the environment.
+  const client = new Anthropic({ apiKey: cfg.key, baseURL: "https://api.anthropic.com", timeout: timeoutMs, maxRetries: 1 });
   const base = {
     model: cfg.model,
     max_tokens: o.maxTokens ?? 16000,

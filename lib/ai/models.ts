@@ -29,7 +29,19 @@ export const DEFAULT_MODEL: Record<Provider, string> = {
   openai: "",
 };
 
-export const DEFAULT_BASE_URL = "https://openrouter.ai/api/v1";
+// OpenAI-compatible services the server may call. A fixed list, not a typed
+// address, so a saved setting can never point the server at another host.
+export const OPENAI_SERVICES: { value: string; label: string }[] = [
+  { value: "https://openrouter.ai/api/v1", label: "OpenRouter (has free models)" },
+  { value: "https://api.groq.com/openai/v1", label: "Groq (has a free tier)" },
+  { value: "https://api.openai.com/v1", label: "OpenAI" },
+  { value: "https://api.deepseek.com/v1", label: "DeepSeek" },
+  { value: "https://api.mistral.ai/v1", label: "Mistral" },
+  { value: "https://api.together.xyz/v1", label: "Together AI" },
+  { value: "https://api.cerebras.ai/v1", label: "Cerebras" },
+  { value: "https://api.x.ai/v1", label: "xAI (Grok)" },
+];
+export const DEFAULT_BASE_URL = OPENAI_SERVICES[0].value;
 
 export const isProvider = (v: unknown): v is Provider => v === "gemini" || v === "anthropic" || v === "openai";
 

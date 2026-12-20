@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { Alert, Button, Card, Select, TextInput, Toggle, useToast } from "@/components/ds";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { DEFAULT_BASE_URL, DEFAULT_MODEL, MODELS, PROVIDERS, type AiSettingsView, type Provider, type ProviderView } from "@/lib/ai/models";
+import { DEFAULT_BASE_URL, DEFAULT_MODEL, MODELS, OPENAI_SERVICES, PROVIDERS, type AiSettingsView, type Provider, type ProviderView } from "@/lib/ai/models";
 import { forgetAiStatus } from "../workspace/AiAssist";
 
 type Slot = { provider: Provider | ""; model: string; base_url: string; key: string; key_hint: string | null };
@@ -14,11 +14,11 @@ const toSlot = (v: ProviderView | null): Slot =>
   v ? { provider: v.provider, model: v.model, base_url: v.base_url ?? "", key: "", key_hint: v.key_hint } : blank;
 const toBody = (s: Slot) => (s.provider ? { provider: s.provider, model: s.model, base_url: s.base_url, key: s.key } : null);
 
-function SlotFields({ title, slot, onChange, optional, saved }: { title: string; slot: Slot; onChange: (s: Slot) => void; optional?: boolean; saved: Provider | "" }) {
+function SlotFields({ title, slot, onChange, optional, saved }: { title: string; slot: Slot; onChange: (s: Slot) => void; optional?: boolean; saved: { provider: Provider | ""; base_url: string } }) {
   const info = PROVIDERS.find((p) => p.value === slot.provider);
   const models = slot.provider ? MODELS[slot.provider] : [];
   const modelOptions = models.some((m) => m.value === slot.model) || !slot.model ? models : [{ value: slot.model, label: slot.model }, ...models];
-  const keyKept = slot.provider && slot.provider === saved && slot.key_hint;
+  const keyKept = slot.provider && slot.provider === saved.provider && (slot.provider !== "openai" || slot.base_url === saved.base_url) && slot.key_hint;
   return (
     <fieldset className="flex flex-col gap-3 rounded-16 border border-border-tertiary p-4">
       <legend className="px-1 text-label-3 font-semibold text-text-primary">{title}</legend>
@@ -40,7 +40,9 @@ function SlotFields({ title, slot, onChange, optional, saved }: { title: string;
           <TextInput label="Model name" value={slot.model} onChange={(e) => onChange({ ...slot, model: e.target.value })} placeholder="e.g. gpt-5-mini" hint="Exactly as your provider lists it." />
         ))}
         {slot.provider === "openai" && (
-          <TextInput label="Service address" value={slot.base_url} onChange={(e) => onChange({ ...slot, base_url: e.target.value })} placeholder={DEFAULT_BASE_URL} containerClassName="md:col-span-2" hint="The provider's OpenAI-compatible API address, starting with https://" />
+          <div className="md:col-span-2">
+            <Select label="Service" value={slot.base_url || DEFAULT_BASE_URL} onChange={(e) => onChange({ ...slot, base_url: e.target.value, key: "" })} options={OPENAI_SERVICES} hint="Changing the service needs that service's key." />
+          </div>
         )}
         {slot.provider && (
           <div className="md:col-span-2">
@@ -141,8 +143,8 @@ export function AiSettings() {
         ) : (
           <div className="mt-4 flex flex-col gap-4">
             <Toggle checked={enabled} onChange={setEnabled} label="Show AI in the prescription writer" description="Only clinical details are sent: age, sex, allergies, vitals, complaints and the prescription. Never the patient's name, phone or ID." />
-            <SlotFields title="Main" slot={main} onChange={setMain} saved={saved?.main?.provider ?? ""} />
-            <SlotFields title="Fallback (optional)" slot={fallback} onChange={setFallback} optional saved={saved?.fallback?.provider ?? ""} />
+            <SlotFields title="Main" slot={main} onChange={setMain} saved={{ provider: saved?.main?.provider ?? "", base_url: saved?.main?.base_url ?? "" }} />
+            <SlotFields title="Fallback (optional)" slot={fallback} onChange={setFallback} optional saved={{ provider: saved?.fallback?.provider ?? "", base_url: saved?.fallback?.base_url ?? "" }} />
             <p className="text-body-3 text-text-tertiary">AI can be wrong. Every suggestion is added only when you tap it, and you check the prescription before printing.</p>
           </div>
         )}
