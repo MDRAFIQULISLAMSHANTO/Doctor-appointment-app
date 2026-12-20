@@ -3,7 +3,7 @@
 import type { Metadata } from "next";
 import { PatientPortal } from "@/components/patient/PatientPortal";
 
-export const metadata: Metadata = { title: "My health records · BookMyDoc" };
+export const metadata: Metadata = { title: "My health records" };
 
 export default function PatientDashboardPage() {
   return <PatientPortal />;

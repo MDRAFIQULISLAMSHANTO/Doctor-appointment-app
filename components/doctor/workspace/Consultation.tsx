@@ -80,7 +80,7 @@ export function Consultation({
         isNew={history ? !history.linked : false}
         onBack={onBack}
         onStatus={(s) => visit && onStatus(visit, s)}
-        onPatient={(p) => setHistory((h) => (h ? { ...h, patient: p } : h))}
+        onPatient={(p) => setHistory((h) => (h ? { ...h, patient: { ...h.patient, ...p } } : h))}
       />
       {loading ? (
         <div className="space-y-4 p-5">

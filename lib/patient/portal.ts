@@ -4,6 +4,7 @@
 // clinic record). Everything is read with the service key, always filtered by
 // those record ids, so nothing depends on browser-side database rules.
 import "server-only";
+import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import { normaliseMedicines } from "@/lib/doctor/types";
@@ -24,7 +25,8 @@ export async function getAccount() {
   const svc = createServiceClient();
   const { data: me } = await svc.from("patients").select(PERSON_COLS).eq("user_id", user.id).maybeSingle();
   // managed_by arrives with migration 011; before it, there are no added records.
-  const added = await svc.from("patients").select(PERSON_COLS).eq("managed_by", user.id).order("created_at", { ascending: true });
+  // A person with their own login is never shown through someone else's account.
+  const added = await svc.from("patients").select(PERSON_COLS).eq("managed_by", user.id).is("user_id", null).order("created_at", { ascending: true });
   const people: PortalPerson[] = [
     ...(me ? [toPerson(me, true)] : []),
     ...((added.data ?? []) as Row[]).filter((p) => p.id !== me?.id).map((p) => toPerson(p, false)),
@@ -33,6 +35,9 @@ export async function getAccount() {
 }
 
 export type Account = NonNullable<Awaited<ReturnType<typeof getAccount>>>;
+
+/** 10 random characters (40 bits), the same shape the database makes. */
+export const newPortalCode = () => randomBytes(5).toString("hex").toUpperCase();
 
 export const signedOut = () => NextResponse.json({ error: "Sign in first." }, { status: 401 });
 export const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });

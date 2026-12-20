@@ -471,7 +471,7 @@ function FamilyTab({ data, reload }: { data: Data; reload: () => void }) {
             }}
           >
             <TextInput label="Patient ID" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="P100231" autoComplete="off" />
-            <TextInput label="Portal code" value={portal} onChange={(e) => setPortal(e.target.value.toUpperCase())} placeholder="8 letters and numbers" autoComplete="off" />
+            <TextInput label="Portal code" value={portal} onChange={(e) => setPortal(e.target.value.toUpperCase())} placeholder="10 letters and numbers" autoComplete="off" />
             <Button htmlType="submit" leftIcon={<Plus size={16} aria-hidden />} loading={busy} disabled={!code.trim() || !portal.trim()}>Add</Button>
           </form>
         ) : (

@@ -61,9 +61,10 @@ Each doctor turns it on in **Settings → AI assistant**: a main provider and an
 ### f. Patient portal (`/patient`)
 Patients sign in at the same login page and see, from every BookMyDoc doctor: upcoming visits (with cancel), past visits, prescriptions (read, print or save as PDF), and their account (details, email, password).
 
-**Family records.** One account can hold several people (a parent and children). A printed prescription from the clinic that created the patient shows the **Patient ID** and an 8-character **portal code** at the bottom. In **Family → Add a record**, the account owner enters both to add that person.
+**Family records.** One account can hold several people (a parent and children). A printed prescription from the clinic that created the patient shows the **Patient ID** and a 10-character **portal code** at the bottom. In **Family → Add a record**, the account owner enters both to add that person.
 - The code only appears while nobody has claimed the record, and only on prints from the clinic that created it.
-- Removing a person issues a new code, so the old printout no longer works.
+- A code works once. Adding or removing a person issues a new one, so an old printout no longer works.
+- Wrong guesses are limited: 5 tries an hour per account, and 10 a day per Patient ID.
 - A record that already has its own login can't be added to another account.
 - Needs migration 011 (step c). Before it runs, the Family page says the feature isn't ready yet.
 
@@ -115,6 +116,5 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 
 ## 5. Not done yet (next steps)
 
-- New marketing page and doctor landing page.
 - Storage upload rules, and moving super-admin uploads to the server.
 - Phone-number claiming during patient sign-up; reserved slugs in doctor sign-up.
