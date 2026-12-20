@@ -34,29 +34,54 @@ alter table doctor_patients add column if not exists gender text;
 alter table doctor_patients add column if not exists allergies text;
 alter table doctor_patients add column if not exists blood_group text;
 
+-- ── 1c. One phone can hold several family members ─────────────────────────
+-- A mother and her son often share a number. Each is their own patient (own
+-- Patient ID and records); the phone is contact, not identity. The portal
+-- account for a number sees everyone on it.
+alter table patients drop constraint if exists patients_phone_key;
+drop index if exists patients_phone_key;
+create index if not exists patients_phone_idx on patients (phone);
+
+create or replace function norm_name(n text) returns text
+language sql immutable as $$
+  select lower(regexp_replace(trim(coalesce(n, '')), '\s+', ' ', 'g'))
+$$;
+
 -- ── 2. Guests become real patients, so every prescription has a patient ────
+-- One patient per phone + name: a guest joins an existing patient only when
+-- both match, otherwise they are a new person on that number.
 insert into patients (phone, name, age, gender, has_portal_access, created_by_doctor_id)
-select distinct on (clean_phone)
-  clean_phone,
-  coalesce(nullif(trim(a.guest_name), ''), 'Patient'),
-  a.guest_age,
-  case when lower(a.guest_gender) in ('male', 'female', 'other') then lower(a.guest_gender) end,
+select distinct on (g.clean_phone, norm_name(g.label))
+  g.clean_phone,
+  g.label,
+  g.guest_age,
+  case when lower(g.guest_gender) in ('male', 'female', 'other') then lower(g.guest_gender) end,
   false,
-  a.doctor_id
+  g.doctor_id
 from (
-  select *, regexp_replace(coalesce(guest_phone, ''), '\D', '', 'g') as clean_phone
-  from appointments
-  where patient_id is null
-) a
-where length(a.clean_phone) >= 6
-order by clean_phone, a.created_at desc
-on conflict (phone) do nothing;
+  select a.*,
+    regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g') as clean_phone,
+    coalesce(nullif(trim(a.guest_name), ''), 'Patient') as label
+  from appointments a
+  where a.patient_id is null
+) g
+where length(g.clean_phone) >= 6
+  and not exists (
+    select 1 from patients p
+    where p.phone = g.clean_phone and norm_name(p.name) = norm_name(g.label)
+  )
+order by g.clean_phone, norm_name(g.label), g.created_at desc;
 
 update appointments a
-set patient_id = p.id
-from patients p
+set patient_id = (
+  select p.id from patients p
+  where p.phone = regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g')
+    and norm_name(p.name) = norm_name(coalesce(nullif(trim(a.guest_name), ''), 'Patient'))
+  order by p.created_at
+  limit 1
+)
 where a.patient_id is null
-  and p.phone = regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g');
+  and length(regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g')) >= 6;
 
 insert into doctor_patients (doctor_id, patient_id, first_visit)
 select doctor_id, patient_id, min(created_at)

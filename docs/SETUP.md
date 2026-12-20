@@ -11,6 +11,7 @@ Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.
 
 What it does:
 - gives every patient a permanent ID (`P100001`, `P100002`, …), printed as a barcode on prescriptions;
+- lets one phone number hold several family members, each with their own Patient ID (guests are matched by phone **and** name);
 - turns guest bookings into real patient records, and links every past prescription to its patient;
 - gives each clinic its own copy of a patient's details (name, age, sex, allergies, blood group), so clinics never see or change each other's notes;
 - adds the "in consultation" and "no-show" visit statuses;

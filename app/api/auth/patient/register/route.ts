@@ -29,9 +29,13 @@ export async function POST(req: NextRequest) {
 
   const cleanPhone = phone.replace(/\D/g, "");
 
-  // If doctor pre-created a patient record for this phone, link it instead of creating new
-  const { data: existing } = await supabase
-    .from("patients").select("id").eq("phone", cleanPhone).is("user_id", null).maybeSingle();
+  // A clinic may already have a record for this person: same phone AND same
+  // name. A phone can hold several family members, so the phone alone never
+  // decides which record is yours.
+  const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
+  const { data: unclaimed } = await supabase
+    .from("patients").select("id, name").eq("phone", cleanPhone).is("user_id", null).order("created_at").limit(20);
+  const existing = ((unclaimed ?? []) as { id: string; name: string | null }[]).find((p) => norm(p.name ?? "") === norm(String(name)));
 
   if (existing) {
     const { error: linkErr } = await supabase.from("patients").update({

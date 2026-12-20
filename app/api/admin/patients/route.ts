@@ -17,14 +17,18 @@ export async function GET(req: NextRequest) {
   if (!phone) return NextResponse.json({ patient: null });
 
   const svc = createServiceClient();
-  const { data: patient } = await svc
-    .from("patients").select("id, name, phone, age, gender, has_portal_access").eq("phone", phone).maybeSingle();
-  if (!patient) return NextResponse.json({ patient: null });
+  // A phone can hold several family members: use the first one linked to this doctor.
+  const { data: onNumber } = await svc
+    .from("patients").select("id, name, phone, age, gender, has_portal_access").eq("phone", phone).order("created_at").limit(20);
+  const ids = ((onNumber ?? []) as { id: string }[]).map((p) => p.id);
+  if (!ids.length) return NextResponse.json({ patient: null });
 
   // select("*") works before and after migration 010 (which adds the clinic's own copy).
-  const { data: link } = await svc
-    .from("doctor_patients").select("*").eq("doctor_id", doctor.id).eq("patient_id", patient.id).maybeSingle();
+  const { data: links } = await svc
+    .from("doctor_patients").select("*").eq("doctor_id", doctor.id).in("patient_id", ids).limit(1);
+  const link = links?.[0];
   if (!link) return NextResponse.json({ patient: null });
+  const patient = ((onNumber ?? []) as { id: string }[]).find((p) => p.id === link.patient_id)!;
 
   // The clinic's own copy, else the shared profile only where the patient shared
   // it (shares_profile; before migration 010 the column is absent: old links).

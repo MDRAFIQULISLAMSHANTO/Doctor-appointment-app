@@ -84,9 +84,11 @@ export async function POST(req: NextRequest) {
   if (!patient_id && patient_phone) {
     const cleanPhone = patient_phone.replace(/\D/g, "");
 
-    // Check if patient already exists by phone
-    const { data: existing } = await svc
-      .from("patients").select("id, has_portal_access").eq("phone", cleanPhone).maybeSingle();
+    // Same person = same phone AND name (a phone can hold several family members).
+    const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
+    const { data: onNumber } = await svc
+      .from("patients").select("id, name, has_portal_access").eq("phone", cleanPhone).order("created_at").limit(20);
+    const existing = ((onNumber ?? []) as { id: string; name: string | null }[]).find((p) => norm(p.name ?? "") === norm(String(patient_name ?? "")));
 
     if (existing) {
       patient_id = existing.id;

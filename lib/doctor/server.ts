@@ -163,9 +163,24 @@ export function toRx(r: Row): Prescription {
 
 export const cleanPhone = (v: unknown) => (typeof v === "string" ? v.replace(/\D/g, "") : "");
 
+/** "  Md.  Rahim " and "md. rahim" are the same name. */
+export const sameName = (a: string | null | undefined, b: string | null | undefined) =>
+  (a ?? "").trim().replace(/\s+/g, " ").toLowerCase() === (b ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
+/** Ways one Bangladeshi number may have been stored: 01712345678 / 8801712345678. */
+export function phoneForms(phone: string) {
+  const d = cleanPhone(phone);
+  const out = new Set([d]);
+  if (d.startsWith("880")) out.add("0" + d.slice(3));
+  if (d.startsWith("0")) out.add("88" + d);
+  return [...out];
+}
+
 /**
- * The patient for this phone, created if new, and linked to the doctor.
- * Used for walk-ins and for older guest bookings that had no patient record.
+ * The patient with this phone AND name, linked to the doctor; created if new.
+ * A phone can hold several family members, so a phone alone never picks a
+ * person: a mother and her son on one number stay two patients. Used for
+ * walk-ins ("someone new on this number") and older guest bookings.
  */
 export async function ensurePatient(
   ctx: DoctorCtx,
@@ -173,33 +188,42 @@ export async function ensurePatient(
 ): Promise<Patient> {
   const { svc, doctor } = ctx;
   const phone = cleanPhone(input.phone);
+  const name = input.name.trim().replace(/\s+/g, " ") || "Patient";
   const gender = input.gender && ["male", "female", "other"].includes(input.gender.toLowerCase()) ? input.gender.toLowerCase() : null;
-  let { data: p } = await svc.from("patients").select(PATIENT_COLS).eq("phone", phone).maybeSingle();
+  const own: Profile = { name, age: input.age ?? null, gender };
+
+  // 1. Someone this clinic already knows on this number, by the name it knows them by.
+  const { data: known } = await svc
+    .from("doctor_patients")
+    .select(`${PROFILE_COLS}, patients!inner(${PATIENT_COLS})`)
+    .eq("doctor_id", doctor.id)
+    .in("patients.phone", phoneForms(phone))
+    .limit(20);
+  for (const r of (known ?? []) as Row[]) {
+    const p = toPatient(Array.isArray(r.patients) ? r.patients[0] : r.patients, r);
+    if (p && sameName(p.name, name)) return p;
+  }
+
+  // 2. The same person (same number and name) from another clinic or the
+  //    portal: link them, keeping what this clinic typed as its copy.
+  const { data: family } = await svc.from("patients").select(PATIENT_COLS).in("phone", phoneForms(phone)).order("created_at").limit(20);
+  let p: Row | undefined = ((family ?? []) as Row[]).find((x) => sameName(x.name, name));
+
+  // 3. Otherwise a new person on this number.
   if (!p) {
     const ins = await svc
       .from("patients")
-      .insert({ phone, name: input.name.trim() || "Patient", age: input.age ?? null, gender, has_portal_access: false, created_by_doctor_id: doctor.id })
+      .insert({ phone, name, age: own.age, gender, has_portal_access: false, created_by_doctor_id: doctor.id })
       .select(PATIENT_COLS)
       .single();
-    if (ins.error) {
-      // Lost a race with another insert for the same phone: read it back.
-      const again = await svc.from("patients").select(PATIENT_COLS).eq("phone", phone).maybeSingle();
-      if (!again.data) throw new Error(ins.error.message);
-      p = again.data;
-    } else {
-      p = ins.data;
-    }
+    if (ins.error) throw new Error(ins.error.message);
+    p = ins.data as Row;
   }
-  const { data: link } = await svc.from("doctor_patients").select(PROFILE_COLS).eq("doctor_id", doctor.id).eq("patient_id", p!.id).maybeSingle();
-  if (link) return toPatient(p, link)!;
 
-  // First visit to this clinic: the clinic's copy is what the front desk typed,
-  // never the details another clinic or the patient entered.
-  const own: Profile = { name: input.name.trim() || "Patient", age: input.age ?? null, gender };
-  const ins = await svc.from("doctor_patients").insert({ doctor_id: doctor.id, patient_id: p!.id, ...own });
+  const ins = await svc.from("doctor_patients").insert({ doctor_id: doctor.id, patient_id: p.id, ...own });
   if (ins.error) {
-    // Lost a race with another save for the same person: use that copy.
-    const again = await svc.from("doctor_patients").select(PROFILE_COLS).eq("doctor_id", doctor.id).eq("patient_id", p!.id).maybeSingle();
+    // Already linked (a parallel save): use that copy.
+    const again = await svc.from("doctor_patients").select(PROFILE_COLS).eq("doctor_id", doctor.id).eq("patient_id", p.id).maybeSingle();
     if (!again.data) throw new Error(ins.error.message);
     return toPatient(p, again.data)!;
   }
@@ -228,6 +252,7 @@ export async function schemaReady(svc: DoctorCtx["svc"]) {
     svc.from("patients").select("patient_code").limit(1),
     svc.from("prescriptions").select("vitals, complaints").limit(1),
     svc.from("doctor_patients").select("name, allergies, blood_group, shares_profile").limit(1),
+    svc.rpc("norm_name", { n: "x" }), // family support (several patients per phone)
   ]);
   schemaOk = checks.every((c) => !c.error);
   return schemaOk;
