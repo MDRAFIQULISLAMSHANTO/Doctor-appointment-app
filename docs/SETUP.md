@@ -58,6 +58,15 @@ Each doctor turns it on in **Settings → AI assistant**: a main provider and an
 - Only clinical details are sent to the provider: age, sex, allergies, vitals, complaints, diagnosis, the prescription and up to 3 earlier diagnoses. Never the patient's name, phone or Patient ID.
 - Nothing the AI suggests goes on a prescription until the doctor taps it.
 
+### f. Patient portal (`/patient`)
+Patients sign in at the same login page and see, from every BookMyDoc doctor: upcoming visits (with cancel), past visits, prescriptions (read, print or save as PDF), and their account (details, email, password).
+
+**Family records.** One account can hold several people (a parent and children). A printed prescription from the clinic that created the patient shows the **Patient ID** and an 8-character **portal code** at the bottom. In **Family → Add a record**, the account owner enters both to add that person.
+- The code only appears while nobody has claimed the record, and only on prints from the clinic that created it.
+- Removing a person issues a new code, so the old printout no longer works.
+- A record that already has its own login can't be added to another account.
+- Needs migration 011 (step c). Before it runs, the Family page says the feature isn't ready yet.
+
 ## 2. How the system fits together
 
 ```
@@ -107,6 +116,5 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 ## 5. Not done yet (next steps)
 
 - New marketing page and doctor landing page.
-- Patient portal redesign.
 - Storage upload rules, and moving super-admin uploads to the server.
 - Phone-number claiming during patient sign-up; reserved slugs in doctor sign-up.

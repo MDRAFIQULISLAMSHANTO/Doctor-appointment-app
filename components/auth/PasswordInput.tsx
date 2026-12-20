@@ -17,7 +17,7 @@ export function PasswordInput(props: Omit<TextInputProps, "type" | "rightSlot">)
           onClick={() => setShown((s) => !s)}
           aria-label={shown ? "Hide password" : "Show password"}
           aria-pressed={shown}
-          className="-mr-2 grid size-11 shrink-0 place-items-center rounded-control text-icon-secondary hover:bg-background-hover hover:text-icon-primary"
+          className="-my-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-control text-icon-secondary hover:bg-background-hover hover:text-icon-primary"
         >
           {shown ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
         </button>

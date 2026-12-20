@@ -11,6 +11,8 @@ export type Patient = {
   gender: Gender | null;
   allergies?: string | null;
   blood_group?: string | null;
+  /** Printed on prescriptions so the patient can add this record online. */
+  portal_code?: string | null;
 };
 
 export type VisitStatus = "scheduled" | "checked-in" | "in-consultation" | "checked-out" | "cancelled" | "no-show";

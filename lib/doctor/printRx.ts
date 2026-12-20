@@ -108,7 +108,7 @@ export function prescriptionHtml(doctor: PrintDoctor, patient: Patient, rx: Prin
     ${rx.next_appointment_date ? `<section><h3>Next visit</h3><p>${esc(fullDate(rx.next_appointment_date))}</p></section>` : ""}
   </div>
 </main>
-<footer><span>${code ? `Bring this prescription next time · Patient ID ${esc(code)}` : ""}</span><span class="sign">${esc(doctor.name)}</span></footer>
+<footer><span>${code ? `Bring this prescription next time · Patient ID ${esc(code)}` : ""}${code && patient.portal_code ? `<br>See your prescriptions online at ${esc(location.host)}/patient · Portal code <b style="color:#171717;font-family:ui-monospace,monospace;letter-spacing:0.06em">${esc(patient.portal_code)}</b>` : ""}</span><span class="sign">${esc(doctor.name)}</span></footer>
 </body></html>`;
 }
 

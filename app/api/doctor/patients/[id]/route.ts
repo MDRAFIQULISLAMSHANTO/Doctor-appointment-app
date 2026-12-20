@@ -19,8 +19,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   ]);
 
   const profile = (await profilesFor(ctx, [id])).get(id);
+  // The portal code lets the patient add this record to their online account.
+  // Only the clinic that created the record prints it, and only while nobody
+  // has the record yet.
+  const portal_code = p.created_by_doctor_id === ctx.doctor.id && !p.user_id && !p.managed_by ? (p.claim_code ?? null) : null;
   return NextResponse.json({
-    patient: toPatient(p, profile),
+    patient: { ...toPatient(p, profile)!, portal_code },
     visits: (visits.data ?? []).map((v: Parameters<typeof toVisit>[0]) => toVisit(v, profile)),
     prescriptions: (rx.data ?? []).map(toRx),
     linked: true,
