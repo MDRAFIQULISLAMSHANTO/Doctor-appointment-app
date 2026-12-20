@@ -6,7 +6,7 @@ import { Pill, Plus } from "lucide-react";
 import { cx } from "@/lib/cx";
 import type { Medicine } from "@/lib/doctor/types";
 
-type Suggestion = Medicine & { source: "yours" | "list"; uses?: number };
+type Suggestion = Medicine & { source: "yours" | "list" | "catalog"; uses?: number; generic?: string | null; company?: string | null };
 
 export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
   const listId = useId();
@@ -102,6 +102,9 @@ export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
                 {m.dosage && <span className="text-body-3 text-text-secondary"> {m.dosage}</span>}
                 {m.source === "yours" && (m.frequency || m.duration) && (
                   <span className="block truncate text-body-3 text-text-secondary">{[m.frequency, m.duration, m.instructions].filter(Boolean).join(" · ")}</span>
+                )}
+                {m.source === "catalog" && (m.generic || m.company) && (
+                  <span className="block truncate text-body-3 text-text-secondary">{[m.generic, m.company].filter(Boolean).join(" · ")}</span>
                 )}
               </span>
               {m.source === "yours" && <span className="text-tiny text-text-tertiary">Used {m.uses}×</span>}

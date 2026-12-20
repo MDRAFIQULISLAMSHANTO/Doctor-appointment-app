@@ -1,7 +1,7 @@
 "use client";
 // Doctor settings on one page: profile (printed on prescriptions), opening
-// hours and days off (drive the public booking page), booking link,
-// password, and installing the app.
+// hours and days off (drive the public booking page), booking link, the AI
+// assistant, password, and installing the app.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Trash2 } from "lucide-react";
@@ -12,6 +12,7 @@ import { CURRENCIES } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { fullDate, isoDate } from "@/lib/doctor/format";
 import { useDoctor } from "../DoctorContext";
+import { AiSettings } from "./AiSettings";
 
 type Day = { day_of_week: string; is_open: boolean; start_time: string; end_time: string; slot_minutes: number; max_patients: number };
 const DAYS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
@@ -29,6 +30,7 @@ const SECTIONS = [
   ["hours", "Opening hours"],
   ["off", "Days off"],
   ["link", "Booking link"],
+  ["ai", "AI assistant"],
   ["security", "Password"],
   ["app", "App"],
 ] as const;
@@ -53,6 +55,7 @@ export function Settings() {
           <Hours />
           <DaysOff />
           <BookingLink />
+          <AiSettings />
           <Password />
           <div id="app" className="scroll-mt-20"><InstallAppCard /></div>
         </div>

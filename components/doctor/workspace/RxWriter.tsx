@@ -7,8 +7,9 @@ import { GripVertical, Printer, Save, SkipForward, Trash2 } from "lucide-react";
 import { Button } from "@/components/ds";
 import { cx } from "@/lib/cx";
 import { addDays, fullDate, isoDate } from "@/lib/doctor/format";
-import type { Medicine, Vitals } from "@/lib/doctor/types";
+import type { Medicine, Patient, Vitals } from "@/lib/doctor/types";
 import { useDoctor } from "../DoctorContext";
+import { AiBar, type AiContext } from "./AiAssist";
 import { Chip, ChipRow, hasPhrase, togglePhrase } from "./Chips";
 import { MedicinePicker } from "./MedicinePicker";
 
@@ -65,6 +66,8 @@ export function RxWriter({
   saving,
   draftNote,
   canNext,
+  patient,
+  past = [],
 }: {
   form: RxForm;
   setForm: Dispatch<SetStateAction<RxForm>>;
@@ -72,6 +75,9 @@ export function RxWriter({
   saving: SaveMode | null;
   draftNote?: string;
   canNext: boolean;
+  /** Clinical details for the AI assistant; the name and phone are never sent. */
+  patient?: Patient;
+  past?: AiContext["past"];
 }) {
   const { symbol } = useDoctor();
   const [openRow, setOpenRow] = useState<number | null>(null);
@@ -86,6 +92,20 @@ export function RxWriter({
     // A medicine the doctor already gives with a full dose needs no editing.
     setOpenRow(m.frequency && m.duration ? null : form.medicines.length);
     setForm((f) => ({ ...f, medicines: [...f.medicines, m] }));
+  };
+  const addPhrase = (k: "diagnosis" | "investigations" | "advice", phrase: string) =>
+    setForm((f) => (hasPhrase(f[k], phrase) ? f : { ...f, [k]: togglePhrase(f[k], phrase) }));
+  const aiContext: AiContext = {
+    age: patient?.age ?? null,
+    gender: patient?.gender ?? null,
+    allergies: patient?.allergies ?? null,
+    vitals: form.vitals,
+    complaints: form.complaints,
+    diagnosis: form.diagnosis,
+    medicines: form.medicines,
+    investigations: form.investigations,
+    advice: form.advice,
+    past,
   };
   const moveMed = (from: number, to: number) =>
     setForm((f) => {
@@ -146,6 +166,24 @@ export function RxWriter({
             <textarea value={form.diagnosis} onChange={(e) => set("diagnosis", e.target.value)} rows={3} placeholder="e.g. Mechanical low back pain" className={area} />
           </section>
         </div>
+
+        <AiBar
+          context={aiContext}
+          added={{
+            diagnosis: (s) => hasPhrase(form.diagnosis, s),
+            test: (s) => hasPhrase(form.investigations, s),
+            advice: (s) => hasPhrase(form.advice, s),
+            medicine: (s) => form.medicines.some((m) => m.name.toLowerCase() === s.toLowerCase()),
+          }}
+          onAdd={{
+            diagnosis: (s) => addPhrase("diagnosis", s),
+            test: (s) => addPhrase("investigations", s),
+            advice: (s) => addPhrase("advice", s),
+            medicine: (m) => {
+              if (!form.medicines.some((x) => x.name.toLowerCase() === m.name.toLowerCase())) addMed(m);
+            },
+          }}
+        />
 
         {/* Medicines */}
         <section aria-labelledby="rx-meds">

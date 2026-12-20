@@ -27,6 +27,37 @@ What it does:
 3. **Secure email change: off.** Patients who signed up by phone have no real email yet. With it on, Supabase also asks the old (placeholder) address to confirm, which can never happen.
 4. **URL configuration**: Site URL `https://bookmydoc.online`; Redirect URLs include `https://bookmydoc.online/auth/callback` and `https://www.bookmydoc.online/auth/callback`.
 
+### c. Run the second database update (after 010)
+Supabase → SQL Editor → paste `supabase/migrations/011_medicines_ai.sql` → Run. Safe to run more than once.
+
+It adds the medicine list table, the per-doctor AI settings table, and the patient-portal claim codes. Until it has run, the medicine search uses the short built-in list.
+
+### d. Bangladesh medicine list (refreshed monthly)
+The medicine search reads from our own `medicines` table, so typing never calls an outside service. A monthly job reloads the table from a CSV file.
+
+1. Choose the source CSV and check its licence allows use in a commercial app. Columns it understands (any order, any case): `brand name` (or `brand`, `name`), `generic`, `strength`, `dosage form` (or `form`), `manufacturer` (or `company`).
+2. Put the file at a stable link (for example a public Supabase Storage file or a raw GitHub file).
+3. In Vercel → Project → Settings → Environment Variables (Production), add:
+   - `MEDICINES_CSV_URL`: the link to the CSV;
+   - `CRON_SECRET`: any long random text. Vercel sends it with each scheduled run, and the job refuses calls without it.
+4. Redeploy, then load the list the first time: Vercel → Project → Settings → Cron Jobs → `/api/cron/medicines` → **Run**.
+
+After that it reloads on the 1st of every month (`vercel.json`). Products missing from a new file are hidden, not deleted, and a file with fewer than 50 rows is refused so a broken link can't empty the list. Medicines a doctor has prescribed before always show first.
+
+### e. AI assistant (each doctor uses their own key)
+Each doctor turns it on in **Settings → AI assistant**: a main provider and an optional fallback, used when the main one fails or runs out of quota.
+
+| Provider | Where the key comes from | Cost |
+|---|---|---|
+| Google Gemini | aistudio.google.com/apikey | free tier, then pay per use |
+| Claude (Anthropic) | platform.claude.com (Settings → API keys) | pay per use |
+| OpenAI-compatible (OpenAI, OpenRouter, Groq, DeepSeek…) | that provider's site | some offer free models |
+
+- Keys are encrypted (AES-256-GCM) before they are saved and are never sent back to the browser; Settings shows only the last 4 characters.
+- Add `AI_SECRET` (any long random text) to Vercel's environment variables. Without it, the encryption key is derived from the Supabase service-role key, so rotating that key would mean doctors re-enter their AI keys.
+- Only clinical details are sent to the provider: age, sex, allergies, vitals, complaints, diagnosis, the prescription and up to 3 earlier diagnoses. Never the patient's name, phone or Patient ID.
+- Nothing the AI suggests goes on a prescription until the doctor taps it.
+
 ## 2. How the system fits together
 
 ```
@@ -51,7 +82,7 @@ Supabase (one project)
 
 - Each doctor is one row in `doctors` with a unique `slug`; their public page is `bookmydoc.online/<slug>`.
 - Every appointment, prescription and schedule row carries `doctor_id`.
-- Patients are shared people: one phone number = one patient record, one Patient ID and one portal login, so a patient sees all their doctors in one place. `doctor_patients` records which doctors a patient belongs to.
+- Patients are shared people: each person has one patient record and one Patient ID across all clinics. One phone number can hold several family members, each with their own Patient ID. `doctor_patients` records which doctors a patient belongs to.
 - Each clinic keeps its own copy of the patient's details on that `doctor_patients` row. When a front desk enters a phone number that another clinic already knows, the new clinic sees only what it typed. It never sees the other clinic's name, age, allergies or visits, and its edits never change theirs.
 - The doctor workspace reads data only through server routes that check the signed-in doctor and filter by their `doctor_id`. A doctor can only open patients linked to them.
 
@@ -75,8 +106,6 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 
 ## 5. Not done yet (next steps)
 
-- AI in the prescription writer (main + fallback provider key per doctor, suggestions, chat).
-- Bangladesh medicine list imported into our own table and refreshed monthly.
 - New marketing page and doctor landing page.
 - Patient portal redesign.
 - Storage upload rules, and moving super-admin uploads to the server.

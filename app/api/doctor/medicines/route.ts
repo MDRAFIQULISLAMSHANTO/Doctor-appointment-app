@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { getDoctor, unauthorised } from "@/lib/doctor/server";
 import { normaliseMedicines, type Medicine } from "@/lib/doctor/types";
 import { COMMON_MEDICINES } from "@/lib/medicines";
+import { rxName, searchCatalog } from "@/lib/medicines/catalog";
 
 // GET /api/doctor/medicines?q=…
 // The doctor's own medicines first (with the strength, dose and duration they
-// usually write, so one tap fills the whole row), then the common list.
+// usually write, so one tap fills the whole row), then the Bangladesh medicine
+// list (brand, generic, strength, company), else the short built-in list.
 export async function GET(req: NextRequest) {
   const ctx = await getDoctor();
   if (!ctx) return unauthorised();
@@ -27,10 +29,32 @@ export async function GET(req: NextRequest) {
     .slice(0, 8)
     .map((u) => ({ ...u.med, source: "yours" as const, uses: u.count }));
 
-  const taken = new Set(mine.map((m) => m.name.toLowerCase()));
-  const common = COMMON_MEDICINES.filter((n) => (!q || n.toLowerCase().includes(q)) && !taken.has(n.toLowerCase()))
+  const taken = new Set(mine.map((m) => `${m.name.toLowerCase()}|${m.dosage.toLowerCase()}`));
+  const room = 12 - Math.min(mine.length, 6);
+
+  // The full list, once migration 011 has run and it has been imported.
+  const catalog = q.length >= 2 ? await searchCatalog(ctx.svc, q, room + 4) : [];
+  if (catalog && catalog.length) {
+    const listed = catalog
+      .map((c) => ({
+        name: rxName(c),
+        dosage: c.strength ?? "",
+        frequency: "",
+        duration: "",
+        instructions: "",
+        source: "catalog" as const,
+        generic: c.generic,
+        company: c.company,
+      }))
+      .filter((m) => !taken.has(`${m.name.toLowerCase()}|${m.dosage.toLowerCase()}`))
+      .slice(0, room);
+    return NextResponse.json({ medicines: [...mine, ...listed] });
+  }
+
+  const names = new Set(mine.map((m) => m.name.toLowerCase()));
+  const common = COMMON_MEDICINES.filter((n) => (!q || n.toLowerCase().includes(q)) && !names.has(n.toLowerCase()))
     .sort((a, b) => Number(!a.toLowerCase().startsWith(q)) - Number(!b.toLowerCase().startsWith(q)))
-    .slice(0, 10 - Math.min(mine.length, 6))
+    .slice(0, room)
     .map((name) => ({ name, dosage: "", frequency: "", duration: "", instructions: "", source: "list" as const }));
 
   return NextResponse.json({ medicines: [...mine, ...common] });

@@ -251,6 +251,14 @@ function Body({
 
   const prescriptions = history?.prescriptions ?? [];
   const pastCount = prescriptions.filter((r) => r.appointment_id !== visit?.id).length;
+  const past = useMemo(
+    () =>
+      (history?.prescriptions ?? [])
+        .filter((r) => r.appointment_id !== visit?.id)
+        .slice(0, 3)
+        .map((r) => ({ date: r.created_at.slice(0, 10), diagnosis: r.diagnosis ?? "", medicines: r.medicines.map((m) => m.name) })),
+    [history?.prescriptions, visit?.id],
+  );
 
   const historyPanel = (
     <History
@@ -300,7 +308,7 @@ function Body({
         />
       </div>
       <div className={tab === "rx" ? "min-w-0 flex-1 bg-background-primary" : "hidden min-w-0 flex-1 bg-background-primary xl:block"}>
-        <RxWriter form={form} setForm={setForm} onSave={save} saving={saving} draftNote={draftNote} canNext={hasNext} />
+        <RxWriter form={form} setForm={setForm} onSave={save} saving={saving} draftNote={draftNote} canNext={hasNext} patient={patient} past={past} />
       </div>
       <aside className={tab === "history" ? "bg-background-secondary xl:w-[320px] xl:shrink-0 xl:border-l xl:border-border-tertiary" : "hidden bg-background-secondary xl:block xl:w-[320px] xl:shrink-0 xl:border-l xl:border-border-tertiary"}>
         <div className="xl:sticky xl:top-0 xl:max-h-[calc(100dvh-56px)] xl:overflow-y-auto">{historyPanel}</div>
