@@ -1,61 +1,25 @@
+// POST /api/appointments/guest → book without an account.
+// body: { doctor_id, date, time_slot, service, visit_type, problem_text, notes,
+//         guest_name, guest_phone, guest_age, guest_gender }
 import { NextRequest, NextResponse } from "next/server";
+import { bookSlot } from "@/lib/booking/server";
 import { createServiceClient } from "@/lib/supabase/server";
 
-// POST /api/appointments/guest — no auth required
-// body: { doctor_id, date, time_slot, service, visit_type, problem_text, notes, guest_name, guest_phone, guest_age, guest_gender }
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const { doctor_id, date, time_slot, service, visit_type, problem_text, guest_name, guest_phone, guest_age, guest_gender, notes } = body;
+  const body = await req.json().catch(() => ({}));
+  const name = typeof body.guest_name === "string" ? body.guest_name.trim().slice(0, 120) : "";
+  const phone = String(body.guest_phone ?? "").replace(/\D/g, "");
+  if (!name) return NextResponse.json({ error: "Enter the patient's name." }, { status: 400 });
+  if (phone.length < 10 || phone.length > 15) return NextResponse.json({ error: "Enter a valid phone number." }, { status: 400 });
+  const age = Number.parseInt(String(body.guest_age ?? ""), 10);
 
-  if (!doctor_id || !date || !time_slot || !service || !guest_name || !guest_phone) {
-    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-  }
-
-  const supabase = createServiceClient();
-
-  // Check slot not already taken
-  const { data: existing } = await supabase
-    .from("booked_slots")
-    .select("id").eq("doctor_id", doctor_id).eq("date", date).eq("time_slot", time_slot).maybeSingle();
-  if (existing) return NextResponse.json({ error: "Slot already booked. Choose another time." }, { status: 409 });
-
-  // Check blocked date
-  const { data: blocked } = await supabase
-    .from("doctor_blocked_dates").select("id").eq("doctor_id", doctor_id).eq("date", date).maybeSingle();
-  if (blocked) return NextResponse.json({ error: "This date is not available." }, { status: 409 });
-
-  // Serial number for this doctor + date
-  const { count } = await supabase
-    .from("appointments")
-    .select("id", { count: "exact", head: true })
-    .eq("doctor_id", doctor_id)
-    .eq("date", date);
-
-  const serial_number = (count ?? 0) + 1;
-
-  const { data: appointment, error } = await supabase
-    .from("appointments")
-    .insert({
-      doctor_id,
-      patient_id: null,
-      date,
-      time_slot,
-      service,
-      visit_type: visit_type ?? "in-person",
-      problem_text: problem_text ?? "",
-      notes: notes ?? "",
-      serial_number,
-      is_guest: true,
-      guest_name,
-      guest_phone: guest_phone.replace(/\D/g, ""),
-      guest_age: guest_age ? parseInt(guest_age) : null,
-      guest_gender: guest_gender ?? null,
-    })
-    .select().single();
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-
-  await supabase.from("booked_slots").insert({ doctor_id, date, time_slot });
-
-  return NextResponse.json({ appointment }, { status: 201 });
+  const r = await bookSlot(createServiceClient(), body, {
+    patient_id: null,
+    is_guest: true,
+    guest_name: name,
+    guest_phone: phone,
+    guest_age: age >= 0 && age <= 130 ? age : null,
+    guest_gender: ["male", "female", "other"].includes(body.guest_gender) ? body.guest_gender : null,
+  });
+  return r.ok ? NextResponse.json({ appointment: r.appointment }, { status: 201 }) : NextResponse.json({ error: r.error }, { status: r.status });
 }

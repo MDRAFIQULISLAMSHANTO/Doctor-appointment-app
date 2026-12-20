@@ -1,0 +1,14 @@
+/* The hero prescription writes itself once, line by line, then stays still. */
+@media (prefers-reduced-motion: no-preference) {
+  .line {
+    clip-path: inset(0 100% 0 0);
+    animation: write 420ms cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
+    animation-delay: calc(300ms + var(--i) * 260ms);
+  }
+}
+
+@keyframes write {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
