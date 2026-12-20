@@ -64,7 +64,7 @@ Patients sign in at the same login page and see, from every BookMyDoc doctor: up
 **Family records.** One account can hold several people (a parent and children). A printed prescription from the clinic that created the patient shows the **Patient ID** and a 10-character **portal code** at the bottom. In **Family → Add a record**, the account owner enters both to add that person.
 - The code only appears while nobody has claimed the record, and only on prints from the clinic that created it.
 - A code works once. Adding or removing a person issues a new one, so an old printout no longer works.
-- Wrong guesses are limited: 5 tries an hour per account, and 10 a day per Patient ID.
+- Wrong guesses are limited to 5 an hour per account.
 - A record that already has its own login can't be added to another account.
 - Needs migration 011 (step c). Before it runs, the Family page says the feature isn't ready yet.
 

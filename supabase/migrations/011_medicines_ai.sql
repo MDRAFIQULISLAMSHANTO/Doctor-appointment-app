@@ -73,8 +73,8 @@ create trigger patients_clear_manager before insert or update on patients
   for each row execute function clear_manager_on_own_login();
 update patients set managed_by = null where user_id is not null and managed_by is not null;
 
--- Every try at a portal code, so guessing can be limited per account and per
--- Patient ID. Rows older than a day are deleted by the app. Server only.
+-- Every wrong try at a portal code, so guessing can be limited per account.
+-- Rows older than a day are deleted by the app. Server only.
 create table if not exists portal_claim_attempts (
   id            bigint generated always as identity primary key,
   user_id       uuid not null,
@@ -82,10 +82,16 @@ create table if not exists portal_claim_attempts (
   created_at    timestamptz not null default now()
 );
 create index if not exists portal_claim_attempts_user_idx on portal_claim_attempts (user_id, created_at);
-create index if not exists portal_claim_attempts_code_idx on portal_claim_attempts (patient_code, created_at);
 alter table portal_claim_attempts enable row level security;
 
 -- One portal account per phone number.
 create unique index if not exists patients_one_account_per_phone on patients (phone) where user_id is not null;
+
+-- ── 4. Bookings and patient details are written by the server only ──────────
+-- These let a signed-in patient write straight to the tables, past the checks
+-- for free times and allowed fields. The app no longer uses them.
+drop policy if exists "patient_update_own" on patients;
+drop policy if exists "patient_insert_own" on patients;
+drop policy if exists "patient_insert_appointment" on appointments;
 
 commit;

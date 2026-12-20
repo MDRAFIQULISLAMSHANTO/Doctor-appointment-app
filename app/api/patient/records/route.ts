@@ -4,15 +4,15 @@
 //
 // The portal code is printed only on prescriptions from the clinic that
 // created the record, so holding the paper is the proof. A typed phone number
-// never grants access. Each code works once, and tries are limited per account
-// and per Patient ID, so codes can't be guessed.
+// never grants access. Each code is 10 random characters and works once, and
+// wrong tries are limited per account. There is no limit per Patient ID on
+// purpose: anyone who knows an ID could use it to lock the real family out.
 import { NextRequest, NextResponse } from "next/server";
 import { createHash, timingSafeEqual } from "crypto";
 import { fail, getAccount, newPortalCode, signedOut, type Account } from "@/lib/patient/portal";
 
 const HOUR = 3_600_000;
 const TRIES_PER_ACCOUNT = 5; // an hour
-const TRIES_PER_PATIENT = 10; // a day, from any account
 
 const clean = (v: unknown) => (typeof v === "string" ? v.toUpperCase().replace(/[^A-Z0-9]/g, "") : "");
 const digest = (v: string) => createHash("sha256").update(v).digest();
@@ -24,13 +24,15 @@ async function startTry(acc: Account, patientCode: string): Promise<{ id: number
   const { data: row, error } = await table().insert({ user_id: acc.user.id, patient_code: patientCode }).select("id").single();
   if (error || !row) return "unavailable";
   const since = (ms: number) => new Date(Date.now() - ms).toISOString();
-  const [mine, theirs] = await Promise.all([
+  const [mine] = await Promise.all([
     table().select("id", { count: "exact", head: true }).eq("user_id", acc.user.id).gte("created_at", since(HOUR)),
-    table().select("id", { count: "exact", head: true }).eq("patient_code", patientCode).gte("created_at", since(24 * HOUR)),
     table().delete().lt("created_at", since(25 * HOUR)),
   ]);
-  if (mine.error || theirs.error || mine.count === null || theirs.count === null) return "unavailable";
-  return mine.count > TRIES_PER_ACCOUNT || theirs.count > TRIES_PER_PATIENT ? "limit" : { id: row.id as number };
+  if (mine.error || mine.count === null) return "unavailable";
+  if (mine.count <= TRIES_PER_ACCOUNT) return { id: row.id as number };
+  // A refused try isn't counted, so trying again doesn't make the wait longer.
+  await table().delete().eq("id", row.id);
+  return "limit";
 }
 
 export async function POST(req: NextRequest) {
@@ -40,11 +42,11 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const patientCode = clean(body.patient_code);
   const portalCode = clean(body.portal_code);
-  if (!/^P\d{4,}$/.test(patientCode) || portalCode.length < 8 || portalCode.length > 20) return fail("Enter the Patient ID and portal code exactly as printed.");
+  if (!/^P\d{4,}$/.test(patientCode) || portalCode.length < 10 || portalCode.length > 20) return fail("Enter the Patient ID and portal code exactly as printed.");
 
   const attempt = await startTry(acc, patientCode);
   if (attempt === "unavailable") return fail("Adding records isn't available right now. Try again later.", 503);
-  if (attempt === "limit") return fail("Too many tries. Wait a while, then check the code on the prescription and try again.", 429);
+  if (attempt === "limit") return fail("Too many tries. Wait an hour, then check the code on the prescription and try again.", 429);
 
   const nope = () => fail("That Patient ID and portal code don't match. Check the prescription and try again.");
   const { data: p } = await acc.svc.from("patients").select("id, user_id, managed_by, claim_code").eq("patient_code", patientCode).maybeSingle();
