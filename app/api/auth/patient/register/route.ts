@@ -12,6 +12,12 @@ export async function POST(req: NextRequest) {
 
   const supabase = createServiceClient();
 
+  // One portal account per number, whichever way it was typed (01… / 8801…).
+  const digits = String(phone).replace(/\D/g, "");
+  const forms = [...new Set([digits, digits.startsWith("880") ? "0" + digits.slice(3) : "", digits.startsWith("0") ? "88" + digits : ""].filter(Boolean))];
+  const { data: taken } = await supabase.from("patients").select("id").in("phone", forms).not("user_id", "is", null).limit(1);
+  if (taken?.length) return NextResponse.json({ error: "Phone number already registered" }, { status: 409 });
+
   // Create auth user with phone as email proxy
   const email = `${phone.replace(/\D/g, "")}@patient.docapp.local`;
   const { data: authData, error: authError } = await supabase.auth.admin.createUser({
@@ -29,30 +35,10 @@ export async function POST(req: NextRequest) {
 
   const cleanPhone = phone.replace(/\D/g, "");
 
-  // A clinic may already have a record for this person: same phone AND same
-  // name. A phone can hold several family members, so the phone alone never
-  // decides which record is yours.
-  const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
-  const { data: unclaimed } = await supabase
-    .from("patients").select("id, name").eq("phone", cleanPhone).is("user_id", null).order("created_at").limit(20);
-  const existing = ((unclaimed ?? []) as { id: string; name: string | null }[]).find((p) => norm(p.name ?? "") === norm(String(name)));
-
-  if (existing) {
-    const { error: linkErr } = await supabase.from("patients").update({
-      user_id: authData.user.id,
-      name,
-      age: age ? parseInt(age) : null,
-      gender: gender || null,
-      has_portal_access: true,
-    }).eq("id", existing.id);
-    if (linkErr) {
-      await supabase.auth.admin.deleteUser(authData.user.id);
-      return NextResponse.json({ error: linkErr.message }, { status: 500 });
-    }
-    return NextResponse.json({ success: true }, { status: 201 });
-  }
-
-  // Insert patient profile
+  // Always a new profile. A clinic's existing records are added later in the
+  // portal with the Patient ID and portal code printed on the prescription:
+  // a typed phone number and name prove nothing. (The auth email above already
+  // allows only one account per number.)
   const { error: patientError } = await supabase.from("patients").insert({
     user_id: authData.user.id,
     phone: cleanPhone,

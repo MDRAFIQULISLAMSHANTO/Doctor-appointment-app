@@ -23,19 +23,17 @@ export async function POST(req: NextRequest) {
   const { data: mine } = await supabase.from("patients").select("id").eq("user_id", user.id).maybeSingle();
   if (mine) return NextResponse.json({ success: true });
 
-  // One portal account per phone; family members on it are seen from that account.
-  const { data: rows } = await supabase.from("patients").select("id, name, user_id").eq("phone", phone).order("created_at").limit(20);
-  const list = (rows ?? []) as { id: string; name: string | null; user_id: string | null }[];
-  if (list.some((p) => p.user_id)) {
+  // One portal account per phone (any stored format of the number).
+  const forms = [...new Set([phone, phone.startsWith("880") ? "0" + phone.slice(3) : "", phone.startsWith("0") ? "88" + phone : ""].filter(Boolean))];
+  const { data: taken } = await supabase.from("patients").select("id").in("phone", forms).not("user_id", "is", null).limit(1);
+  if (taken?.length) {
     return NextResponse.json({ error: "This phone number already has an account. Sign in with it instead." }, { status: 409 });
   }
 
-  // A clinic's record for the same person (same phone and name) becomes yours.
-  const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
-  const match = list.find((p) => norm(p.name ?? "") === norm(name));
-  const { error } = match
-    ? await supabase.from("patients").update({ user_id: user.id, name, age, gender, has_portal_access: true }).eq("id", match.id).is("user_id", null)
-    : await supabase.from("patients").insert({ user_id: user.id, phone, name, age, gender, has_portal_access: true });
+  // Always a new profile. A clinic's existing records are added later in the
+  // portal with the Patient ID and portal code printed on the prescription:
+  // a typed phone number and name prove nothing.
+  const { error } = await supabase.from("patients").insert({ user_id: user.id, phone, name, age, gender, has_portal_access: true });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   return NextResponse.json({ success: true });
