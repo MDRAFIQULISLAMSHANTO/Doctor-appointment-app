@@ -169,25 +169,25 @@ export default function NewAppointmentPage() {
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:'Segoe UI',sans-serif;padding:40px;color:#191919;max-width:720px;margin:auto;}
-  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #14967F;}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;padding-bottom:16px;border-bottom:3px solid #1E6FD9;}
   .logo{display:flex;align-items:center;gap:8px;}
-  .logo-icon{width:32px;height:32px;background:#14967F;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+  .logo-icon{width:32px;height:32px;background:#1E6FD9;border-radius:8px;display:flex;align-items:center;justify-content:center;}
   .doctor-name{font-size:20px;font-weight:700;color:#191919;}
   .doctor-sub{font-size:13px;color:#6b7280;margin-top:2px;}
   .section{margin-bottom:20px;}
-  .section-title{font-size:11px;font-weight:700;color:#14967F;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+  .section-title{font-size:11px;font-weight:700;color:#1E6FD9;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
   .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .info-item{background:#f9f9f9;padding:10px 14px;border-radius:8px;}
   .info-label{font-size:10px;color:#A3A3A3;margin-bottom:2px;}
   .info-value{font-size:13px;font-weight:600;}
-  .rx-box{background:#f0faf7;border-left:4px solid #14967F;padding:16px 20px;border-radius:0 12px 12px 0;margin-bottom:16px;}
+  .rx-box{background:#f0faf7;border-left:4px solid #1E6FD9;padding:16px 20px;border-radius:0 12px 12px 0;margin-bottom:16px;}
   .med-table{width:100%;border-collapse:collapse;font-size:12px;}
-  .med-table th{background:#14967F;color:white;padding:8px 12px;text-align:left;font-weight:600;}
+  .med-table th{background:#1E6FD9;color:white;padding:8px 12px;text-align:left;font-weight:600;}
   .med-table td{padding:8px 12px;border-bottom:1px solid #f0f0f0;}
   .med-table tr:last-child td{border:none;}
   .footer{margin-top:40px;padding-top:16px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;}
   .sign-line{width:160px;border-top:1px solid #191919;text-align:center;padding-top:6px;font-size:11px;color:#6b7280;}
-  .print-btn{background:#14967F;color:white;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;margin-bottom:24px;}
+  .print-btn{background:#1E6FD9;color:white;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;margin-bottom:24px;}
   @media print{.print-btn{display:none;}}
 </style>
 </head><body>
@@ -247,7 +247,7 @@ export default function NewAppointmentPage() {
   if (!authChecked) {
     return (
       <div className="min-h-screen bg-[#F4F4F5] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#14967F] border-t-transparent rounded-full animate-spin"/>
+        <div className="w-8 h-8 border-2 border-[#1E6FD9] border-t-transparent rounded-full animate-spin"/>
       </div>
     );
   }
@@ -264,8 +264,8 @@ export default function NewAppointmentPage() {
         </nav>
         <div className="max-w-lg mx-auto px-4 py-12">
           <div className="bg-white rounded-3xl p-8 shadow-sm text-center">
-            <div className="w-16 h-16 rounded-full bg-[#e8f5f2] flex items-center justify-center mx-auto mb-5">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div className="w-16 h-16 rounded-full bg-[#E9F1FB] flex items-center justify-center mx-auto mb-5">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </div>
             <h2 className="text-xl font-bold text-[#191919] mb-1">Appointment Created</h2>
             <p className="text-sm text-[#6b7280] mb-6">Serial #{success.appointment.serial_number}</p>
@@ -285,8 +285,8 @@ export default function NewAppointmentPage() {
             </div>
 
             {success.portal_credentials && (
-              <div className="bg-[#e8f5f2] rounded-2xl p-4 text-left mb-5">
-                <p className="text-xs font-bold text-[#14967F] mb-2">Patient Portal Credentials</p>
+              <div className="bg-[#E9F1FB] rounded-2xl p-4 text-left mb-5">
+                <p className="text-xs font-bold text-[#1E6FD9] mb-2">Patient Portal Credentials</p>
                 <div className="space-y-1">
                   <p className="text-sm font-mono text-[#191919]">📱 {success.portal_credentials.phone}</p>
                   <p className="text-sm font-mono text-[#191919]">🔑 {success.portal_credentials.password}</p>
@@ -303,7 +303,7 @@ export default function NewAppointmentPage() {
                 </button>
               )}
               <button onClick={() => router.push("/admin/new-appointment")}
-                className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-bold hover:bg-[#0d7a66]">
+                className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-bold hover:bg-[#185CB5]">
                 + New Appointment
               </button>
             </div>
@@ -333,7 +333,7 @@ export default function NewAppointmentPage() {
         {/* ── SECTION 1: Patient ── */}
         <div className="bg-white rounded-2xl overflow-hidden shadow-sm">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#e8f5f2] flex items-center justify-center text-sm">👤</div>
+            <div className="w-8 h-8 rounded-xl bg-[#E9F1FB] flex items-center justify-center text-sm">👤</div>
             <h2 className="font-bold text-[#191919]">Patient</h2>
           </div>
           <div className="p-6 space-y-4">
@@ -347,12 +347,12 @@ export default function NewAppointmentPage() {
                   onChange={e => { setPhoneInput(e.target.value); setPatientStatus("idle"); setFoundPatient(null); }}
                   onKeyDown={e => e.key === "Enter" && searchPatient()}
                   placeholder="01XXXXXXXXX"
-                  className="flex-1 bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="flex-1 bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
                 <button
                   onClick={searchPatient}
                   disabled={searching || phoneInput.replace(/\D/g,"").length < 10}
-                  className="bg-[#14967F] text-white rounded-xl px-5 py-3 text-sm font-semibold hover:bg-[#0d7a66] disabled:opacity-40 whitespace-nowrap"
+                  className="bg-[#1E6FD9] text-white rounded-xl px-5 py-3 text-sm font-semibold hover:bg-[#185CB5] disabled:opacity-40 whitespace-nowrap"
                 >
                   {searching ? "..." : "Search"}
                 </button>
@@ -361,10 +361,10 @@ export default function NewAppointmentPage() {
 
             {/* Found patient */}
             {patientStatus === "found" && foundPatient && (
-              <div className="bg-[#e8f5f2] rounded-2xl p-4">
+              <div className="bg-[#E9F1FB] rounded-2xl p-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                  <p className="text-xs font-bold text-[#14967F]">Patient Found</p>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <p className="text-xs font-bold text-[#1E6FD9]">Patient Found</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {([["Name", foundPatient.name], ["Phone", foundPatient.phone], ["Age", foundPatient.age ?? "—"], ["Gender", foundPatient.gender ?? "—"]] as [string,string|number][]).map(([l,v]) => (
@@ -375,7 +375,7 @@ export default function NewAppointmentPage() {
                   ))}
                 </div>
                 {foundPatient.has_portal_access && (
-                  <p className="text-[10px] text-[#14967F] mt-2 font-medium">✓ Has portal access</p>
+                  <p className="text-[10px] text-[#1E6FD9] mt-2 font-medium">✓ Has portal access</p>
                 )}
               </div>
             )}
@@ -396,7 +396,7 @@ export default function NewAppointmentPage() {
                   <button
                     type="button"
                     onClick={() => setAddToSystem(v => !v)}
-                    className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${addToSystem ? "bg-[#14967F]" : "bg-gray-300"}`}
+                    className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${addToSystem ? "bg-[#1E6FD9]" : "bg-gray-300"}`}
                   >
                     <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${addToSystem ? "left-[26px]" : "left-0.5"}`}/>
                   </button>
@@ -412,7 +412,7 @@ export default function NewAppointmentPage() {
                           value={newPatient.name}
                           onChange={e => setNewPatient(p => ({...p, name: e.target.value}))}
                           placeholder="Patient full name"
-                          className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                          className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                         />
                       </div>
                       <div>
@@ -422,7 +422,7 @@ export default function NewAppointmentPage() {
                           value={newPatient.age}
                           onChange={e => setNewPatient(p => ({...p, age: e.target.value}))}
                           placeholder="—"
-                          className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                          className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                         />
                       </div>
                       <div>
@@ -430,7 +430,7 @@ export default function NewAppointmentPage() {
                         <select
                           value={newPatient.gender}
                           onChange={e => setNewPatient(p => ({...p, gender: e.target.value}))}
-                          className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                          className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                         >
                           <option value="">—</option>
                           <option value="male">Male</option>
@@ -450,7 +450,7 @@ export default function NewAppointmentPage() {
                         <button
                           type="button"
                           onClick={() => setPortalAccess(v => !v)}
-                          className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${portalAccess ? "bg-[#14967F]" : "bg-gray-200"}`}
+                          className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${portalAccess ? "bg-[#1E6FD9]" : "bg-gray-200"}`}
                         >
                           <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${portalAccess ? "left-[26px]" : "left-0.5"}`}/>
                         </button>
@@ -463,7 +463,7 @@ export default function NewAppointmentPage() {
                             value={portalPassword}
                             onChange={e => setPortalPassword(e.target.value)}
                             placeholder="min 6 characters"
-                            className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                            className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                           />
                           <p className="text-[10px] text-[#A3A3A3] mt-1">Share this password with the patient after creating.</p>
                         </div>
@@ -479,7 +479,7 @@ export default function NewAppointmentPage() {
         {/* ── SECTION 2: Appointment Details ── */}
         <div className="bg-white rounded-2xl overflow-hidden shadow-sm">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#e8f5f2] flex items-center justify-center text-sm">📅</div>
+            <div className="w-8 h-8 rounded-xl bg-[#E9F1FB] flex items-center justify-center text-sm">📅</div>
             <h2 className="font-bold text-[#191919]">Appointment Details</h2>
           </div>
           <div className="p-6 space-y-4">
@@ -491,7 +491,7 @@ export default function NewAppointmentPage() {
                   value={apt.date}
                   min={new Date().toISOString().split("T")[0]}
                   onChange={e => setApt(a => ({...a, date: e.target.value}))}
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
               </div>
               <div>
@@ -501,7 +501,7 @@ export default function NewAppointmentPage() {
                   value={apt.time_slot}
                   onChange={e => setApt(a => ({...a, time_slot: e.target.value}))}
                   placeholder="e.g. 10:00 AM"
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
               </div>
             </div>
@@ -513,7 +513,7 @@ export default function NewAppointmentPage() {
                 {[{value:"in-person",label:"🏥 In-Person"},{value:"online",label:"💻 Online"}].map(t => (
                   <button key={t.value} type="button"
                     onClick={() => setApt(a => ({...a, visit_type: t.value}))}
-                    className={`py-3 rounded-xl border-2 text-sm font-semibold transition-colors ${apt.visit_type === t.value ? "border-[#14967F] bg-[#e8f5f2] text-[#14967F]" : "border-gray-100 text-[#6b7280]"}`}>
+                    className={`py-3 rounded-xl border-2 text-sm font-semibold transition-colors ${apt.visit_type === t.value ? "border-[#1E6FD9] bg-[#E9F1FB] text-[#1E6FD9]" : "border-gray-100 text-[#6b7280]"}`}>
                     {t.label}
                   </button>
                 ))}
@@ -527,7 +527,7 @@ export default function NewAppointmentPage() {
                 value={apt.problem}
                 onChange={e => setApt(a => ({...a, problem: e.target.value}))}
                 placeholder="Describe the patient's complaint or reason for visit..."
-                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F] resize-none"
+                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9] resize-none"
               />
             </div>
 
@@ -539,7 +539,7 @@ export default function NewAppointmentPage() {
                   value={apt.notes}
                   onChange={e => setApt(a => ({...a, notes: e.target.value}))}
                   placeholder="Optional notes"
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
               </div>
               <div>
@@ -549,7 +549,7 @@ export default function NewAppointmentPage() {
                   value={apt.fee}
                   onChange={e => setApt(a => ({...a, fee: e.target.value}))}
                   placeholder="0"
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
               </div>
             </div>
@@ -560,7 +560,7 @@ export default function NewAppointmentPage() {
         <div className="bg-white rounded-2xl overflow-hidden shadow-sm">
           <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-[#e8f5f2] flex items-center justify-center text-sm">💊</div>
+              <div className="w-8 h-8 rounded-xl bg-[#E9F1FB] flex items-center justify-center text-sm">💊</div>
               <div>
                 <h2 className="font-bold text-[#191919]">Prescription</h2>
                 <p className="text-xs text-[#A3A3A3]">Optional — write prescription now or later</p>
@@ -569,7 +569,7 @@ export default function NewAppointmentPage() {
             <button
               type="button"
               onClick={() => setRxEnabled(v => !v)}
-              className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${rxEnabled ? "bg-[#14967F]" : "bg-gray-200"}`}
+              className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${rxEnabled ? "bg-[#1E6FD9]" : "bg-gray-200"}`}
             >
               <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${rxEnabled ? "left-[26px]" : "left-0.5"}`}/>
             </button>
@@ -584,7 +584,7 @@ export default function NewAppointmentPage() {
                   value={rx.diagnosis}
                   onChange={e => setRx(r => ({...r, diagnosis: e.target.value}))}
                   placeholder="Primary diagnosis"
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
               </div>
 
@@ -595,7 +595,7 @@ export default function NewAppointmentPage() {
                   value={rx.rx_notes}
                   onChange={e => setRx(r => ({...r, rx_notes: e.target.value}))}
                   placeholder="Treatment plan, instructions, follow-up advice..."
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F] resize-none"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9] resize-none"
                 />
               </div>
 
@@ -627,7 +627,7 @@ export default function NewAppointmentPage() {
                         value={newMed.name}
                         onChange={v => setNewMed(m => ({...m, name: v}))}
                         placeholder="Medicine name (type to search)"
-                        className="w-full bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                        className="w-full bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                       />
                     </div>
                     <input
@@ -635,25 +635,25 @@ export default function NewAppointmentPage() {
                       value={newMed.dose}
                       onChange={e => setNewMed(m => ({...m, dose: e.target.value}))}
                       placeholder="Dose (e.g. 500mg)"
-                      className="bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                      className="bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                     />
                     <input
                       type="text"
                       value={newMed.frequency}
                       onChange={e => setNewMed(m => ({...m, frequency: e.target.value}))}
                       placeholder="Frequency (e.g. 3x/day)"
-                      className="bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                      className="bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                     />
                     <input
                       type="text"
                       value={newMed.duration}
                       onChange={e => setNewMed(m => ({...m, duration: e.target.value}))}
                       placeholder="Duration (e.g. 7 days)"
-                      className="bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                      className="bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                     />
                   </div>
                   <button onClick={addMedication} disabled={!newMed.name}
-                    className="w-full border-2 border-dashed border-[#14967F] text-[#14967F] rounded-xl py-2.5 text-sm font-semibold hover:bg-[#e8f5f2] disabled:opacity-40 transition-colors">
+                    className="w-full border-2 border-dashed border-[#1E6FD9] text-[#1E6FD9] rounded-xl py-2.5 text-sm font-semibold hover:bg-[#E9F1FB] disabled:opacity-40 transition-colors">
                     + Add Medication
                   </button>
                 </div>
@@ -666,7 +666,7 @@ export default function NewAppointmentPage() {
                   value={rx.bill_amount}
                   onChange={e => setRx(r => ({...r, bill_amount: e.target.value}))}
                   placeholder="0"
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"
                 />
               </div>
             </div>
@@ -682,7 +682,7 @@ export default function NewAppointmentPage() {
         <button
           onClick={handleSubmit}
           disabled={submitting || !apt.date || !apt.time_slot || (rxEnabled && !rx.diagnosis)}
-          className="w-full bg-[#14967F] text-white rounded-2xl py-4 font-bold text-base hover:bg-[#0d7a66] disabled:opacity-40 transition-colors shadow-lg shadow-[#14967F]/20"
+          className="w-full bg-[#1E6FD9] text-white rounded-2xl py-4 font-bold text-base hover:bg-[#185CB5] disabled:opacity-40 transition-colors shadow-lg shadow-[#1E6FD9]/20"
         >
           {submitting ? "Creating Appointment..." : "Create Appointment →"}
         </button>

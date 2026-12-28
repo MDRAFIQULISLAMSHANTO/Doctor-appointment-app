@@ -138,7 +138,7 @@ export default function CheckinPage() {
     .info-row{display:flex;justify-content:space-between;margin:4px 0;}
     .label{color:#797776;}.value{font-weight:600;}
     .section-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#797776;margin:16px 0 8px;font-weight:600;}
-    table{width:100%;border-collapse:collapse;}th{background:#f0faf8;color:#14967F;text-align:left;padding:8px;font-size:11px;text-transform:uppercase;}
+    table{width:100%;border-collapse:collapse;}th{background:#f0faf8;color:#1E6FD9;text-align:left;padding:8px;font-size:11px;text-transform:uppercase;}
     td{padding:7px 8px;border-bottom:1px solid #f0f0f0;}
     .footer{margin-top:32px;text-align:center;color:#bbb;font-size:10px;border-top:1px solid #f0f0f0;padding-top:10px;}
     .sig-box{margin-top:40px;text-align:right;}.sig{display:inline-block;border-top:1px solid #191919;padding-top:8px;min-width:160px;font-size:12px;}
@@ -165,25 +165,25 @@ export default function CheckinPage() {
 
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: "#f6f3f1" }}>
-      <div className="w-8 h-8 border-2 border-[#14967F] border-t-transparent rounded-full animate-spin"/>
+      <div className="w-8 h-8 border-2 border-[#1E6FD9] border-t-transparent rounded-full animate-spin"/>
     </div>
   );
 
   if (saved) return (
     <div className="min-h-screen flex items-center justify-center" style={{ background: "#f6f3f1" }}>
       <div className="bg-white rounded-3xl p-10 text-center max-w-sm w-full shadow-sm">
-        <div className="w-16 h-16 rounded-full bg-[#e8f5f2] flex items-center justify-center mx-auto mb-5">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div className="w-16 h-16 rounded-full bg-[#E9F1FB] flex items-center justify-center mx-auto mb-5">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
         <h2 className="text-xl font-bold text-[#191919] mb-1" style={SERIF}>Prescription Saved</h2>
         <p className="text-sm text-[#6b7280] mb-6">Patient has been checked out.</p>
         <div className="flex gap-3">
           <button onClick={handlePrint}
-            className="flex-1 border-2 border-[#14967F] text-[#14967F] rounded-xl py-3 text-sm font-semibold">
+            className="flex-1 border-2 border-[#1E6FD9] text-[#1E6FD9] rounded-xl py-3 text-sm font-semibold">
             🖨 Print
           </button>
           <Link href="/admin/dashboard"
-            className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-semibold text-center">
+            className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-semibold text-center">
             Dashboard
           </Link>
         </div>
@@ -224,7 +224,7 @@ export default function CheckinPage() {
               Checked In
             </span>
             <button onClick={handlePrint} disabled={!rx.diagnosis}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-[#6b7280] hover:border-[#14967F] hover:text-[#14967F] disabled:opacity-30 transition-colors"
+              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 text-xs font-medium text-[#6b7280] hover:border-[#1E6FD9] hover:text-[#1E6FD9] disabled:opacity-30 transition-colors"
               style={MONO}>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
               Print
@@ -247,13 +247,13 @@ export default function CheckinPage() {
                     onClick={() => i < stage || stage === i ? setStage(i) : undefined}
                     className="flex items-center gap-2 group">
                     <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-colors
-                      ${i < stage ? "bg-[#14967F] text-white" : i === stage ? "bg-[#191919] text-white" : "bg-gray-100 text-[#A3A3A3]"}`}>
+                      ${i < stage ? "bg-[#1E6FD9] text-white" : i === stage ? "bg-[#191919] text-white" : "bg-gray-100 text-[#A3A3A3]"}`}>
                       {i < stage ? "✓" : i + 1}
                     </div>
-                    <span className={`text-xs font-medium hidden sm:block ${i === stage ? "text-[#191919]" : i < stage ? "text-[#14967F]" : "text-[#A3A3A3]"}`}>{s}</span>
+                    <span className={`text-xs font-medium hidden sm:block ${i === stage ? "text-[#191919]" : i < stage ? "text-[#1E6FD9]" : "text-[#A3A3A3]"}`}>{s}</span>
                   </button>
                   {i < STAGES.length - 1 && (
-                    <div className={`flex-1 h-0.5 mx-2 transition-colors ${i < stage ? "bg-[#14967F]" : "bg-gray-100"}`}/>
+                    <div className={`flex-1 h-0.5 mx-2 transition-colors ${i < stage ? "bg-[#1E6FD9]" : "bg-gray-100"}`}/>
                   )}
                 </div>
               ))}
@@ -300,7 +300,7 @@ export default function CheckinPage() {
                     placeholder="e.g. Hypertension, Type 2 Diabetes, Viral URTI..."
                     value={rx.diagnosis}
                     onChange={e => setRx(r => ({ ...r, diagnosis: e.target.value }))}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"
                   />
                   {apt?.notes && (
                     <div className="mt-4 bg-blue-50 rounded-xl px-4 py-3">
@@ -318,10 +318,10 @@ export default function CheckinPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-xl font-bold text-[#191919]" style={SERIF}>Medications</h2>
-                    <p className="text-xs text-[#A3A3A3] mt-0.5">Dx: <span className="text-[#14967F] font-medium">{rx.diagnosis}</span></p>
+                    <p className="text-xs text-[#A3A3A3] mt-0.5">Dx: <span className="text-[#1E6FD9] font-medium">{rx.diagnosis}</span></p>
                   </div>
                   <button onClick={addMed}
-                    className="flex items-center gap-1.5 bg-[#14967F] text-white rounded-xl px-4 py-2 text-sm font-semibold hover:bg-[#0d7a66]">
+                    className="flex items-center gap-1.5 bg-[#1E6FD9] text-white rounded-xl px-4 py-2 text-sm font-semibold hover:bg-[#185CB5]">
                     + Add Medicine
                   </button>
                 </div>
@@ -332,7 +332,7 @@ export default function CheckinPage() {
                     <p className="text-[#191919] font-semibold mb-1">No medicines yet</p>
                     <p className="text-sm text-[#A3A3A3] mb-4">Add from the button above or pick from patient history →</p>
                     <button onClick={addMed}
-                      className="inline-flex items-center gap-2 bg-[#14967F] text-white rounded-xl px-5 py-2.5 text-sm font-semibold hover:bg-[#0d7a66]">
+                      className="inline-flex items-center gap-2 bg-[#1E6FD9] text-white rounded-xl px-5 py-2.5 text-sm font-semibold hover:bg-[#185CB5]">
                       + Add First Medicine
                     </button>
                   </div>
@@ -352,29 +352,29 @@ export default function CheckinPage() {
                               onChange={v => updateMed(i, "name", v)}
                               placeholder="e.g. Amlodipine"
                               extraSuggestions={historyMedicineNames}
-                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                           </div>
                           <div>
                             <label className="block text-[10px] font-bold text-[#A3A3A3] uppercase tracking-wide mb-1">Dosage</label>
                             <input value={m.dosage} onChange={e => updateMed(i, "dosage", e.target.value)} placeholder="e.g. 5mg, 500mg"
-                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                           </div>
                           <div>
                             <label className="block text-[10px] font-bold text-[#A3A3A3] uppercase tracking-wide mb-1">Frequency</label>
                             <select value={m.frequency} onChange={e => updateMed(i, "frequency", e.target.value)}
-                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm bg-white">
+                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm bg-white">
                               {FREQ_OPTIONS.map(o => <option key={o} value={o}>{o}</option>)}
                             </select>
                           </div>
                           <div>
                             <label className="block text-[10px] font-bold text-[#A3A3A3] uppercase tracking-wide mb-1">Duration</label>
                             <input value={m.duration} onChange={e => updateMed(i, "duration", e.target.value)} placeholder="e.g. 7 days, 1 month"
-                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                           </div>
                           <div className="sm:col-span-2">
                             <label className="block text-[10px] font-bold text-[#A3A3A3] uppercase tracking-wide mb-1">Instructions</label>
                             <input value={m.instructions} onChange={e => updateMed(i, "instructions", e.target.value)} placeholder="e.g. After meals, with water"
-                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                           </div>
                         </div>
                       </div>
@@ -396,22 +396,22 @@ export default function CheckinPage() {
                     <label className="block text-xs font-bold text-[#191919] mb-1.5 uppercase tracking-wide">Doctor&apos;s Notes</label>
                     <textarea rows={4} placeholder="Additional instructions, lifestyle advice, follow-up notes..."
                       value={rx.notes} onChange={e => setRx(r => ({ ...r, notes: e.target.value }))}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm resize-none"/>
+                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm resize-none"/>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-bold text-[#191919] mb-1.5 uppercase tracking-wide">Consultation Fee ({cur})</label>
                       <input type="number" placeholder="0" value={rx.fee}
                         onChange={e => setRx(r => ({ ...r, fee: e.target.value }))}
-                        className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                        className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                     </div>
                     <div>
                       <label className="block text-xs font-bold text-[#191919] mb-1.5 uppercase tracking-wide">Next Appointment</label>
                       <div className="flex gap-2">
                         <input type="date" value={rx.next_date} onChange={e => setRx(r => ({ ...r, next_date: e.target.value }))}
-                          className="flex-1 px-3 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                          className="flex-1 px-3 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                         <input type="time" value={rx.next_time} onChange={e => setRx(r => ({ ...r, next_time: e.target.value }))}
-                          className="w-28 px-3 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"/>
+                          className="w-28 px-3 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"/>
                       </div>
                     </div>
                   </div>
@@ -442,7 +442,7 @@ export default function CheckinPage() {
                       <div className="space-y-2">
                         {rx.medicines.map((m, i) => (
                           <div key={i} className="flex items-start gap-3 text-sm">
-                            <span className="w-5 h-5 rounded-full bg-[#e8f5f2] text-[#14967F] flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">{i+1}</span>
+                            <span className="w-5 h-5 rounded-full bg-[#E9F1FB] text-[#1E6FD9] flex items-center justify-center text-[10px] font-bold flex-shrink-0 mt-0.5">{i+1}</span>
                             <div>
                               <span className="font-semibold text-[#191919]">{m.name}</span>
                               {m.dosage && <span className="text-[#A3A3A3] ml-1.5">({m.dosage})</span>}
@@ -491,11 +491,11 @@ export default function CheckinPage() {
               ) : (
                 <>
                   <button onClick={handlePrint} disabled={!rx.diagnosis}
-                    className="px-5 py-2.5 rounded-xl border-2 border-[#14967F] text-[#14967F] text-sm font-semibold hover:bg-[#e8f5f2] disabled:opacity-30">
+                    className="px-5 py-2.5 rounded-xl border-2 border-[#1E6FD9] text-[#1E6FD9] text-sm font-semibold hover:bg-[#E9F1FB] disabled:opacity-30">
                     🖨 Print
                   </button>
                   <button onClick={handleSave} disabled={saving || !rx.diagnosis}
-                    className="px-6 py-2.5 rounded-xl bg-[#14967F] text-white text-sm font-semibold hover:bg-[#0d7a66] disabled:opacity-40">
+                    className="px-6 py-2.5 rounded-xl bg-[#1E6FD9] text-white text-sm font-semibold hover:bg-[#185CB5] disabled:opacity-40">
                     {saving ? "Saving..." : "Save & Check Out ✓"}
                   </button>
                 </>
@@ -510,7 +510,7 @@ export default function CheckinPage() {
             <p className="font-bold text-[#191919] text-sm mb-3" style={SERIF}>Patient History</p>
             <input type="text" placeholder="Search diagnosis or medicine..."
               value={historySearch} onChange={e => setHistorySearch(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-xs"
+              className="w-full px-3 py-2 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-xs"
               style={MONO}/>
           </div>
 
@@ -542,7 +542,7 @@ export default function CheckinPage() {
 
                     {(h.prescriptions ?? []).map((p, pi) => (
                       <div key={pi} className="px-4 py-3">
-                        <p className="text-xs font-semibold text-[#14967F] mb-2">Dx: {p.diagnosis}</p>
+                        <p className="text-xs font-semibold text-[#1E6FD9] mb-2">Dx: {p.diagnosis}</p>
                         {(p.medicines ?? []).length > 0 && (
                           <div className="space-y-1.5">
                             {(p.medicines ?? []).map((m, mi) => (
@@ -560,8 +560,8 @@ export default function CheckinPage() {
                                   style={MONO}
                                   title={rx.medicines.some(x => x.name.trim().toLowerCase() === m.name.trim().toLowerCase()) ? "Already added" : "Add to prescription"}>
                                   {rx.medicines.some(x => x.name.trim().toLowerCase() === m.name.trim().toLowerCase())
-                                    ? <span className="text-[#14967F]">✓</span>
-                                    : <span className="text-[#A3A3A3] group-hover:text-[#14967F] border-current">+ Add</span>
+                                    ? <span className="text-[#1E6FD9]">✓</span>
+                                    : <span className="text-[#A3A3A3] group-hover:text-[#1E6FD9] border-current">+ Add</span>
                                   }
                                 </button>
                               </div>

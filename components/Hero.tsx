@@ -34,7 +34,7 @@ export default function Hero() {
             ))}
           </div>
           <div className="flex items-center gap-1.5 bg-white/60 backdrop-blur-sm rounded-full px-3 py-1.5">
-            <span className="text-[#14967F] font-bold text-sm">10K+</span>
+            <span className="text-[#1E6FD9] font-bold text-sm">10K+</span>
             <span className="text-[#6b7280] text-sm">Satisfied Patients</span>
           </div>
         </div>
@@ -102,7 +102,7 @@ export default function Hero() {
             {/* Card header bar */}
             <div className="flex items-center gap-4 px-5 sm:px-6 py-3.5 border-b border-gray-100">
               <div className="flex items-center gap-2 shrink-0">
-                <div className="w-8 h-8 rounded-xl bg-[#14967F] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-[#1E6FD9] flex items-center justify-center">
                   <svg
                     width="14"
                     height="14"
@@ -164,7 +164,7 @@ export default function Hero() {
                 className="flex-1 relative flex items-center justify-center"
                 style={{
                   background:
-                    "linear-gradient(145deg, #14967F 0%, #0a6357 100%)",
+                    "linear-gradient(145deg, #1E6FD9 0%, #134A93 100%)",
                 }}
               >
                 {/* Recording timer */}
@@ -217,7 +217,7 @@ export default function Hero() {
                         Milar Jamser
                       </span>
                     </div>
-                    <button className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-[#14967F] flex items-center justify-center">
+                    <button className="absolute bottom-2 right-2 w-6 h-6 rounded-full bg-[#1E6FD9] flex items-center justify-center">
                       <svg
                         width="10"
                         height="10"

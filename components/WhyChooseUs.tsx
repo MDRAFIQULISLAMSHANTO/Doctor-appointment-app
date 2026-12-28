@@ -18,7 +18,7 @@ export default function WhyChooseUs() {
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-[#191919] mb-6 leading-tight">
               We&apos;re Here for One Reason —{" "}
-              <span className="text-[#14967F]">Your Recovery</span>
+              <span className="text-[#1E6FD9]">Your Recovery</span>
             </h2>
             <p className="text-[#A3A3A3] leading-relaxed mb-8">
               Combining medical excellence with patient-centered care, Dr. Jahangir ensures every patient receives the attention, expertise, and support needed for optimal recovery.
@@ -27,7 +27,7 @@ export default function WhyChooseUs() {
             <div className="space-y-4">
               {reasons.slice(0, 4).map((r, i) => (
                 <div key={i} className="flex items-start gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-[#e8f5f2] flex items-center justify-center flex-shrink-0 text-lg">
+                  <div className="w-10 h-10 rounded-xl bg-[#E9F1FB] flex items-center justify-center flex-shrink-0 text-lg">
                     {r.icon}
                   </div>
                   <div>
@@ -43,7 +43,7 @@ export default function WhyChooseUs() {
             {reasons.map((r, i) => (
               <div
                 key={i}
-                className={`rounded-2xl p-5 ${i === 2 ? "bg-[#14967F] text-white" : "bg-[#F4F4F5]"}`}
+                className={`rounded-2xl p-5 ${i === 2 ? "bg-[#1E6FD9] text-white" : "bg-[#F4F4F5]"}`}
               >
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-3 ${i === 2 ? "bg-white/20" : "bg-white"}`}>
                   {r.icon}
@@ -68,7 +68,7 @@ export default function WhyChooseUs() {
           ].map((s, i) => (
             <div
               key={i}
-              className={`rounded-2xl p-6 text-center ${s.featured ? "bg-[#14967F]" : "bg-[#F4F4F5]"}`}
+              className={`rounded-2xl p-6 text-center ${s.featured ? "bg-[#1E6FD9]" : "bg-[#F4F4F5]"}`}
             >
               <p className={`text-xs font-medium mb-2 ${s.featured ? "text-white/70" : "text-[#A3A3A3]"}`}>
                 {s.sub}

@@ -29,7 +29,7 @@ export default function BlogPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
           {/* Featured post */}
-          <div className="bg-[#14967F] rounded-3xl p-8 mb-8 grid md:grid-cols-2 gap-6 items-center">
+          <div className="bg-[#1E6FD9] rounded-3xl p-8 mb-8 grid md:grid-cols-2 gap-6 items-center">
             <div>
               <span className="inline-block bg-[#FAD069] text-[#191919] rounded-full px-4 py-1 text-xs font-semibold mb-4">
                 Featured
@@ -52,17 +52,17 @@ export default function BlogPage() {
             {posts.slice(1).map((post, i) => (
               <Link key={i} href="#" className="group">
                 <div className="bg-white rounded-2xl overflow-hidden hover:shadow-md transition-shadow h-full flex flex-col">
-                  <div className="h-40 bg-gradient-to-br from-[#e8f5f2] to-[#d0ede8] flex items-center justify-center">
+                  <div className="h-40 bg-gradient-to-br from-[#E9F1FB] to-[#d0ede8] flex items-center justify-center">
                     <span className="text-5xl">{post.emoji}</span>
                   </div>
                   <div className="p-5 flex-1 flex flex-col">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="bg-[#e8f5f2] text-[#14967F] rounded-full px-3 py-0.5 text-xs font-medium">
+                      <span className="bg-[#E9F1FB] text-[#1E6FD9] rounded-full px-3 py-0.5 text-xs font-medium">
                         {post.category}
                       </span>
                       <span className="text-[#A3A3A3] text-xs">{post.readTime} read</span>
                     </div>
-                    <h3 className="font-semibold text-[#191919] mb-2 leading-snug group-hover:text-[#14967F] transition-colors">
+                    <h3 className="font-semibold text-[#191919] mb-2 leading-snug group-hover:text-[#1E6FD9] transition-colors">
                       {post.title}
                     </h3>
                     <p className="text-[#A3A3A3] text-sm leading-relaxed flex-1">{post.excerpt}</p>

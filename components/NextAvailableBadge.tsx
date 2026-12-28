@@ -54,7 +54,7 @@ export function NextAvailableBadge() {
       </span>
       <span className="text-sm text-[#6b7280]">Next slot:</span>
       <span className="text-sm font-semibold text-[#191919]">{label} · {slot}</span>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2.5" className="group-hover:translate-x-0.5 transition-transform"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2.5" className="group-hover:translate-x-0.5 transition-transform"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
     </Link>
   );
 }
@@ -74,15 +74,15 @@ export function NextAvailableSlots() {
           </span>
           <h3 className="text-sm font-bold text-[#191919]">Next Available Slots</h3>
         </div>
-        <Link href="/appointment" className="text-xs text-[#14967F] hover:underline font-medium">See all →</Link>
+        <Link href="/appointment" className="text-xs text-[#1E6FD9] hover:underline font-medium">See all →</Link>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {slots.map(({ label, slot }, i) => (
           <Link key={i} href="/appointment"
-            className="flex flex-col items-center p-3 rounded-xl border-2 border-gray-100 hover:border-[#14967F] hover:bg-[#e8f5f2] transition-colors group">
-            <span className="text-[10px] font-semibold text-[#14967F] uppercase tracking-wider">{label}</span>
+            className="flex flex-col items-center p-3 rounded-xl border-2 border-gray-100 hover:border-[#1E6FD9] hover:bg-[#E9F1FB] transition-colors group">
+            <span className="text-[10px] font-semibold text-[#1E6FD9] uppercase tracking-wider">{label}</span>
             <span className="text-sm font-bold text-[#191919] mt-0.5">{slot}</span>
-            <span className="text-[10px] text-[#A3A3A3] mt-1 group-hover:text-[#14967F]">Book →</span>
+            <span className="text-[10px] text-[#A3A3A3] mt-1 group-hover:text-[#1E6FD9]">Book →</span>
           </Link>
         ))}
       </div>

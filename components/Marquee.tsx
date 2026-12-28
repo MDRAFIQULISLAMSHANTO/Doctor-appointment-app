@@ -7,7 +7,7 @@ export default function Marquee() {
   ];
 
   return (
-    <div className="bg-[#14967F] py-4 overflow-hidden">
+    <div className="bg-[#1E6FD9] py-4 overflow-hidden">
       <div className="marquee-track">
         {words.map((word, i) => (
           <span key={i} className="flex items-center">

@@ -6,7 +6,7 @@ export default function CTABanner() {
       <div className="max-w-7xl mx-auto">
         <div
           className="rounded-3xl px-8 py-16 text-center"
-          style={{background: "linear-gradient(135deg, #0d7a66 0%, #0a6357 100%)"}}
+          style={{background: "linear-gradient(135deg, #185CB5 0%, #134A93 100%)"}}
         >
           <span className="inline-flex items-center border border-white/20 rounded-full px-4 py-1.5 text-sm text-white/70 mb-6">
             Health

@@ -25,10 +25,10 @@ export default function FAQ() {
             <p className="text-[#A3A3A3] leading-relaxed mb-8">
               Everything you need to know about booking, prescriptions, payments, and online consultations.
             </p>
-            <div className="bg-[#14967F] rounded-2xl p-6 text-white">
+            <div className="bg-[#1E6FD9] rounded-2xl p-6 text-white">
               <p className="font-semibold mb-1">Still have questions?</p>
               <p className="text-white/70 text-sm mb-4">Contact us via WhatsApp for a quick response.</p>
-              <a href="/#contact" className="inline-flex items-center gap-2 bg-white text-[#14967F] rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-white/90 transition-colors">
+              <a href="/#contact" className="inline-flex items-center gap-2 bg-white text-[#1E6FD9] rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-white/90 transition-colors">
                 Contact Us
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
               </a>
@@ -43,8 +43,8 @@ export default function FAQ() {
                   onClick={() => setOpen(open === i ? null : i)}
                   className="w-full flex items-center justify-between px-6 py-5 text-left"
                 >
-                  <span className={`font-semibold text-sm ${open === i ? "text-[#14967F]" : "text-[#191919]"}`}>{faq.q}</span>
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ml-4 transition-colors ${open === i ? "bg-[#14967F] text-white" : "bg-[#F4F4F5] text-[#A3A3A3]"}`}>
+                  <span className={`font-semibold text-sm ${open === i ? "text-[#1E6FD9]" : "text-[#191919]"}`}>{faq.q}</span>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ml-4 transition-colors ${open === i ? "bg-[#1E6FD9] text-white" : "bg-[#F4F4F5] text-[#A3A3A3]"}`}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                       <path d={open === i ? "M18 15l-6-6-6 6" : "M6 9l6 6 6-6"}/>
                     </svg>

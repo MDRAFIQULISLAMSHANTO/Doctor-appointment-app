@@ -3,6 +3,7 @@
 // left, ℞ on the right) with the Patient ID barcode in the patient strip.
 // Everything typed by people is escaped before it goes into the page.
 import { barcodeSvg } from "@/components/doctor/Barcode";
+import { DEFAULT_BRAND, ownBrandColor } from "@/lib/brand";
 import { fullDate } from "./format";
 import type { Medicine, Patient, Vitals } from "./types";
 
@@ -22,7 +23,7 @@ export type PrintRx = {
 const esc = (v: unknown) =>
   String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const lines = (v: string | null | undefined) => esc(v).replace(/\n/g, "<br>");
-const safeColor = (c?: string | null) => (c && /^#[0-9a-f]{3,8}$/i.test(c) ? c : "#0d7a66");
+const safeColor = (c?: string | null) => ownBrandColor(c) ?? DEFAULT_BRAND;
 
 function section(title: string, body: string | null | undefined) {
   if (!body || !body.trim()) return "";

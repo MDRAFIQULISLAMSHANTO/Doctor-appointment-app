@@ -195,7 +195,7 @@ export default function ContactSection() {
               {[
                 {
                   icon: (
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2">
                       <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
                       <circle cx="12" cy="10" r="3" />
                     </svg>
@@ -204,7 +204,7 @@ export default function ContactSection() {
                 },
                 {
                   icon: (
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2">
                       <path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8 19.79 19.79 0 01.01 1.18 2 2 0 012 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.9v2.02z" />
                     </svg>
                   ),
@@ -212,7 +212,7 @@ export default function ContactSection() {
                 },
                 {
                   icon: (
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2">
                       <circle cx="12" cy="12" r="10" />
                       <path d="M12 6v6l4 2" />
                     </svg>
@@ -221,7 +221,7 @@ export default function ContactSection() {
                 },
               ].map((item, i) => (
                 <div key={i} className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-[#e8f5f2] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#E9F1FB] flex items-center justify-center shrink-0 mt-0.5">
                     {item.icon}
                   </div>
                   <span className="text-sm text-[#6b7280] pt-1.5">{item.text}</span>
@@ -235,7 +235,7 @@ export default function ContactSection() {
             className="rounded-3xl p-8 relative overflow-hidden shadow-xl"
             style={{
               background:
-                "linear-gradient(160deg, #FAD069 0%, #a8d5a2 45%, #14967F 100%)",
+                "linear-gradient(160deg, #FAD069 0%, #a8d5a2 45%, #1E6FD9 100%)",
             }}
           >
             <div
@@ -302,7 +302,7 @@ export default function ContactSection() {
                 </div>
                 <button
                   type="submit"
-                  className="w-full bg-white text-[#14967F] font-bold py-3.5 rounded-xl hover:bg-white/90 transition-colors text-sm shadow-md"
+                  className="w-full bg-white text-[#1E6FD9] font-bold py-3.5 rounded-xl hover:bg-white/90 transition-colors text-sm shadow-md"
                 >
                   {sent ? "Message Sent ✓" : "Send Message"}
                 </button>

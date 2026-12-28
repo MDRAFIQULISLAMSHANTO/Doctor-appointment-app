@@ -1,14 +1,78 @@
-/* The hero prescription writes itself once, line by line, then stays still. */
-@media (prefers-reduced-motion: no-preference) {
-  .line {
-    clip-path: inset(0 100% 0 0);
-    animation: write 420ms cubic-bezier(0.3, 0.6, 0.3, 1) forwards;
-    animation-delay: calc(300ms + var(--i) * 260ms);
-  }
+/* Figma "Book My Doc" › Doctor Journey › 1.1 What it does and costs.
+   Only what Tailwind utilities can't say cleanly lives here: the layered
+   gradient backgrounds, the hero illustration's fixed positions, and the
+   accordion's open state. */
+
+/* Hero (29:1570): three soft glows over the brand-blue diagonal. */
+.heroBg {
+  background-image:
+    url("data:image/svg+xml;utf8,<svg viewBox='0 0 1416 664' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(0 -41.168 -53.808 0 1076.2 278.88)'><stop stop-color='rgba(71,194,255,0.62)' offset='0'/><stop stop-color='rgba(71,194,255,0)' offset='1'/></radialGradient></defs></svg>"),
+    url("data:image/svg+xml;utf8,<svg viewBox='0 0 1416 664' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(0 -30.544 -48.144 0 1416 664)'><stop stop-color='rgba(34,211,187,0.48)' offset='0'/><stop stop-color='rgba(34,211,187,0)' offset='1'/></radialGradient></defs></svg>"),
+    url("data:image/svg+xml;utf8,<svg viewBox='0 0 1416 664' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(0 -39.84 -56.64 0 623.04 0)'><stop stop-color='rgba(30,111,217,0.85)' offset='0'/><stop stop-color='rgba(30,111,217,0)' offset='1'/></radialGradient></defs></svg>"),
+    linear-gradient(134.84deg, rgb(24, 63, 118) 8.4861%, rgb(19, 74, 147) 45.849%, rgb(30, 111, 217) 91.514%);
+  background-size: 100% 100%;
 }
 
-@keyframes write {
-  to {
-    clip-path: inset(0 0 0 0);
-  }
+/* Closing call to action (29:1575). */
+.ctaBg {
+  background-image:
+    url("data:image/svg+xml;utf8,<svg viewBox='0 0 1416 597' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(0 -37.014 -53.808 0 1076.2 250.74)'><stop stop-color='rgba(71,194,255,0.22)' offset='0'/><stop stop-color='rgba(71,194,255,0)' offset='1'/></radialGradient></defs></svg>"),
+    url("data:image/svg+xml;utf8,<svg viewBox='0 0 1416 597' xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none'><rect x='0' y='0' height='100%' width='100%' fill='url(%23grad)' opacity='1'/><defs><radialGradient id='grad' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='10' gradientTransform='matrix(0 -35.82 -56.64 0 623.04 0)'><stop stop-color='rgba(30,111,217,0.85)' offset='0'/><stop stop-color='rgba(30,111,217,0)' offset='1'/></radialGradient></defs></svg>"),
+    linear-gradient(137.88deg, rgb(24, 63, 118) 8.4861%, rgb(19, 74, 147) 45.849%, rgb(30, 111, 217) 91.514%);
+  background-size: 100% 100%;
 }
+
+/* Showcase panels (29:1821, 29:1891, 29:1955). */
+.blueWash { background-image: linear-gradient(139.36deg, #c0eaff 0%, #1e6fd9 100%); }
+.yellowWash { background-image: linear-gradient(139.36deg, #ffecc0 0%, #f6b51e 100%); }
+.tealWash { background-image: linear-gradient(139.36deg, #c2f5ee 0%, #22d3bb 100%); }
+
+/* Hero illustration (29:1603 web, 29:2358 mobile). Phones get the smaller
+   arrangement from the mobile frame, without serial 6 and the money card. */
+.art { position: relative; width: 358px; height: 460px; margin-inline: auto; flex-shrink: 0; }
+.art > * { position: absolute; }
+.ring { left: 7px; top: 18.23px; width: 344px; height: 344px; }
+.disc { left: 46.5px; top: 68.95px; width: 265px; height: 265px; }
+.photo { left: 42px; top: 46px; width: 274px; height: 414px; }
+.b2 { left: 10.73px; top: 257.59px; }
+.b3 { left: 32.22px; top: 124.19px; }
+.b4 { left: 107.39px; top: 23px; }
+.b5 { left: 234.81px; top: 41.39px; }
+.b6 { display: none; left: 478.59px; top: 211.19px; }
+.withYou { left: 0; top: 283.8px; width: 210px; }
+.booked { left: 194px; top: 207px; width: 164px; }
+.collected { display: none; left: 320.64px; top: 486px; width: 190px; }
+
+@media (min-width: 768px) {
+  .art { width: 534.64px; height: 640px; }
+  .ring { left: 10.81px; top: 25.72px; width: 513px; height: 513px; }
+  .disc { left: 69.31px; top: 95.81px; width: 396px; height: 396px; }
+  .photo { left: 76.81px; top: 64px; width: 381px; height: 576px; }
+  .b2 { left: 16.03px; top: 358.39px; }
+  .b3 { left: 48.11px; top: 172.8px; }
+  .b4 { left: 160.39px; top: 32px; }
+  .b5 { left: 374.36px; top: 57.59px; }
+  .b6 { display: grid; }
+  .withYou { left: -24px; top: 451.19px; width: 230px; }
+  .booked { left: 352.64px; top: 288px; width: 190px; }
+  .collected { display: flex; }
+}
+
+/* FAQ accordion: native <details>, restyled when open (29:2142 vs 29:2152). */
+.faq {
+  border: 1px solid var(--color-border-tertiary);
+  border-radius: var(--radius-24);
+  background: var(--color-background-primary);
+  box-shadow: var(--shadow-regular-xs);
+}
+.faq[open] {
+  border-color: var(--color-background-secondary);
+  border-radius: var(--radius-16);
+  background: var(--color-background-secondary);
+  box-shadow: none;
+}
+.faq > summary { list-style: none; }
+.faq > summary::-webkit-details-marker { display: none; }
+.faq .minus { display: none; }
+.faq[open] .minus { display: block; }
+.faq[open] .plus { display: none; }

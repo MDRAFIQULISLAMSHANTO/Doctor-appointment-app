@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Landing } from "@/components/marketing/Landing";
 
-const title = "BookMyDoc: run your chamber from one screen";
-const description = "Online booking, a live patient queue, prescriptions and reports for doctors in Bangladesh. Free for 30 appointments a month.";
+const title = "BookMyDoc: your chamber, on your phone";
+const description = "Online booking, the day's patient list and prescriptions, for doctors who run their own chamber. Free for up to 30 appointments a month.";
 
 export const metadata: Metadata = {
   title: { absolute: title },

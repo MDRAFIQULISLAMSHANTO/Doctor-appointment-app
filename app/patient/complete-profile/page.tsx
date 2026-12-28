@@ -67,15 +67,15 @@ function CompleteProfileForm() {
     <div className="min-h-screen bg-[#F4F4F5] flex items-center justify-center p-5">
       <div className="w-full max-w-md">
         <div className="flex items-center justify-center gap-2 mb-8">
-          <div className="w-9 h-9 rounded-xl bg-[#14967F] flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#1E6FD9] flex items-center justify-center">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
           </div>
           <span className="font-bold text-[#191919]">Dr. Jahangir Patient Portal</span>
         </div>
 
         <div className="bg-white rounded-3xl p-8 shadow-sm">
-          <div className="w-12 h-12 rounded-2xl bg-[#e8f5f2] flex items-center justify-center mb-5">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
+          <div className="w-12 h-12 rounded-2xl bg-[#E9F1FB] flex items-center justify-center mb-5">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/></svg>
           </div>
           <h1 className="text-2xl font-bold text-[#191919] mb-1">Complete Your Profile</h1>
           <p className="text-[#6b7280] text-sm mb-1">
@@ -88,7 +88,7 @@ function CompleteProfileForm() {
               <label className="block text-sm font-semibold text-[#191919] mb-1.5">Full Name *</label>
               <input type="text" placeholder="Your full name" value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}
-                className={`w-full px-4 py-3 rounded-xl border-2 text-sm focus:outline-none transition-colors ${errors.name ? "border-red-300" : "border-gray-100 focus:border-[#14967F]"}`}/>
+                className={`w-full px-4 py-3 rounded-xl border-2 text-sm focus:outline-none transition-colors ${errors.name ? "border-red-300" : "border-gray-100 focus:border-[#1E6FD9]"}`}/>
               {errors.name && <p className="text-red-500 text-xs mt-1">{errors.name}</p>}
             </div>
 
@@ -103,7 +103,7 @@ function CompleteProfileForm() {
                 </div>
                 <input type="tel" placeholder="01XXXXXXXXX" value={form.phone}
                   onChange={e => { setForm({ ...form, phone: e.target.value }); setErrors({ ...errors, phone: "" }); }}
-                  className={`flex-1 px-4 py-3 rounded-xl border-2 text-sm focus:outline-none transition-colors ${errors.phone ? "border-red-300 bg-red-50" : "border-gray-100 focus:border-[#14967F]"}`}
+                  className={`flex-1 px-4 py-3 rounded-xl border-2 text-sm focus:outline-none transition-colors ${errors.phone ? "border-red-300 bg-red-50" : "border-gray-100 focus:border-[#1E6FD9]"}`}
                   maxLength={11} autoFocus/>
               </div>
               {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
@@ -114,13 +114,13 @@ function CompleteProfileForm() {
                 <label className="block text-sm font-semibold text-[#191919] mb-1.5">Age</label>
                 <input type="number" placeholder="Age" value={form.age}
                   onChange={e => setForm({ ...form, age: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm"
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm"
                   min={1} max={120}/>
               </div>
               <div>
                 <label className="block text-sm font-semibold text-[#191919] mb-1.5">Gender</label>
                 <select value={form.gender} onChange={e => setForm({ ...form, gender: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#14967F] focus:outline-none text-sm bg-white">
+                  className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:border-[#1E6FD9] focus:outline-none text-sm bg-white">
                   <option value="">Select</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
@@ -130,7 +130,7 @@ function CompleteProfileForm() {
             </div>
 
             <button type="submit" disabled={loading}
-              className="w-full bg-[#14967F] text-white py-3.5 rounded-xl font-semibold text-sm hover:bg-[#0d7a66] transition-colors disabled:opacity-60">
+              className="w-full bg-[#1E6FD9] text-white py-3.5 rounded-xl font-semibold text-sm hover:bg-[#185CB5] transition-colors disabled:opacity-60">
               {loading ? "Saving..." : "Complete Registration →"}
             </button>
           </form>

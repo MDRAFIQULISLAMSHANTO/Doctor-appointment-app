@@ -65,10 +65,10 @@ export function MedicineAutocomplete({
                   type="button"
                   onMouseEnter={() => setHighlight(i)}
                   onClick={() => choose(m)}
-                  className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between gap-2 ${i === highlight ? "bg-[#e8f5f2] text-[#14967F]" : "text-[#191919]"}`}
+                  className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between gap-2 ${i === highlight ? "bg-[#E9F1FB] text-[#1E6FD9]" : "text-[#191919]"}`}
                 >
                   <span>{m}</span>
-                  {isExtra && <span className="text-[10px] text-[#14967F] bg-[#e8f5f2] rounded px-1.5 py-0.5 flex-shrink-0">history</span>}
+                  {isExtra && <span className="text-[10px] text-[#1E6FD9] bg-[#E9F1FB] rounded px-1.5 py-0.5 flex-shrink-0">history</span>}
                 </button>
               </li>
             );

@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
     bio: bio || null,
     photo_url: photo_url || null,
     logo_url: logo_url || null,
-    theme_color: theme_color || "#14967F",
+    theme_color: theme_color || "#1E6FD9",
   });
 
   if (doctorError) {

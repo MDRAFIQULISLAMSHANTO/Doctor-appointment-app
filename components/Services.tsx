@@ -62,7 +62,7 @@ export default function Services() {
                 onClick={() => setActive(i)}
                 className={`w-full text-left rounded-2xl p-5 transition-all ${
                   active === i
-                    ? "bg-[#14967F] text-white shadow-lg"
+                    ? "bg-[#1E6FD9] text-white shadow-lg"
                     : "bg-white text-[#191919] hover:bg-white/80"
                 }`}
               >
@@ -104,14 +104,14 @@ export default function Services() {
           {/* Service image/info */}
           <div className="sticky top-24">
             <div className="bg-white rounded-3xl p-8 shadow-sm">
-              <div className="w-full h-48 bg-[#e8f5f2] rounded-2xl flex items-center justify-center mb-6">
+              <div className="w-full h-48 bg-[#E9F1FB] rounded-2xl flex items-center justify-center mb-6">
                 <span className="text-7xl">{services[active].icon}</span>
               </div>
               <h3 className="text-xl font-bold text-[#191919] mb-3">{services[active].title}</h3>
               <p className="text-[#A3A3A3] leading-relaxed mb-6">{services[active].description}</p>
               <Link
                 href="/appointment"
-                className="w-full bg-[#14967F] text-white rounded-full py-3 font-medium hover:bg-[#0d7a66] transition-colors flex items-center justify-center gap-2"
+                className="w-full bg-[#1E6FD9] text-white rounded-full py-3 font-medium hover:bg-[#185CB5] transition-colors flex items-center justify-center gap-2"
               >
                 Book This Service
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">

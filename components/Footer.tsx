@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function Footer() {
   return (
-    <footer style={{background: "linear-gradient(135deg, #14967F 0%, #0d7a66 100%)"}}>
+    <footer style={{background: "linear-gradient(135deg, #1E6FD9 0%, #185CB5 100%)"}}>
       <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-16">
         <div className="grid md:grid-cols-3 gap-10 items-start">
           {/* Left - Address */}

@@ -2,7 +2,33 @@
 // Every component reads brand colour through these --brand-* roles, so a doctor
 // portal re-brands by overriding them on a wrapper element.
 
-export const DEFAULT_BRAND = "#0d7a66";
+export const DEFAULT_BRAND = "#1e6fd9";
+
+// The BookMyDoc blue, exactly as the Figma Style Guide sets it. A doctor with no
+// colour of their own gets these; other colours are stepped the same way below.
+const DEFAULT_VARS: Record<string, string> = {
+  "--brand-base": "#1e6fd9",
+  "--brand-hover": "#185cb5",
+  "--brand-pressed": "#134a93",
+  "--brand-on-brand": "#ffffff",
+  "--brand-subtle": "rgba(30, 111, 217, 0.1)",
+  "--brand-subtle-hover": "rgba(30, 111, 217, 0.16)",
+  "--brand-ring": "rgba(30, 111, 217, 0.24)",
+  "--brand-text": "#1e6fd9",
+};
+
+// Teals that were the default before the blue brand. Doctors were saved with
+// them without choosing a colour (doctors.theme_color DEFAULT '#14967F'), so
+// they get the new blue rather than the old teal.
+const OLD_DEFAULTS = new Set(["#14967f", "#0d7a66"]);
+
+/** The doctor's own colour, or null when they never chose one. */
+export function ownBrandColor(themeColor?: string | null): string | null {
+  const rgb = parseHex(themeColor ?? "");
+  if (!rgb) return null;
+  const hex = toHex(rgb);
+  return hex === DEFAULT_BRAND || OLD_DEFAULTS.has(hex) ? null : hex;
+}
 
 type RGB = [number, number, number];
 
@@ -46,11 +72,14 @@ function alpha([r, g, b]: RGB, a: number): string {
 
 /** The eight brand roles as CSS custom properties. */
 export function brandVars(themeColor?: string | null): Record<string, string> {
-  const base = accessible(parseHex(themeColor ?? "") ?? parseHex(DEFAULT_BRAND)!);
+  const own = ownBrandColor(themeColor);
+  if (!own) return { ...DEFAULT_VARS };
+  const base = accessible(parseHex(own)!);
   return {
     "--brand-base": toHex(base),
-    "--brand-hover": toHex(darken(base, 0.12)),
-    "--brand-pressed": toHex(darken(base, 0.24)),
+    // Same steps as the Style Guide blue: hover about 17% darker, pressed about 33%.
+    "--brand-hover": toHex(darken(base, 0.17)),
+    "--brand-pressed": toHex(darken(base, 0.33)),
     "--brand-on-brand": "#ffffff",
     "--brand-subtle": alpha(base, 0.1),
     "--brand-subtle-hover": alpha(base, 0.16),

@@ -17,7 +17,7 @@ export default function About() {
             <p className="text-[#6b7280] leading-relaxed mb-8 text-sm">
               Dr. Md. Jahangir Alam Chowdhury holds MBBS and FCPS (Physical Medicine) qualifications and serves as Associate Professor & Head of Physical Medicine & Rehabilitation at Chittagong Maa-O-Shishu Hospital Medical College.
             </p>
-            <Link href="/appointment" className="inline-flex items-center gap-2 bg-[#14967F] text-white rounded-full px-6 py-3 font-semibold text-sm hover:bg-[#0d7a66] transition-all hover:-translate-y-0.5 shadow-md shadow-[#14967F]/20">
+            <Link href="/appointment" className="inline-flex items-center gap-2 bg-[#1E6FD9] text-white rounded-full px-6 py-3 font-semibold text-sm hover:bg-[#185CB5] transition-all hover:-translate-y-0.5 shadow-md shadow-[#1E6FD9]/20">
               Learn More
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
             </Link>
@@ -26,14 +26,14 @@ export default function About() {
           {/* RIGHT — image + stats */}
           <div className="relative">
             {/* Doctor image card */}
-            <div className="rounded-3xl overflow-hidden h-72 flex items-center justify-center relative" style={{background:"linear-gradient(135deg, #e8f5f2 0%, #c8e8e0 100%)"}}>
+            <div className="rounded-3xl overflow-hidden h-72 flex items-center justify-center relative" style={{background:"linear-gradient(135deg, #E9F1FB 0%, #c8e8e0 100%)"}}>
               <div className="text-center">
                 <div className="w-28 h-28 rounded-full bg-white/60 flex items-center justify-center mx-auto mb-3 shadow-lg">
-                  <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="1.2">
+                  <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="1.2">
                     <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/>
                   </svg>
                 </div>
-                <p className="text-sm font-bold text-[#14967F]">Dr. Jahangir with Patient</p>
+                <p className="text-sm font-bold text-[#1E6FD9]">Dr. Jahangir with Patient</p>
                 <p className="text-xs text-[#A3A3A3] mt-1">Compassionate Care</p>
               </div>
             </div>
@@ -42,9 +42,9 @@ export default function About() {
             <div className="grid grid-cols-4 gap-3 mt-4">
               {[
                 { num: "12+",  label: "Years of Experience",  bg: "#FFF3C9", border: "#FAD069" },
-                { num: "99%",  label: "Client Satisfaction",  bg: "#e8f5f2", border: "#14967F" },
+                { num: "99%",  label: "Client Satisfaction",  bg: "#E9F1FB", border: "#1E6FD9" },
                 { num: "10K+", label: "Patients Treated",     bg: "#FFF3C9", border: "#FAD069" },
-                { num: "3+",   label: "Certifications",       bg: "#e8f5f2", border: "#14967F" },
+                { num: "3+",   label: "Certifications",       bg: "#E9F1FB", border: "#1E6FD9" },
               ].map((s, i) => (
                 <div key={i} className="rounded-2xl p-4 text-center" style={{background: s.bg, borderBottom: `3px solid ${s.border}`}}>
                   <p className="text-xl font-bold text-[#191919]">{s.num}</p>

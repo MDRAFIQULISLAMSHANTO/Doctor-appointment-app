@@ -45,7 +45,7 @@ export default function Testimonials() {
               key={i}
               className={`rounded-2xl p-6 flex flex-col ${
                 t.featured
-                  ? "bg-[#14967F] text-white"
+                  ? "bg-[#1E6FD9] text-white"
                   : "bg-white text-[#191919]"
               }`}
             >
@@ -54,7 +54,7 @@ export default function Testimonials() {
                 <span className={`text-xs ${t.featured ? "text-white/60" : "text-[#A3A3A3]"}`}>
                   {t.date}
                 </span>
-                <svg width="28" height="28" viewBox="0 0 24 24" fill={t.featured ? "rgba(255,255,255,0.3)" : "#e8f5f2"}>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill={t.featured ? "rgba(255,255,255,0.3)" : "#E9F1FB"}>
                   <path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/>
                   <path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/>
                 </svg>
@@ -75,7 +75,7 @@ export default function Testimonials() {
 
               {/* Author */}
               <div className="flex items-center gap-3">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold ${t.featured ? "bg-white/20" : "bg-[#14967F]"}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold ${t.featured ? "bg-white/20" : "bg-[#1E6FD9]"}`}>
                   {t.name.charAt(0)}
                 </div>
                 <div>

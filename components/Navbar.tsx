@@ -18,7 +18,7 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-16">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-full bg-[#14967F] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-full bg-[#1E6FD9] flex items-center justify-center">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5">
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
               </svg>
@@ -42,7 +42,7 @@ export default function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-[15px] font-medium text-[#191919] hover:text-[#14967F] transition-colors"
+                className="text-[15px] font-medium text-[#191919] hover:text-[#1E6FD9] transition-colors"
               >
                 {link.label}
               </Link>
@@ -53,13 +53,13 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-3">
             <Link
               href="/patient/login"
-              className="text-[15px] font-medium text-[#14967F] hover:underline"
+              className="text-[15px] font-medium text-[#1E6FD9] hover:underline"
             >
               Login
             </Link>
             <Link
               href="/appointment"
-              className="bg-[#14967F] text-white rounded-full px-5 py-2 text-[14px] font-medium hover:bg-[#0d7a66] transition-colors flex items-center gap-1"
+              className="bg-[#1E6FD9] text-white rounded-full px-5 py-2 text-[14px] font-medium hover:bg-[#185CB5] transition-colors flex items-center gap-1"
             >
               Book Appointment
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -103,7 +103,7 @@ export default function Navbar() {
               key={link.href}
               href={link.href}
               onClick={() => setOpen(false)}
-              className="text-[15px] font-medium text-[#191919] hover:text-[#14967F] py-1"
+              className="text-[15px] font-medium text-[#191919] hover:text-[#1E6FD9] py-1"
             >
               {link.label}
             </Link>
@@ -111,7 +111,7 @@ export default function Navbar() {
           <Link
             href="/appointment"
             onClick={() => setOpen(false)}
-            className="bg-[#14967F] text-white rounded-full px-5 py-2.5 text-[14px] font-medium text-center hover:bg-[#0d7a66] transition-colors mt-2"
+            className="bg-[#1E6FD9] text-white rounded-full px-5 py-2.5 text-[14px] font-medium text-center hover:bg-[#185CB5] transition-colors mt-2"
           >
             Book Appointment ↗
           </Link>

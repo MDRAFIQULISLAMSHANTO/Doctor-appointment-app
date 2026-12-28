@@ -78,7 +78,7 @@ export default function DoctorRegister() {
           <div className="w-9 h-9 rounded-xl bg-[#191919] flex items-center justify-center">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
           </div>
-          <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, color: "#191919" }}>Book<span style={{ color: "#14967F" }}>My</span>Doc — Register Your Clinic</span>
+          <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, color: "#191919" }}>Book<span style={{ color: "#1E6FD9" }}>My</span>Doc — Register Your Clinic</span>
         </Link>
 
         <div className="bg-white rounded-3xl p-8 shadow-sm">
@@ -86,11 +86,11 @@ export default function DoctorRegister() {
           <div className="flex items-center gap-3 mb-8">
             {["Clinic Info","Security"].map((label, i) => (
               <div key={i} className="flex items-center gap-2 flex-1">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${step > i+1 ? "bg-[#14967F] text-white" : step === i+1 ? "bg-[#191919] text-white" : "bg-gray-200 text-[#A3A3A3]"}`}>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${step > i+1 ? "bg-[#1E6FD9] text-white" : step === i+1 ? "bg-[#191919] text-white" : "bg-gray-200 text-[#A3A3A3]"}`}>
                   {step > i+1 ? "✓" : i+1}
                 </div>
                 <span className="text-xs font-medium text-[#191919]">{label}</span>
-                {i < 1 && <div className={`flex-1 h-0.5 ml-2 ${step > i+1 ? "bg-[#14967F]" : "bg-gray-200"}`}></div>}
+                {i < 1 && <div className={`flex-1 h-0.5 ml-2 ${step > i+1 ? "bg-[#1E6FD9]" : "bg-gray-200"}`}></div>}
               </div>
             ))}
           </div>
@@ -183,7 +183,7 @@ export default function DoctorRegister() {
                   <p><span className="text-[#A3A3A3]">Email:</span> {form.email}</p>
                 </div>
                 <button type="submit" disabled={loading}
-                  className="w-full bg-[#14967F] text-white py-3.5 rounded-xl font-semibold text-sm hover:bg-[#0d7a66] transition-colors disabled:opacity-60">
+                  className="w-full bg-[#1E6FD9] text-white py-3.5 rounded-xl font-semibold text-sm hover:bg-[#185CB5] transition-colors disabled:opacity-60">
                   {loading ? "Creating your clinic..." : "Create Clinic Account ✓"}
                 </button>
               </form>
@@ -192,7 +192,7 @@ export default function DoctorRegister() {
 
           <p className="text-center text-sm text-[#A3A3A3] mt-6">
             Already registered?{" "}
-            <Link href="/admin/login" className="text-[#14967F] font-semibold hover:underline">Sign in →</Link>
+            <Link href="/admin/login" className="text-[#1E6FD9] font-semibold hover:underline">Sign in →</Link>
           </p>
         </div>
       </div>

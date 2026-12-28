@@ -41,7 +41,7 @@ export default function ShopPage() {
               </div>
               {cart.length > 0 && (
                 <div className="relative">
-                  <button className="bg-[#14967F] text-white rounded-full px-5 py-2.5 font-medium flex items-center gap-2">
+                  <button className="bg-[#1E6FD9] text-white rounded-full px-5 py-2.5 font-medium flex items-center gap-2">
                     🛒 Cart ({cart.length})
                   </button>
                 </div>
@@ -58,7 +58,7 @@ export default function ShopPage() {
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
                 className={`whitespace-nowrap px-5 py-2 rounded-full text-sm font-medium transition-colors flex-shrink-0 ${
-                  activeCategory === cat ? "bg-[#14967F] text-white" : "bg-white text-[#A3A3A3] hover:text-[#191919]"
+                  activeCategory === cat ? "bg-[#1E6FD9] text-white" : "bg-white text-[#A3A3A3] hover:text-[#191919]"
                 }`}
               >
                 {cat}
@@ -70,12 +70,12 @@ export default function ShopPage() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((product) => (
               <div key={product.id} className="bg-white rounded-2xl overflow-hidden hover:shadow-md transition-shadow">
-                <div className="h-44 bg-gradient-to-br from-[#e8f5f2] to-[#d0ede8] flex items-center justify-center">
+                <div className="h-44 bg-gradient-to-br from-[#E9F1FB] to-[#d0ede8] flex items-center justify-center">
                   <span className="text-6xl">{product.emoji}</span>
                 </div>
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-2">
-                    <span className="bg-[#e8f5f2] text-[#14967F] rounded-full px-3 py-0.5 text-xs font-medium">
+                    <span className="bg-[#E9F1FB] text-[#1E6FD9] rounded-full px-3 py-0.5 text-xs font-medium">
                       {product.category}
                     </span>
                     <div className="flex items-center gap-1 ml-auto">
@@ -94,8 +94,8 @@ export default function ShopPage() {
                       onClick={() => addToCart(product.id)}
                       className={`rounded-full px-5 py-2 text-sm font-medium transition-colors ${
                         cart.includes(product.id)
-                          ? "bg-[#e8f5f2] text-[#14967F]"
-                          : "bg-[#14967F] text-white hover:bg-[#0d7a66]"
+                          ? "bg-[#E9F1FB] text-[#1E6FD9]"
+                          : "bg-[#1E6FD9] text-white hover:bg-[#185CB5]"
                       }`}
                     >
                       {cart.includes(product.id) ? "In Cart ✓" : "Add to Cart"}

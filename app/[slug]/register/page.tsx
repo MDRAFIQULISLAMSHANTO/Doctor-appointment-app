@@ -53,7 +53,7 @@ function RegisterForm() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-6">
           <Link href={`/${slug}`} className="inline-flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-xl bg-[#14967F] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#1E6FD9] flex items-center justify-center">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
             </div>
             <span className="font-bold text-[#191919] text-sm">{doctorName || "..."}</span>
@@ -67,23 +67,23 @@ function RegisterForm() {
             <div>
               <label className="block text-xs font-semibold text-[#6b7280] mb-1">Full Name *</label>
               <input type="text" required value={form.name} onChange={set("name")} placeholder="Your full name"
-                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#6b7280] mb-1">Mobile Number *</label>
               <input type="tel" required value={form.phone} onChange={set("phone")} placeholder="01XXXXXXXXX"
-                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-[#6b7280] mb-1">Age</label>
                 <input type="number" value={form.age} onChange={set("age")} placeholder="25" min="1" max="120"
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#6b7280] mb-1">Gender</label>
                 <select value={form.gender} onChange={set("gender")}
-                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]">
+                  className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]">
                   <option value="">—</option>
                   <option value="male">Male</option>
                   <option value="female">Female</option>
@@ -94,18 +94,18 @@ function RegisterForm() {
             <div>
               <label className="block text-xs font-semibold text-[#6b7280] mb-1">Password * <span className="font-normal text-[#A3A3A3]">(min 6 chars)</span></label>
               <PasswordInput value={form.password} onChange={v => setForm(f => ({ ...f, password: v }))} placeholder="••••••••"
-                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#6b7280] mb-1">Confirm Password *</label>
               <PasswordInput value={form.confirm} onChange={v => setForm(f => ({ ...f, confirm: v }))} placeholder="••••••••"
-                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                className="w-full bg-[#F4F4F5] rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
             </div>
 
             {error && <div className="bg-red-50 text-red-600 rounded-xl px-4 py-2.5 text-xs">{error}</div>}
 
             <button type="submit" disabled={loading || !form.name || !form.phone || !form.password || !form.confirm}
-              className="w-full bg-[#14967F] text-white rounded-xl py-3 font-semibold text-sm hover:bg-[#0d7a66] disabled:opacity-50">
+              className="w-full bg-[#1E6FD9] text-white rounded-xl py-3 font-semibold text-sm hover:bg-[#185CB5] disabled:opacity-50">
               {loading ? "Creating account..." : "Create Account"}
             </button>
           </form>
@@ -113,7 +113,7 @@ function RegisterForm() {
           <div className="mt-5 pt-4 border-t border-gray-100 text-center">
             <p className="text-sm text-[#6b7280]">
               Already registered?{" "}
-              <Link href={`/${slug}/login?redirect=${redirect}`} className="text-[#14967F] font-semibold hover:underline">
+              <Link href={`/${slug}/login?redirect=${redirect}`} className="text-[#1E6FD9] font-semibold hover:underline">
                 Sign In
               </Link>
             </p>

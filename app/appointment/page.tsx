@@ -128,8 +128,8 @@ function AppointmentPage() {
         <main className="pt-16 min-h-screen bg-[#F4F4F5]">
           <div className="max-w-lg mx-auto px-4 py-20">
             <div className="bg-white rounded-3xl p-10 text-center shadow-sm">
-              <div className="w-20 h-20 rounded-2xl bg-[#e8f5f2] flex items-center justify-center mx-auto mb-6">
-                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="1.5">
+              <div className="w-20 h-20 rounded-2xl bg-[#E9F1FB] flex items-center justify-center mx-auto mb-6">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="1.5">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
                 </svg>
               </div>
@@ -139,11 +139,11 @@ function AppointmentPage() {
               </p>
               <div className="space-y-3 mb-6">
                 <Link href="/patient/login?redirect=/appointment"
-                  className="flex items-center justify-center gap-2 w-full bg-[#14967F] text-white rounded-xl py-3.5 font-semibold text-sm hover:bg-[#0d7a66] transition-colors">
+                  className="flex items-center justify-center gap-2 w-full bg-[#1E6FD9] text-white rounded-xl py-3.5 font-semibold text-sm hover:bg-[#185CB5] transition-colors">
                   Sign In
                 </Link>
                 <Link href="/patient/register?redirect=/appointment"
-                  className="flex items-center justify-center gap-2 w-full border-2 border-gray-100 text-[#191919] rounded-xl py-3.5 font-semibold text-sm hover:border-[#14967F] hover:text-[#14967F] transition-colors">
+                  className="flex items-center justify-center gap-2 w-full border-2 border-gray-100 text-[#191919] rounded-xl py-3.5 font-semibold text-sm hover:border-[#1E6FD9] hover:text-[#1E6FD9] transition-colors">
                   Create Account
                 </Link>
               </div>
@@ -151,7 +151,7 @@ function AppointmentPage() {
                 <p className="text-xs font-semibold text-[#A3A3A3] uppercase tracking-wider mb-3">Why register?</p>
                 {["Track all your appointments","Download prescriptions","Submit symptoms with reports","Easy visit history access"].map((b, i) => (
                   <div key={i} className="flex items-center gap-2.5">
-                    <div className="w-4 h-4 rounded-full bg-[#14967F] flex items-center justify-center flex-shrink-0">
+                    <div className="w-4 h-4 rounded-full bg-[#1E6FD9] flex items-center justify-center flex-shrink-0">
                       <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3"><path d="M5 13l4 4L19 7"/></svg>
                     </div>
                     <span className="text-xs text-[#6b7280]">{b}</span>
@@ -173,8 +173,8 @@ function AppointmentPage() {
         <Navbar />
         <div className="min-h-screen flex items-center justify-center bg-[#F4F4F5] pt-16 px-4">
           <div className="bg-white rounded-3xl p-12 text-center max-w-md w-full shadow-sm">
-            <div className="w-20 h-20 rounded-full bg-[#e8f5f2] flex items-center justify-center mx-auto mb-5">
-              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div className="w-20 h-20 rounded-full bg-[#E9F1FB] flex items-center justify-center mx-auto mb-5">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             </div>
             <h2 className="text-2xl font-bold text-[#191919] mb-2">Appointment Confirmed!</h2>
             <p className="text-[#6b7280] text-sm mb-6">Booked for {patient.name}</p>
@@ -193,13 +193,13 @@ function AppointmentPage() {
                 </div>
               ))}
             </div>
-            <p className="text-xs text-[#14967F] bg-[#e8f5f2] rounded-xl px-4 py-3 mb-6">Confirmation call within 2 hours on your registered number.</p>
+            <p className="text-xs text-[#1E6FD9] bg-[#E9F1FB] rounded-xl px-4 py-3 mb-6">Confirmation call within 2 hours on your registered number.</p>
             <div className="flex gap-3">
-              <Link href="/patient/dashboard" className="flex-1 border-2 border-gray-100 text-[#191919] rounded-xl py-3 text-sm font-medium hover:border-[#14967F] text-center">
+              <Link href="/patient/dashboard" className="flex-1 border-2 border-gray-100 text-[#191919] rounded-xl py-3 text-sm font-medium hover:border-[#1E6FD9] text-center">
                 View Dashboard
               </Link>
               <button onClick={() => { setSubmitted(false); setStep(1); setSelectedDate(null); setSelectedSlot(null); setForm({service:"",type:"in-person",problem:"",notes:""}); }}
-                className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-semibold hover:bg-[#0d7a66]">
+                className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-semibold hover:bg-[#185CB5]">
                 Book Another
               </button>
             </div>
@@ -222,8 +222,8 @@ function AppointmentPage() {
                 <span className="inline-flex items-center border border-gray-200 rounded-full px-3 py-1 text-xs text-[#A3A3A3] mb-2">Appointment</span>
                 <h1 className="text-2xl font-bold text-[#191919]">Schedule Your Visit</h1>
               </div>
-              <div className="flex items-center gap-2.5 bg-[#e8f5f2] rounded-xl px-4 py-2.5">
-                <div className="w-7 h-7 rounded-full bg-[#14967F] flex items-center justify-center text-white text-xs font-bold">{patient.name.charAt(0)}</div>
+              <div className="flex items-center gap-2.5 bg-[#E9F1FB] rounded-xl px-4 py-2.5">
+                <div className="w-7 h-7 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white text-xs font-bold">{patient.name.charAt(0)}</div>
                 <div>
                   <p className="text-xs font-semibold text-[#191919]">{patient.name}</p>
                   <p className="text-[10px] text-[#A3A3A3]">{patient.phone}</p>
@@ -238,11 +238,11 @@ function AppointmentPage() {
           <div className="flex items-center gap-2 mb-6 max-w-xs">
             {["Select Date & Time", "Details & Confirm"].map((label, i) => (
               <div key={i} className="flex items-center gap-2 flex-1">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${step > i+1 ? "bg-[#14967F] text-white" : step === i+1 ? "bg-[#14967F] text-white" : "bg-gray-200 text-[#A3A3A3]"}`}>
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 ${step > i+1 ? "bg-[#1E6FD9] text-white" : step === i+1 ? "bg-[#1E6FD9] text-white" : "bg-gray-200 text-[#A3A3A3]"}`}>
                   {step > i+1 ? "✓" : i+1}
                 </div>
                 <span className={`text-xs font-medium hidden sm:block ${step === i+1 ? "text-[#191919]" : "text-[#A3A3A3]"}`}>{label}</span>
-                {i < 1 && <div className={`flex-1 h-0.5 mx-1 ${step > i+1 ? "bg-[#14967F]" : "bg-gray-200"}`}></div>}
+                {i < 1 && <div className={`flex-1 h-0.5 mx-1 ${step > i+1 ? "bg-[#1E6FD9]" : "bg-gray-200"}`}></div>}
               </div>
             ))}
           </div>
@@ -254,10 +254,10 @@ function AppointmentPage() {
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="font-bold text-[#191919]">{MONTHS[month]} {year}</h2>
                   <div className="flex gap-1.5">
-                    <button onClick={prevMonth} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:border-[#14967F] hover:text-[#14967F] transition-colors">
+                    <button onClick={prevMonth} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:border-[#1E6FD9] hover:text-[#1E6FD9] transition-colors">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6"/></svg>
                     </button>
-                    <button onClick={nextMonth} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:border-[#14967F] hover:text-[#14967F] transition-colors">
+                    <button onClick={nextMonth} className="w-8 h-8 rounded-lg border border-gray-200 flex items-center justify-center hover:border-[#1E6FD9] hover:text-[#1E6FD9] transition-colors">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6"/></svg>
                     </button>
                   </div>
@@ -275,8 +275,8 @@ function AppointmentPage() {
                       <button key={d} disabled={past} onClick={()=>{setSelectedDate(d);setSelectedSlot(null);setSlots([]);setClosedDay(false);}}
                         title={past?"Past date":"Select date"}
                         className={`aspect-square rounded-xl text-xs font-semibold flex items-center justify-center transition-all
-                          ${sel?"bg-[#14967F] text-white shadow-md scale-105":""}
-                          ${!sel&&!past?"bg-[#f0faf7] text-[#191919] hover:bg-[#d0ede8] hover:text-[#14967F]":""}
+                          ${sel?"bg-[#1E6FD9] text-white shadow-md scale-105":""}
+                          ${!sel&&!past?"bg-[#f0faf7] text-[#191919] hover:bg-[#d0ede8] hover:text-[#1E6FD9]":""}
                           ${past?"text-gray-200 cursor-not-allowed":""}`}>
                         {d}
                       </button>
@@ -285,8 +285,8 @@ function AppointmentPage() {
                 </div>
                 <div className="flex flex-wrap items-center gap-4 mt-5 pt-4 border-t border-gray-100">
                   {[
-                    {color:"bg-[#f0faf7] border border-[#14967F]/20",label:"Available"},
-                    {color:"bg-[#14967F]",label:"Selected"},
+                    {color:"bg-[#f0faf7] border border-[#1E6FD9]/20",label:"Available"},
+                    {color:"bg-[#1E6FD9]",label:"Selected"},
                     {color:"bg-red-50",label:"Slot Booked"},
                     {color:"bg-gray-100",label:"Past Date"},
                   ].map((l,i)=>(
@@ -306,7 +306,7 @@ function AppointmentPage() {
                     <p className="text-xs text-[#A3A3A3] mb-4">{selectedDate} {MONTHS[month]} {year}</p>
                     {slotsLoading ? (
                       <div className="py-8 text-center">
-                        <div className="w-6 h-6 border-2 border-[#14967F] border-t-transparent rounded-full animate-spin mx-auto"></div>
+                        <div className="w-6 h-6 border-2 border-[#1E6FD9] border-t-transparent rounded-full animate-spin mx-auto"></div>
                       </div>
                     ) : closedDay ? (
                       <div className="py-6 text-center">
@@ -325,7 +325,7 @@ function AppointmentPage() {
                           return (
                             <button key={slot} disabled={!available} onClick={()=>setSelectedSlot(slot)}
                               className={`py-2.5 px-2 rounded-xl text-xs font-semibold transition-all
-                                ${sel?"bg-[#14967F] text-white shadow-md":""}
+                                ${sel?"bg-[#1E6FD9] text-white shadow-md":""}
                                 ${!available?"bg-red-50 text-red-300 cursor-not-allowed line-through":""}
                                 ${!sel&&available?"bg-[#f0faf7] text-[#191919] hover:bg-[#d0ede8]":""}`}>
                               {slot}
@@ -343,7 +343,7 @@ function AppointmentPage() {
                 )}
 
                 {selectedDate && selectedSlot && (
-                  <div className="bg-[#14967F] rounded-2xl p-5 text-white">
+                  <div className="bg-[#1E6FD9] rounded-2xl p-5 text-white">
                     <p className="text-white/60 text-xs font-medium mb-2">YOUR SELECTION</p>
                     <p className="font-bold text-lg">{selectedDate} {MONTHS[month]} {year}</p>
                     <p className="text-white/80 text-sm mb-4">{selectedSlot}</p>
@@ -366,7 +366,7 @@ function AppointmentPage() {
                 <div>
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Service Required <span className="text-red-400">*</span></label>
                   <select value={form.service} onChange={e=>setForm({...form,service:e.target.value})}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm bg-white">
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm bg-white">
                     <option value="">Select a service...</option>
                     {services.map(s=><option key={s} value={s}>{s}</option>)}
                   </select>
@@ -377,7 +377,7 @@ function AppointmentPage() {
                   <div className="grid grid-cols-2 gap-3">
                     {[{value:"in-person",label:"🏥 In-Person",desc:"Chittagong clinic visit"},{value:"online",label:"💻 Online",desc:"Submit & get prescription"}].map(t=>(
                       <button key={t.value} type="button" onClick={()=>setForm({...form,type:t.value})}
-                        className={`p-4 rounded-xl border-2 text-left transition-colors ${form.type===t.value?"border-[#14967F] bg-[#e8f5f2]":"border-gray-100 hover:border-gray-200"}`}>
+                        className={`p-4 rounded-xl border-2 text-left transition-colors ${form.type===t.value?"border-[#1E6FD9] bg-[#E9F1FB]":"border-gray-100 hover:border-gray-200"}`}>
                         <p className="font-semibold text-[#191919] text-sm">{t.label}</p>
                         <p className="text-xs text-[#A3A3A3] mt-0.5">{t.desc}</p>
                       </button>
@@ -389,12 +389,12 @@ function AppointmentPage() {
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Describe Your Problem <span className="text-red-400">*</span></label>
                   <textarea placeholder="Describe symptoms — location, duration, severity, and any previous treatments..." rows={4}
                     value={form.problem} onChange={e=>setForm({...form,problem:e.target.value})}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm resize-none"/>
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm resize-none"/>
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Attach Reports <span className="text-[#A3A3A3] font-normal">(optional)</span></label>
-                  <label className="block border-2 border-dashed border-gray-200 rounded-xl p-4 text-center cursor-pointer hover:border-[#14967F] hover:bg-[#e8f5f2] transition-colors">
+                  <label className="block border-2 border-dashed border-gray-200 rounded-xl p-4 text-center cursor-pointer hover:border-[#1E6FD9] hover:bg-[#E9F1FB] transition-colors">
                     <div className="text-xl mb-1">📎</div>
                     <p className="text-sm text-[#A3A3A3]">Upload test reports, X-rays, MRI scans</p>
                     <p className="text-xs text-[#A3A3A3] mt-0.5">PDF, JPG, PNG — max 10MB each</p>
@@ -406,11 +406,11 @@ function AppointmentPage() {
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Additional Notes <span className="text-[#A3A3A3] font-normal">(optional)</span></label>
                   <textarea placeholder="Allergies, current medications, or any other relevant information..." rows={2}
                     value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm resize-none"/>
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm resize-none"/>
                 </div>
 
                 <div className="bg-[#F4F4F5] rounded-xl p-4">
-                  <p className="text-xs font-semibold text-[#14967F] uppercase tracking-wider mb-3">Confirm Booking</p>
+                  <p className="text-xs font-semibold text-[#1E6FD9] uppercase tracking-wider mb-3">Confirm Booking</p>
                   <div className="grid grid-cols-2 gap-y-1.5 text-xs">
                     {[
                       ["Service", form.service || "—"],
@@ -438,7 +438,7 @@ function AppointmentPage() {
                 <button
                   onClick={handleConfirm}
                   disabled={!form.service || !form.problem || submitting}
-                  className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-bold hover:bg-[#0d7a66] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                  className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-bold hover:bg-[#185CB5] disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
                   {submitting ? "Booking..." : "Confirm Appointment ✓"}
                 </button>
               </div>

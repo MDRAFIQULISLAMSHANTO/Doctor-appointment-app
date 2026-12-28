@@ -18,7 +18,7 @@ type Doctor = {
 const PLANS = [
   { key: "free",    label: "Free",    color: "bg-gray-100 text-gray-600",   features: { appointments: 30, prescriptions: false, shop: false, blog: false, custom_domain: false, max_patients: 50 } },
   { key: "starter", label: "Starter", color: "bg-blue-50 text-blue-600",    features: { appointments: 200, prescriptions: true, shop: false, blog: true, custom_domain: false, max_patients: 500 } },
-  { key: "pro",     label: "Pro",     color: "bg-[#e8f5f2] text-[#14967F]", features: { appointments: -1, prescriptions: true, shop: true, blog: true, custom_domain: true, max_patients: -1 } },
+  { key: "pro",     label: "Pro",     color: "bg-[#E9F1FB] text-[#1E6FD9]", features: { appointments: -1, prescriptions: true, shop: true, blog: true, custom_domain: true, max_patients: -1 } },
 ];
 
 const FEATURE_LABELS: Record<string, string> = {
@@ -31,7 +31,7 @@ const FEATURE_LABELS: Record<string, string> = {
 };
 
 const THEME_PRESETS = [
-  { color: "#14967F", name: "Teal (Default)" },
+  { color: "#1E6FD9", name: "Teal (Default)" },
   { color: "#2563EB", name: "Blue" },
   { color: "#7C3AED", name: "Purple" },
   { color: "#DC2626", name: "Red" },
@@ -117,7 +117,7 @@ function ImageUploader({
       <div className="flex gap-3 items-start">
         {/* Preview */}
         <div
-          className={`flex-shrink-0 bg-[#F4F4F5] border-2 border-dashed border-gray-200 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer hover:border-[#14967F] transition-colors relative`}
+          className={`flex-shrink-0 bg-[#F4F4F5] border-2 border-dashed border-gray-200 rounded-xl overflow-hidden flex items-center justify-center cursor-pointer hover:border-[#1E6FD9] transition-colors relative`}
           style={{ width: aspect === "square" ? 72 : 96, height: 72 }}
           onClick={() => inputRef.current?.click()}
           onDrop={handleDrop}
@@ -133,7 +133,7 @@ function ImageUploader({
           )}
           {uploading && (
             <div className="absolute inset-0 bg-white/80 flex items-center justify-center">
-              <div className="w-5 h-5 border-2 border-[#14967F] border-t-transparent rounded-full animate-spin"/>
+              <div className="w-5 h-5 border-2 border-[#1E6FD9] border-t-transparent rounded-full animate-spin"/>
             </div>
           )}
         </div>
@@ -183,7 +183,7 @@ function ColorPicker({ value, onChange }: { value: string; onChange: (c: string)
         <input type="color" value={value} onChange={e => onChange(e.target.value)}
           className="w-8 h-8 rounded cursor-pointer border-0 p-0" />
         <input type="text" value={value} onChange={e => onChange(e.target.value)}
-          placeholder="#14967F"
+          placeholder="#1E6FD9"
           className="flex-1 px-3 py-1.5 rounded-lg border-2 border-gray-100 focus:border-[#191919] focus:outline-none text-sm font-mono" />
         <div className="w-8 h-8 rounded-lg border border-gray-200 flex-shrink-0" style={{ background: value }} />
       </div>
@@ -204,7 +204,7 @@ export default function SuperAdmin() {
   const [createForm, setCreateForm] = useState({
     name: "", specialty: "", email: "", phone: "", hospital: "", address: "",
     city: "", bio: "", photo_url: "", logo_url: "",
-    password: "", plan: "free", theme_color: "#14967F",
+    password: "", plan: "free", theme_color: "#1E6FD9",
   });
   const [creating, setCreating] = useState(false);
   const [createMsg, setCreateMsg] = useState("");
@@ -277,7 +277,7 @@ export default function SuperAdmin() {
     setCreating(false);
     if (res.ok) {
       setCreateMsg(`✓ Doctor created! Portal: /${data.slug}`);
-      setCreateForm({ name: "", specialty: "", email: "", phone: "", hospital: "", address: "", city: "", bio: "", photo_url: "", logo_url: "", password: "", plan: "free", theme_color: "#14967F" });
+      setCreateForm({ name: "", specialty: "", email: "", phone: "", hospital: "", address: "", city: "", bio: "", photo_url: "", logo_url: "", password: "", plan: "free", theme_color: "#1E6FD9" });
       fetch("/api/super-admin/stats").then(r => r.json()).then(d => setDoctors(d.doctors || []));
     } else {
       setCreateMsg(data.error || "Failed to create doctor");
@@ -288,7 +288,7 @@ export default function SuperAdmin() {
     <div className="min-h-screen bg-[#F4F4F5]">
       <header className="bg-[#191919] text-white px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#14967F] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-[#1E6FD9] flex items-center justify-center">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
           </div>
           <div>
@@ -298,7 +298,7 @@ export default function SuperAdmin() {
         </div>
         <div className="flex items-center gap-3">
           <Link href="/" className="text-xs text-white/50 hover:text-white">← Website</Link>
-          <div className="w-8 h-8 rounded-full bg-[#14967F] flex items-center justify-center text-xs font-bold">S</div>
+          <div className="w-8 h-8 rounded-full bg-[#1E6FD9] flex items-center justify-center text-xs font-bold">S</div>
         </div>
       </header>
 
@@ -307,7 +307,7 @@ export default function SuperAdmin() {
         <div className="grid grid-cols-3 gap-4 mb-6">
           {[
             { label: "Total Doctors", value: stats.doctors, icon: "👨‍⚕️", color: "bg-blue-50" },
-            { label: "Total Patients", value: stats.patients, icon: "🧑‍🤝‍🧑", color: "bg-[#e8f5f2]" },
+            { label: "Total Patients", value: stats.patients, icon: "🧑‍🤝‍🧑", color: "bg-[#E9F1FB]" },
             { label: "Total Appointments", value: stats.appointments, icon: "📅", color: "bg-purple-50" },
           ].map((s, i) => (
             <div key={i} className="bg-white rounded-2xl p-5">
@@ -348,7 +348,7 @@ export default function SuperAdmin() {
                   <p className="text-xs text-[#A3A3A3]">{d.specialty}</p>
                   <p className="text-xs text-[#A3A3A3]">{d.email}</p>
                   <div className="flex items-center gap-1.5 mt-2">
-                    <div className="w-3 h-3 rounded-full border-2 border-white flex-shrink-0" style={{ background: d.theme_color || "#14967F" }} />
+                    <div className="w-3 h-3 rounded-full border-2 border-white flex-shrink-0" style={{ background: d.theme_color || "#1E6FD9" }} />
                     <div className={`w-1.5 h-1.5 rounded-full ${d.active ? "bg-green-400" : "bg-red-400"}`}/>
                     <span className="text-[10px] text-[#A3A3A3]">{d.active ? "Active" : "Inactive"}</span>
                     <span className="text-[10px] text-[#A3A3A3] ml-auto">/{d.slug}</span>
@@ -369,7 +369,7 @@ export default function SuperAdmin() {
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-sm font-bold flex-shrink-0"
-                        style={{ background: selected.theme_color || "#14967F" }}>
+                        style={{ background: selected.theme_color || "#1E6FD9" }}>
                         {selected.name?.charAt(0) ?? "D"}
                       </div>
                       <div>
@@ -379,11 +379,11 @@ export default function SuperAdmin() {
                     </div>
                     <div className="flex items-center gap-3">
                       <a href={`/${selected.slug}`} target="_blank"
-                        className="text-xs text-[#14967F] hover:underline">Preview →</a>
+                        className="text-xs text-[#1E6FD9] hover:underline">Preview →</a>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-[#A3A3A3]">Active</span>
                         <button onClick={() => setSelected({ ...selected, active: !selected.active })}
-                          className={`w-10 h-6 rounded-full transition-colors relative ${selected.active ? "bg-[#14967F]" : "bg-gray-200"}`}>
+                          className={`w-10 h-6 rounded-full transition-colors relative ${selected.active ? "bg-[#1E6FD9]" : "bg-gray-200"}`}>
                           <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${selected.active ? "left-5" : "left-1"}`}/>
                         </button>
                       </div>
@@ -421,7 +421,7 @@ export default function SuperAdmin() {
                               <span className="text-sm text-[#191919]">{FEATURE_LABELS[key] || key}</span>
                               {typeof val === "boolean" ? (
                                 <button onClick={() => handleFeatureToggle(key, !val)}
-                                  className={`w-10 h-6 rounded-full transition-colors relative ${val ? "bg-[#14967F]" : "bg-gray-200"}`}>
+                                  className={`w-10 h-6 rounded-full transition-colors relative ${val ? "bg-[#1E6FD9]" : "bg-gray-200"}`}>
                                   <div className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${val ? "left-5" : "left-1"}`}/>
                                 </button>
                               ) : (
@@ -442,7 +442,7 @@ export default function SuperAdmin() {
                       {/* Theme color */}
                       <div>
                         <label className="block text-sm font-semibold text-[#191919] mb-2">Brand Color</label>
-                        <ColorPicker value={selected.theme_color || "#14967F"} onChange={c => setSelected({ ...selected, theme_color: c })} />
+                        <ColorPicker value={selected.theme_color || "#1E6FD9"} onChange={c => setSelected({ ...selected, theme_color: c })} />
                         <p className="text-xs text-[#A3A3A3] mt-1.5">Controls buttons, accents, and gradients on the doctor&apos;s public page.</p>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
@@ -536,12 +536,12 @@ export default function SuperAdmin() {
                       className="flex-1 bg-[#191919] text-white rounded-xl py-3 text-sm font-semibold hover:bg-[#2d2d2d] disabled:opacity-60">
                       {saving ? "Saving..." : "Save Changes"}
                     </button>
-                    {msg && <span className={`text-sm font-medium ${msg === "Saved!" ? "text-[#14967F]" : "text-red-500"}`}>{msg}</span>}
+                    {msg && <span className={`text-sm font-medium ${msg === "Saved!" ? "text-[#1E6FD9]" : "text-red-500"}`}>{msg}</span>}
                   </div>
 
                   <div className="bg-[#F4F4F5] rounded-xl p-3 text-xs text-[#6b7280]">
                     <span className="font-semibold text-[#191919]">Portal URL:</span>{" "}
-                    <a href={`/${selected.slug}`} target="_blank" className="text-[#14967F] hover:underline">/{selected.slug}</a>
+                    <a href={`/${selected.slug}`} target="_blank" className="text-[#1E6FD9] hover:underline">/{selected.slug}</a>
                   </div>
                 </div>
               )}
@@ -647,15 +647,15 @@ export default function SuperAdmin() {
                 <p className="text-xs text-[#A3A3A3] mb-2 font-medium">Preview</p>
                 <div className="flex items-center gap-2">
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                    style={{ background: createForm.theme_color || "#14967F" }}>
+                    style={{ background: createForm.theme_color || "#1E6FD9" }}>
                     {createForm.name?.charAt(0) || "D"}
                   </div>
                   <div>
                     <p className="text-sm font-bold text-[#191919]">{createForm.name || "Doctor Name"}</p>
-                    <p className="text-xs" style={{ color: createForm.theme_color || "#14967F" }}>{createForm.specialty || "Specialty"}</p>
+                    <p className="text-xs" style={{ color: createForm.theme_color || "#1E6FD9" }}>{createForm.specialty || "Specialty"}</p>
                   </div>
                   <div className="ml-auto">
-                    <div className="text-white text-xs px-3 py-1.5 rounded-full font-semibold" style={{ background: createForm.theme_color || "#14967F" }}>
+                    <div className="text-white text-xs px-3 py-1.5 rounded-full font-semibold" style={{ background: createForm.theme_color || "#1E6FD9" }}>
                       Book Now →
                     </div>
                   </div>
@@ -683,13 +683,13 @@ export default function SuperAdmin() {
               </div>
 
               {createMsg && (
-                <div className={`rounded-xl px-4 py-3 text-sm ${createMsg.startsWith("✓") ? "bg-[#e8f5f2] text-[#14967F]" : "bg-red-50 text-red-600"}`}>
+                <div className={`rounded-xl px-4 py-3 text-sm ${createMsg.startsWith("✓") ? "bg-[#E9F1FB] text-[#1E6FD9]" : "bg-red-50 text-red-600"}`}>
                   {createMsg}
                 </div>
               )}
 
               <button type="submit" disabled={creating}
-                className="w-full bg-[#14967F] text-white py-3.5 rounded-xl font-semibold text-sm hover:bg-[#0d7a66] disabled:opacity-60 transition-colors">
+                className="w-full bg-[#1E6FD9] text-white py-3.5 rounded-xl font-semibold text-sm hover:bg-[#185CB5] disabled:opacity-60 transition-colors">
                 {creating ? "Creating..." : "Create Doctor Account"}
               </button>
             </form>

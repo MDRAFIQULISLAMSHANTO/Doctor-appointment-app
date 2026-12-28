@@ -15,14 +15,14 @@ export default function DoctorCard() {
             {/* Featured doctor card */}
             <div className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
               {/* Image area */}
-              <div className="h-56 flex items-center justify-center relative" style={{background:"linear-gradient(135deg, #e8f5f2 0%, #d0ede8 100%)"}}>
-                <div className="absolute top-3 right-3 bg-[#14967F] rounded-full px-3 py-1 flex items-center gap-1.5">
+              <div className="h-56 flex items-center justify-center relative" style={{background:"linear-gradient(135deg, #E9F1FB 0%, #d0ede8 100%)"}}>
+                <div className="absolute top-3 right-3 bg-[#1E6FD9] rounded-full px-3 py-1 flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-green-300 animate-pulse"></span>
                   <span className="text-white text-[10px] font-semibold">Available Today</span>
                 </div>
                 <div className="text-center">
                   <div className="w-24 h-24 rounded-full bg-white/70 flex items-center justify-center mx-auto shadow-md">
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="1.2">
+                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="1.2">
                       <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/>
                     </svg>
                   </div>
@@ -34,7 +34,7 @@ export default function DoctorCard() {
                 <div className="flex items-start justify-between mb-3">
                   <div>
                     <h3 className="font-bold text-[#191919]">Dr. Md. Jahangir Alam Chowdhury</h3>
-                    <p className="text-sm text-[#14967F] font-medium mt-0.5">Physical Medicine & Rehabilitation</p>
+                    <p className="text-sm text-[#1E6FD9] font-medium mt-0.5">Physical Medicine & Rehabilitation</p>
                   </div>
                   <div className="flex items-center gap-1 bg-[#FFF3C9] rounded-full px-2 py-1">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="#FAD069"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
@@ -53,10 +53,10 @@ export default function DoctorCard() {
                 </p>
 
                 <div className="flex gap-2">
-                  <Link href="/appointment" className="flex-1 bg-[#14967F] text-white rounded-xl py-2.5 text-sm font-semibold text-center hover:bg-[#0d7a66] transition-colors">
+                  <Link href="/appointment" className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-2.5 text-sm font-semibold text-center hover:bg-[#185CB5] transition-colors">
                     Book Appointment
                   </Link>
-                  <Link href="/#contact" className="px-4 border-2 border-gray-100 rounded-xl text-sm font-medium text-[#6b7280] hover:border-[#14967F] hover:text-[#14967F] transition-colors flex items-center">
+                  <Link href="/#contact" className="px-4 border-2 border-gray-100 rounded-xl text-sm font-medium text-[#6b7280] hover:border-[#1E6FD9] hover:text-[#1E6FD9] transition-colors flex items-center">
                     Message
                   </Link>
                 </div>

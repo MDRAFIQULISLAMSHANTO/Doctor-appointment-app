@@ -38,13 +38,13 @@ export default function Specialties() {
               key={i}
               className={`rounded-3xl p-7 flex flex-col ${
                 s.featured
-                  ? "text-white shadow-xl shadow-[#14967F]/20"
-                  : "border border-gray-100 hover:border-[#14967F]/30 transition-colors"
+                  ? "text-white shadow-xl shadow-[#1E6FD9]/20"
+                  : "border border-gray-100 hover:border-[#1E6FD9]/30 transition-colors"
               }`}
-              style={s.featured ? {background: "linear-gradient(160deg, #14967F 0%, #0a6357 100%)"} : {background: "#F9FAFB"}}
+              style={s.featured ? {background: "linear-gradient(160deg, #1E6FD9 0%, #134A93 100%)"} : {background: "#F9FAFB"}}
             >
               {/* Icon */}
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-5 ${s.featured ? "bg-white/20" : "bg-[#e8f5f2]"}`}>
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl mb-5 ${s.featured ? "bg-white/20" : "bg-[#E9F1FB]"}`}>
                 {s.icon}
               </div>
 
@@ -72,7 +72,7 @@ export default function Specialties() {
               <ul className="space-y-2.5 flex-1">
                 {s.items.map((item, j) => (
                   <li key={j} className="flex items-center gap-2.5">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={s.featured ? "rgba(250,208,105,0.9)" : "#14967F"} strokeWidth="2.5">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke={s.featured ? "rgba(250,208,105,0.9)" : "#1E6FD9"} strokeWidth="2.5">
                       <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                     <span className={`text-sm ${s.featured ? "text-white/85" : "text-[#374151]"}`}>{item}</span>

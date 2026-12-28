@@ -430,19 +430,19 @@ export default function AdminDashboard() {
       body{font-family:'Segoe UI',Arial,sans-serif;padding:44px;max-width:720px;margin:auto;color:#1a1a1a;font-size:13px;}
       h1{font-size:20px;font-weight:700;margin:0;color:#111;}
       h2{font-size:12px;color:#777;font-weight:400;margin:3px 0 0;}
-      .divider{border:none;border-top:2px solid #14967F;margin:16px 0;}
+      .divider{border:none;border-top:2px solid #1E6FD9;margin:16px 0;}
       .info-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #f2f2f2;}
       .label{color:#999;}.value{font-weight:600;}
-      .section-title{font-size:12px;font-weight:700;color:#14967F;text-transform:uppercase;letter-spacing:.05em;margin:18px 0 8px;}
+      .section-title{font-size:12px;font-weight:700;color:#1E6FD9;text-transform:uppercase;letter-spacing:.05em;margin:18px 0 8px;}
       table{width:100%;border-collapse:collapse;}
-      th{background:#f0faf8;color:#14967F;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #14967F;}
-      .notes-box{background:#f9f9f9;border-left:3px solid #14967F;padding:12px 14px;border-radius:4px;line-height:1.6;}
+      th{background:#f0faf8;color:#1E6FD9;text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #1E6FD9;}
+      .notes-box{background:#f9f9f9;border-left:3px solid #1E6FD9;padding:12px 14px;border-radius:4px;line-height:1.6;}
       .sig-box{margin-top:44px;display:flex;justify-content:flex-end;}
       .sig{width:180px;border-top:1px solid #ccc;padding-top:6px;font-size:11px;color:#888;text-align:center;}
       .footer{margin-top:24px;text-align:center;color:#bbb;font-size:10px;border-top:1px solid #f0f0f0;padding-top:10px;}
       @media print{.no-print{display:none!important}}
     </style></head><body>
-    <button class="no-print" onclick="window.print()" style="background:#14967F;color:#fff;border:none;padding:9px 22px;border-radius:7px;cursor:pointer;margin-bottom:28px;font-size:13px;font-weight:600;">🖨️ Print Prescription</button>
+    <button class="no-print" onclick="window.print()" style="background:#1E6FD9;color:#fff;border:none;padding:9px 22px;border-radius:7px;cursor:pointer;margin-bottom:28px;font-size:13px;font-weight:600;">🖨️ Print Prescription</button>
     <h1>Dr. ${doctor?.name ?? ""}</h1>
     <h2>${doctor?.specialty ?? ""}${doctor?.hospital ? " · " + doctor.hospital : ""}${doctor?.phone ? " · " + doctor.phone : ""}</h2>
     <hr class="divider"/>
@@ -484,7 +484,7 @@ export default function AdminDashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: "#f6f3f1" }}>
         <div className="text-center">
-          <div className="w-10 h-10 border-3 border-[#14967F] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
+          <div className="w-10 h-10 border-3 border-[#1E6FD9] border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
           <p className="text-sm text-[#797776]" style={MONO}>Loading dashboard...</p>
         </div>
       </div>
@@ -499,11 +499,11 @@ export default function AdminDashboard() {
       <aside className="hidden lg:flex flex-col w-60 h-screen fixed left-0 top-0 z-30 border-r" style={{ background: "#f6f3f1", borderColor: "rgba(36,36,36,0.1)" }}>
         <div className="px-5 py-5 border-b" style={{ borderColor: "rgba(36,36,36,0.1)" }}>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-[#14967F] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#1E6FD9] flex items-center justify-center">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
             </div>
             <div>
-              <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "#242424" }}>Book<span style={{ color: "#14967F" }}>My</span>Doc</p>
+              <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontWeight: 700, fontSize: 14, color: "#242424" }}>Book<span style={{ color: "#1E6FD9" }}>My</span>Doc</p>
               <p className="text-[10px] text-[#797776]">{doctor?.name}</p>
             </div>
           </div>
@@ -539,7 +539,7 @@ export default function AdminDashboard() {
             {doctor?.slug && (
               <>
                 <Link href={`/${doctor.slug}`} target="_blank"
-                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium text-[#14967F] border-[#14967F]/30 hover:bg-[#14967F]/5 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium text-[#1E6FD9] border-[#1E6FD9]/30 hover:bg-[#1E6FD9]/5 transition-colors"
                   style={MONO} title="View My Portal">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   <span className="hidden sm:inline">My Portal</span>
@@ -553,7 +553,7 @@ export default function AdminDashboard() {
                   }}
                   className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors"
                   title="Copy share link"
-                  style={{ ...MONO, color: copied ? "#14967F" : "#797776", borderColor: copied ? "#14967F" : "rgba(36,36,36,0.15)" }}>
+                  style={{ ...MONO, color: copied ? "#1E6FD9" : "#797776", borderColor: copied ? "#1E6FD9" : "rgba(36,36,36,0.15)" }}>
                   {copied ? (
                     <><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg><span className="hidden sm:inline"> Copied!</span></>
                   ) : (
@@ -572,7 +572,7 @@ export default function AdminDashboard() {
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t flex" style={{ borderColor: "rgba(36,36,36,0.1)" }}>
           {NAV.map(item => (
             <button key={item.label} onClick={() => setActiveNav(item.label)}
-              className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-[9px] font-medium transition-colors ${activeNav === item.label ? "text-[#14967F]" : "text-[#A3A3A3]"}`}>
+              className={`flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-[9px] font-medium transition-colors ${activeNav === item.label ? "text-[#1E6FD9]" : "text-[#A3A3A3]"}`}>
               <span className="text-base leading-none">{item.icon}</span>
               <span className="truncate max-w-[48px]">{item.label}</span>
             </button>
@@ -599,7 +599,7 @@ export default function AdminDashboard() {
                   </div>
                   <div className="flex gap-2 sm:flex-col">
                     <Link href={`/admin/checkin/${nextApt.id}`}
-                      className="flex-1 sm:flex-none text-center bg-[#14967F] text-white rounded-xl px-5 py-2.5 text-sm font-bold hover:bg-[#0d7a66] transition-colors whitespace-nowrap">
+                      className="flex-1 sm:flex-none text-center bg-[#1E6FD9] text-white rounded-xl px-5 py-2.5 text-sm font-bold hover:bg-[#185CB5] transition-colors whitespace-nowrap">
                       Check In & Prescribe
                     </Link>
                     <button onClick={() => setActiveNav("Appointments")}
@@ -620,7 +620,7 @@ export default function AdminDashboard() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 {[
                   { label: "Total", value: String(stats.total), icon: "📅", color: "bg-blue-50", text: "All appointments" },
-                  { label: "Scheduled", value: String(stats.scheduled), icon: "🗓️", color: "bg-[#e8f5f2]", text: "Upcoming" },
+                  { label: "Scheduled", value: String(stats.scheduled), icon: "🗓️", color: "bg-[#E9F1FB]", text: "Upcoming" },
                   { label: "Completed", value: String(stats.completed), icon: "✅", color: "bg-green-50", text: "Checked out" },
                   { label: "Cancelled", value: String(stats.cancelled), icon: "❌", color: "bg-red-50", text: "Total" },
                 ].map((s, i) => (
@@ -638,7 +638,7 @@ export default function AdminDashboard() {
                 <div className="bg-white rounded-2xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h3 className="font-bold text-[#191919] text-sm">Today&apos;s Appointments</h3>
-                    <button onClick={() => setActiveNav("Appointments")} className="text-xs text-[#14967F] hover:underline">View All</button>
+                    <button onClick={() => setActiveNav("Appointments")} className="text-xs text-[#1E6FD9] hover:underline">View All</button>
                   </div>
                   {todayApts.length === 0 ? (
                     <div className="py-10 text-center">
@@ -648,7 +648,7 @@ export default function AdminDashboard() {
                     <div className="divide-y divide-gray-50">
                       {todayApts.map(apt => (
                         <div key={apt.id} className="px-5 py-3.5 flex items-center gap-3 hover:bg-[rgba(36,36,36,0.03)]">
-                          <div className="w-9 h-9 rounded-full bg-[#14967F] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                             {aptName(apt)[0]?.toUpperCase() ?? "P"}
                           </div>
                           <div className="flex-1 min-w-0">
@@ -668,7 +668,7 @@ export default function AdminDashboard() {
                 <div className="bg-white rounded-2xl overflow-hidden">
                   <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                     <h3 className="font-bold text-[#191919] text-sm">My Patients</h3>
-                    <button onClick={() => setActiveNav("Patients")} className="text-xs text-[#14967F] hover:underline">View All</button>
+                    <button onClick={() => setActiveNav("Patients")} className="text-xs text-[#1E6FD9] hover:underline">View All</button>
                   </div>
                   {patients.length === 0 ? (
                     <div className="py-10 text-center">
@@ -678,14 +678,14 @@ export default function AdminDashboard() {
                     <div className="divide-y divide-gray-50">
                       {patients.slice(0, 5).map((p) => (
                         <div key={p.id} className="px-5 py-3.5 flex items-center gap-3 hover:bg-[rgba(36,36,36,0.03)]">
-                          <div className="w-9 h-9 rounded-full bg-[#14967F] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
                             {p.name[0].toUpperCase()}
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-semibold text-[#191919] text-sm truncate">{p.name}</p>
                             <p className="text-xs text-[#A3A3A3]">{p.phone}</p>
                           </div>
-                          <span className="text-xs bg-[#e8f5f2] text-[#14967F] rounded-full px-2.5 py-1 font-medium whitespace-nowrap">{p.visits} visits</span>
+                          <span className="text-xs bg-[#E9F1FB] text-[#1E6FD9] rounded-full px-2.5 py-1 font-medium whitespace-nowrap">{p.visits} visits</span>
                         </div>
                       ))}
                     </div>
@@ -697,7 +697,7 @@ export default function AdminDashboard() {
               <div className="bg-white rounded-2xl overflow-hidden">
                 <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
                   <h3 className="font-bold text-[#191919] text-sm">Recent Appointments</h3>
-                  <button onClick={() => setActiveNav("Appointments")} className="text-xs text-[#14967F] hover:underline">View All</button>
+                  <button onClick={() => setActiveNav("Appointments")} className="text-xs text-[#1E6FD9] hover:underline">View All</button>
                 </div>
                 {appointments.length === 0 ? (
                   <div className="py-12 text-center">
@@ -715,11 +715,11 @@ export default function AdminDashboard() {
                         {appointments.slice(0, 8).map(apt => (
                           <tr key={apt.id} className="hover:bg-[rgba(36,36,36,0.03)]">
                             <td className="px-5 py-3.5">
-                              <span className="text-xs font-bold text-[#14967F] bg-[#e8f5f2] rounded-lg px-2 py-1">#{String(apt.serial_number ?? 0).padStart(2,"0")}</span>
+                              <span className="text-xs font-bold text-[#1E6FD9] bg-[#E9F1FB] rounded-lg px-2 py-1">#{String(apt.serial_number ?? 0).padStart(2,"0")}</span>
                             </td>
                             <td className="px-5 py-3.5">
                               <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-full bg-[#14967F] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                <div className="w-7 h-7 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                                   {aptName(apt)[0]?.toUpperCase() ?? "P"}
                                 </div>
                                 <div>
@@ -745,7 +745,7 @@ export default function AdminDashboard() {
                                 )}
                                 {apt.status === "checked-in" && (
                                   <Link href={`/admin/checkin/${apt.id}`}
-                                    className="text-xs text-[#14967F] bg-[#e8f5f2] hover:bg-[#d0ede8] rounded-lg px-2.5 py-1 font-medium">
+                                    className="text-xs text-[#1E6FD9] bg-[#E9F1FB] hover:bg-[#d0ede8] rounded-lg px-2.5 py-1 font-medium">
                                     💊 Write Rx
                                   </Link>
                                 )}
@@ -803,11 +803,11 @@ export default function AdminDashboard() {
                           <Fragment key={apt.id}>
                           <tr className="hover:bg-[rgba(36,36,36,0.03)]">
                             <td className="px-3 sm:px-5 py-3.5 whitespace-nowrap">
-                              <span className="text-xs font-bold text-[#14967F] bg-[#e8f5f2] rounded-lg px-2 py-1">#{String(apt.serial_number ?? 0).padStart(2,"0")}</span>
+                              <span className="text-xs font-bold text-[#1E6FD9] bg-[#E9F1FB] rounded-lg px-2 py-1">#{String(apt.serial_number ?? 0).padStart(2,"0")}</span>
                             </td>
                             <td className="px-3 sm:px-5 py-3.5">
                               <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-full bg-[#14967F] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                                <div className="w-8 h-8 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                                   {aptName(apt)[0]?.toUpperCase() ?? "P"}
                                 </div>
                                 <div>
@@ -843,7 +843,7 @@ export default function AdminDashboard() {
                                       Check Out
                                     </button>
                                     <Link href={`/admin/checkin/${apt.id}`}
-                                      className="text-xs text-[#14967F] bg-[#e8f5f2] hover:bg-[#d0ede8] rounded-lg px-2 py-1 font-medium whitespace-nowrap">
+                                      className="text-xs text-[#1E6FD9] bg-[#E9F1FB] hover:bg-[#d0ede8] rounded-lg px-2 py-1 font-medium whitespace-nowrap">
                                       💊 Write Rx
                                     </Link>
                                   </>
@@ -912,7 +912,7 @@ export default function AdminDashboard() {
                         <div className="flex items-center gap-4 flex-shrink-0 min-w-[100px]">
                           <button
                             onClick={() => updateScheduleDay(day.day_of_week, "is_open", !day.is_open)}
-                            className={`relative flex-shrink-0 rounded-full transition-all duration-200 flex items-center ${day.is_open ? "bg-[#14967F]" : "bg-gray-300"}`}
+                            className={`relative flex-shrink-0 rounded-full transition-all duration-200 flex items-center ${day.is_open ? "bg-[#1E6FD9]" : "bg-gray-300"}`}
                             style={{ width: 58, height: 28 }}
                           >
                             <span className="absolute text-[10px] font-bold text-white uppercase tracking-wide"
@@ -944,7 +944,7 @@ export default function AdminDashboard() {
                                   const displayH = h > 12 ? h - 12 : h === 0 ? 12 : h;
                                   updateScheduleDay(day.day_of_week, "start_time", `${displayH}:${String(m).padStart(2,"0")} ${period}`);
                                 }}
-                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[#14967F]"/>
+                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[#1E6FD9]"/>
                             </div>
                             <div className="flex items-center gap-2">
                               <label className="text-xs text-[#A3A3A3]">To</label>
@@ -963,13 +963,13 @@ export default function AdminDashboard() {
                                   const displayH = h > 12 ? h - 12 : h === 0 ? 12 : h;
                                   updateScheduleDay(day.day_of_week, "end_time", `${displayH}:${String(m).padStart(2,"0")} ${period}`);
                                 }}
-                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[#14967F]"/>
+                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[#1E6FD9]"/>
                             </div>
                             <div className="flex items-center gap-2">
                               <label className="text-xs text-[#A3A3A3]">Every</label>
                               <select value={day.slot_minutes}
                                 onChange={e => updateScheduleDay(day.day_of_week, "slot_minutes", Number(e.target.value))}
-                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[#14967F] bg-white">
+                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-[#1E6FD9] bg-white">
                                 <option value={15}>15 min</option>
                                 <option value={20}>20 min</option>
                                 <option value={30}>30 min</option>
@@ -981,7 +981,7 @@ export default function AdminDashboard() {
                               <label className="text-xs text-[#A3A3A3]">Max</label>
                               <input type="number" min={1} max={100} value={day.max_patients}
                                 onChange={e => updateScheduleDay(day.day_of_week, "max_patients", Number(e.target.value))}
-                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs w-16 focus:outline-none focus:border-[#14967F]"/>
+                                className="border border-gray-200 rounded-lg px-2 py-1.5 text-xs w-16 focus:outline-none focus:border-[#1E6FD9]"/>
                               <span className="text-xs text-[#A3A3A3]">patients</span>
                             </div>
                           </div>
@@ -994,7 +994,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="px-5 py-4 border-t border-gray-100 flex justify-end">
                   <button onClick={saveSchedule} disabled={savingSchedule}
-                    className="bg-[#14967F] text-white rounded-xl px-6 py-2.5 text-sm font-semibold hover:bg-[#0d7a66] disabled:opacity-40">
+                    className="bg-[#1E6FD9] text-white rounded-xl px-6 py-2.5 text-sm font-semibold hover:bg-[#185CB5] disabled:opacity-40">
                     {savingSchedule ? "Saving..." : "Save Schedule"}
                   </button>
                 </div>
@@ -1011,10 +1011,10 @@ export default function AdminDashboard() {
                     <input type="date" value={newBlockDate.date}
                       min={new Date().toISOString().split("T")[0]}
                       onChange={e => setNewBlockDate(p => ({ ...p, date: e.target.value }))}
-                      className="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#14967F]"/>
+                      className="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1E6FD9]"/>
                     <input type="text" placeholder="Reason (optional)" value={newBlockDate.reason}
                       onChange={e => setNewBlockDate(p => ({ ...p, reason: e.target.value }))}
-                      className="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#14967F] flex-1 min-w-32"/>
+                      className="border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-[#1E6FD9] flex-1 min-w-32"/>
                     <button onClick={blockDate} disabled={!newBlockDate.date || blockingDate}
                       className="bg-red-500 text-white rounded-xl px-4 py-2 text-sm font-medium hover:bg-red-600 disabled:opacity-40 whitespace-nowrap">
                       {blockingDate ? "Blocking..." : "Block Date"}
@@ -1052,7 +1052,7 @@ export default function AdminDashboard() {
                       .sort((a, b) => (a.serial_number ?? 0) - (b.serial_number ?? 0))
                       .map(apt => (
                         <div key={apt.id} className="flex items-center gap-3 p-3 rounded-xl bg-[#F4F4F5]">
-                          <div className="w-10 h-10 rounded-xl bg-[#14967F] flex items-center justify-center flex-shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#1E6FD9] flex items-center justify-center flex-shrink-0">
                             <span className="text-white font-bold text-sm">#{String(apt.serial_number ?? 0).padStart(2,"0")}</span>
                           </div>
                           <div className="flex-1">
@@ -1092,7 +1092,7 @@ export default function AdminDashboard() {
                       {/* Header */}
                       <div className="px-5 py-4 flex items-center justify-between border-b border-gray-100">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#14967F] flex items-center justify-center text-white font-bold text-sm shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white font-bold text-sm shrink-0">
                             {aptName(apt)[0]?.toUpperCase() ?? "P"}
                           </div>
                           <div>
@@ -1107,7 +1107,7 @@ export default function AdminDashboard() {
                           {!isOpen && (
                             <button
                               onClick={() => { setUploadFor(apt.id); if (!rxForm[apt.id]) setRxForm(prev => ({ ...prev, [apt.id]: emptyRx() })); }}
-                              className="flex items-center gap-1.5 bg-[#14967F] text-white rounded-xl px-4 py-2 text-xs font-semibold hover:bg-[#0d7a66]">
+                              className="flex items-center gap-1.5 bg-[#1E6FD9] text-white rounded-xl px-4 py-2 text-xs font-semibold hover:bg-[#185CB5]">
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
                               Write Rx
                             </button>
@@ -1134,7 +1134,7 @@ export default function AdminDashboard() {
                             <input type="text" placeholder="e.g. Knee Osteoarthritis, Hypertension..."
                               value={rx?.diagnosis ?? ""}
                               onChange={e => setRxForm(prev => ({ ...prev, [apt.id]: { ...prev[apt.id], diagnosis: e.target.value } }))}
-                              className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                              className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                           </div>
 
                           {/* Medicine table */}
@@ -1142,7 +1142,7 @@ export default function AdminDashboard() {
                             <div className="flex items-center justify-between mb-2">
                               <label className="text-xs font-semibold text-[#797776] uppercase tracking-wide" style={MONO}>Medications</label>
                               <button onClick={() => addMedicine(apt.id)}
-                                className="flex items-center gap-1 text-xs text-[#14967F] font-semibold hover:text-[#0d7a66]">
+                                className="flex items-center gap-1 text-xs text-[#1E6FD9] font-semibold hover:text-[#185CB5]">
                                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14"/></svg>
                                 Add Medicine
                               </button>
@@ -1164,17 +1164,17 @@ export default function AdminDashboard() {
                                           <td className="px-2 py-2">
                                             <input type="text" value={med.name} placeholder="e.g. Paracetamol"
                                               onChange={e => updateMedicine(apt.id, idx, "name", e.target.value)}
-                                              className="w-32 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#14967F]"/>
+                                              className="w-32 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E6FD9]"/>
                                           </td>
                                           <td className="px-2 py-2">
                                             <input type="text" value={med.dosage} placeholder="500mg"
                                               onChange={e => updateMedicine(apt.id, idx, "dosage", e.target.value)}
-                                              className="w-20 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#14967F]"/>
+                                              className="w-20 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E6FD9]"/>
                                           </td>
                                           <td className="px-2 py-2">
                                             <select value={med.frequency}
                                               onChange={e => updateMedicine(apt.id, idx, "frequency", e.target.value)}
-                                              className="bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#14967F]">
+                                              className="bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E6FD9]">
                                               <option value="">—</option>
                                               <option>Once daily</option>
                                               <option>Twice daily</option>
@@ -1189,12 +1189,12 @@ export default function AdminDashboard() {
                                           <td className="px-2 py-2">
                                             <input type="text" value={med.duration} placeholder="7 days"
                                               onChange={e => updateMedicine(apt.id, idx, "duration", e.target.value)}
-                                              className="w-20 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#14967F]"/>
+                                              className="w-20 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E6FD9]"/>
                                           </td>
                                           <td className="px-2 py-2">
                                             <input type="text" value={med.instructions} placeholder="After meals"
                                               onChange={e => updateMedicine(apt.id, idx, "instructions", e.target.value)}
-                                              className="w-28 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#14967F]"/>
+                                              className="w-28 bg-[#F4F4F5] rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-[#1E6FD9]"/>
                                           </td>
                                           <td className="px-2 py-2">
                                             <button onClick={() => removeMedicine(apt.id, idx)}
@@ -1210,7 +1210,7 @@ export default function AdminDashboard() {
                               <div className="border-2 border-dashed border-gray-200 rounded-xl py-6 text-center">
                                 <p className="text-xs text-[#A3A3A3]">No medicines added</p>
                                 <button onClick={() => addMedicine(apt.id)}
-                                  className="mt-2 text-xs text-[#14967F] font-semibold hover:underline">+ Add first medicine</button>
+                                  className="mt-2 text-xs text-[#1E6FD9] font-semibold hover:underline">+ Add first medicine</button>
                               </div>
                             )}
                           </div>
@@ -1221,7 +1221,7 @@ export default function AdminDashboard() {
                             <textarea placeholder="Lifestyle advice, dietary restrictions, follow-up instructions..." rows={3}
                               value={rx?.notes ?? ""}
                               onChange={e => setRxForm(prev => ({ ...prev, [apt.id]: { ...prev[apt.id], notes: e.target.value } }))}
-                              className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm resize-none"/>
+                              className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm resize-none"/>
                           </div>
 
                           {/* Next appointment + Fee */}
@@ -1231,30 +1231,30 @@ export default function AdminDashboard() {
                               <input type="date" value={rx?.next_date ?? ""}
                                 min={new Date().toISOString().split("T")[0]}
                                 onChange={e => setRxForm(prev => ({ ...prev, [apt.id]: { ...prev[apt.id], next_date: e.target.value } }))}
-                                className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                                className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                             </div>
                             <div>
                               <label className="block text-xs font-semibold text-[#797776] uppercase tracking-wide mb-1.5" style={MONO}>Next Appointment Time</label>
                               <input type="text" value={rx?.next_time ?? ""} placeholder="e.g. 10:00 AM"
                                 onChange={e => setRxForm(prev => ({ ...prev, [apt.id]: { ...prev[apt.id], next_time: e.target.value } }))}
-                                className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                                className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                             </div>
                             <div>
                               <label className="block text-xs font-semibold text-[#797776] uppercase tracking-wide mb-1.5" style={MONO}>Consultation Fee ({cur})</label>
                               <input type="number" value={rx?.fee ?? ""} placeholder="0"
                                 onChange={e => setRxForm(prev => ({ ...prev, [apt.id]: { ...prev[apt.id], fee: e.target.value } }))}
-                                className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                                className="w-full px-4 py-2.5 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                             </div>
                           </div>
 
                           {/* Actions */}
                           <div className="flex gap-2 pt-1 border-t border-gray-100">
                             <button onClick={() => saveRx(apt)} disabled={savingRx === apt.id || !rx?.diagnosis}
-                              className="flex-1 bg-[#14967F] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[#0d7a66] disabled:opacity-40">
+                              className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-2.5 text-sm font-semibold hover:bg-[#185CB5] disabled:opacity-40">
                               {savingRx === apt.id ? "Saving..." : "Save Prescription"}
                             </button>
                             <button onClick={() => { if (rx?.diagnosis) printPrescription(apt, rx); }} disabled={!rx?.diagnosis}
-                              className="px-4 border border-gray-200 rounded-xl text-sm text-[#6b7280] hover:border-[#14967F] hover:text-[#14967F] disabled:opacity-40 whitespace-nowrap">
+                              className="px-4 border border-gray-200 rounded-xl text-sm text-[#6b7280] hover:border-[#1E6FD9] hover:text-[#1E6FD9] disabled:opacity-40 whitespace-nowrap">
                               🖨️ Print
                             </button>
                             <button onClick={() => setUploadFor(null)}
@@ -1298,7 +1298,7 @@ export default function AdminDashboard() {
                           <tr key={p.id} className="hover:bg-[rgba(36,36,36,0.03)]">
                             <td className="px-5 py-4">
                               <div className="flex items-center gap-3">
-                                <div className="w-9 h-9 rounded-full bg-[#14967F] flex items-center justify-center text-white font-bold text-sm">{p.name[0].toUpperCase()}</div>
+                                <div className="w-9 h-9 rounded-full bg-[#1E6FD9] flex items-center justify-center text-white font-bold text-sm">{p.name[0].toUpperCase()}</div>
                                 <p className="font-semibold text-[#191919]">{p.name}</p>
                               </div>
                             </td>
@@ -1306,7 +1306,7 @@ export default function AdminDashboard() {
                             <td className="px-5 py-4 text-[#6b7280] capitalize">{p.gender ?? "—"}</td>
                             <td className="px-5 py-4 text-[#6b7280]">{p.age ? `${p.age} yr` : "—"}</td>
                             <td className="px-5 py-4">
-                              <span className="bg-[#e8f5f2] text-[#14967F] text-xs font-semibold rounded-full px-2.5 py-1">{p.visits} visits</span>
+                              <span className="bg-[#E9F1FB] text-[#1E6FD9] text-xs font-semibold rounded-full px-2.5 py-1">{p.visits} visits</span>
                             </td>
                           </tr>
                         ))}
@@ -1390,7 +1390,7 @@ export default function AdminDashboard() {
             const statusBreakdown = [
               { label:"Scheduled", count:appointments.filter(a=>a.status==="scheduled").length, color:"bg-blue-400" },
               { label:"Checked In", count:appointments.filter(a=>a.status==="checked-in").length, color:"bg-yellow-400" },
-              { label:"Completed", count:appointments.filter(a=>a.status==="checked-out").length, color:"bg-[#14967F]" },
+              { label:"Completed", count:appointments.filter(a=>a.status==="checked-out").length, color:"bg-[#1E6FD9]" },
               { label:"Cancelled", count:appointments.filter(a=>a.status==="cancelled").length, color:"bg-red-400" },
             ];
 
@@ -1467,7 +1467,7 @@ export default function AdminDashboard() {
                       <tfoot className="bg-[#F4F4F5] border-t-2 border-gray-200">
                         <tr>
                           <td colSpan={5} className="px-4 py-3 font-bold text-[#191919] text-right">Total</td>
-                          <td className="px-4 py-3 font-bold text-[#14967F]">{cur}{totalRev.toLocaleString()}</td>
+                          <td className="px-4 py-3 font-bold text-[#1E6FD9]">{cur}{totalRev.toLocaleString()}</td>
                         </tr>
                       </tfoot>
                     </table>
@@ -1494,7 +1494,7 @@ export default function AdminDashboard() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                   {[
                     { label: "Today", value: String(todayData.count), sub: `${cur}${todayData.revenue.toLocaleString()} revenue`, icon: "📅", color: "bg-blue-50" },
-                    { label: "This Month", value: String(thisMonthApts.length), sub: `${cur}${thisMonthRevenue.toLocaleString()} revenue`, icon: "🗓️", color: "bg-[#e8f5f2]" },
+                    { label: "This Month", value: String(thisMonthApts.length), sub: `${cur}${thisMonthRevenue.toLocaleString()} revenue`, icon: "🗓️", color: "bg-[#E9F1FB]" },
                     { label: "Total Revenue", value: `${cur}${totalRevenue.toLocaleString()}`, sub: `${appointments.length} appointments`, icon: "💰", color: "bg-amber-50" },
                     { label: "Completion Rate", value: `${completionRate}%`, sub: `${appointments.filter(a=>a.status==="checked-out").length} completed`, icon: "✅", color: "bg-green-50" },
                   ].map((k,i) => (
@@ -1517,7 +1517,7 @@ export default function AdminDashboard() {
                     <div className="grid lg:grid-cols-2 gap-5">
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Visits — Last 7 Days</h3>
-                        <BarChart data={dailyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#14967F]"/>
+                        <BarChart data={dailyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#1E6FD9]"/>
                       </div>
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Revenue — Last 7 Days</h3>
@@ -1541,7 +1541,7 @@ export default function AdminDashboard() {
                             <tbody className="divide-y divide-gray-50">
                               {[...todayApts].sort((a,b) => (a.serial_number??0)-(b.serial_number??0)).map(apt => (
                                 <tr key={apt.id} className="hover:bg-[rgba(36,36,36,0.03)]">
-                                  <td className="px-4 py-3"><span className="text-[10px] font-bold text-[#14967F] bg-[#e8f5f2] rounded-lg px-1.5 py-0.5">#{String(apt.serial_number??0).padStart(2,"0")}</span></td>
+                                  <td className="px-4 py-3"><span className="text-[10px] font-bold text-[#1E6FD9] bg-[#E9F1FB] rounded-lg px-1.5 py-0.5">#{String(apt.serial_number??0).padStart(2,"0")}</span></td>
                                   <td className="px-4 py-3 font-semibold text-[#191919]">{aptName(apt)}</td>
                                   <td className="px-4 py-3 text-[#6b7280]">{apt.time_slot}</td>
                                   <td className="px-4 py-3 text-[#6b7280]">{apt.service}</td>
@@ -1553,7 +1553,7 @@ export default function AdminDashboard() {
                             <tfoot className="bg-[#F4F4F5] border-t-2 border-gray-200">
                               <tr>
                                 <td colSpan={5} className="px-4 py-3 font-bold text-[#191919] text-right">Today Total</td>
-                                <td className="px-4 py-3 font-bold text-[#14967F]">{cur}{todayData.revenue.toLocaleString()}</td>
+                                <td className="px-4 py-3 font-bold text-[#1E6FD9]">{cur}{todayData.revenue.toLocaleString()}</td>
                               </tr>
                             </tfoot>
                           </table>
@@ -1573,7 +1573,7 @@ export default function AdminDashboard() {
                     <div className="grid lg:grid-cols-2 gap-5">
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Visits — Last 4 Weeks</h3>
-                        <BarChart data={weeklyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#14967F]"/>
+                        <BarChart data={weeklyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#1E6FD9]"/>
                       </div>
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Revenue — Last 4 Weeks</h3>
@@ -1601,7 +1601,7 @@ export default function AdminDashboard() {
                     <div className="grid lg:grid-cols-2 gap-5">
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Visits — Last 6 Months</h3>
-                        <BarChart data={monthlyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#14967F]"/>
+                        <BarChart data={monthlyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#1E6FD9]"/>
                       </div>
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Revenue — Last 6 Months</h3>
@@ -1622,7 +1622,7 @@ export default function AdminDashboard() {
                     <div className="grid lg:grid-cols-2 gap-5">
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Visits — Last 4 Years</h3>
-                        <BarChart data={yearlyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#14967F]"/>
+                        <BarChart data={yearlyCounts.map(d => ({ label: d.label, value: d.count }))} colorBar="bg-[#1E6FD9]"/>
                       </div>
                       <div className="bg-white rounded-2xl p-5">
                         <h3 className="font-bold text-[#191919] text-sm mb-4">Revenue — Last 4 Years</h3>
@@ -1673,7 +1673,7 @@ export default function AdminDashboard() {
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-semibold text-[#191919] truncate">{service}</p>
                                 <div className="h-1.5 bg-[#F4F4F5] rounded-full mt-1 overflow-hidden">
-                                  <div className="h-full bg-[#14967F] rounded-full" style={{ width:`${Math.round((data.count/(topServices[0]?.[1]?.count||1))*100)}%` }}/>
+                                  <div className="h-full bg-[#1E6FD9] rounded-full" style={{ width:`${Math.round((data.count/(topServices[0]?.[1]?.count||1))*100)}%` }}/>
                                 </div>
                               </div>
                             </div>
@@ -1701,33 +1701,33 @@ export default function AdminDashboard() {
                   <div>
                     <label className="block text-sm font-semibold text-[#191919] mb-1.5">Full Name</label>
                     <input type="text" value={settingsForm.name} onChange={e => setSettingsForm(f => ({...f, name: e.target.value}))}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#191919] mb-1.5">Specialty</label>
                     <input type="text" value={settingsForm.specialty} onChange={e => setSettingsForm(f => ({...f, specialty: e.target.value}))}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#191919] mb-1.5">Phone</label>
                     <input type="tel" value={settingsForm.phone} onChange={e => setSettingsForm(f => ({...f, phone: e.target.value}))}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-[#191919] mb-1.5">Hospital / Clinic</label>
                     <input type="text" value={settingsForm.hospital} onChange={e => setSettingsForm(f => ({...f, hospital: e.target.value}))}
-                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                      className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                   </div>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Address</label>
                   <input type="text" value={settingsForm.address} onChange={e => setSettingsForm(f => ({...f, address: e.target.value}))}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm"/>
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm"/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Currency</label>
                   <select value={settingsForm.currency} onChange={e => setSettingsForm(f => ({...f, currency: e.target.value}))}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm bg-white">
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm bg-white">
                     {CURRENCIES.map(c => (
                       <option key={c.code} value={c.code}>{c.symbol} — {c.label} ({c.code})</option>
                     ))}
@@ -1737,7 +1737,7 @@ export default function AdminDashboard() {
                 <div>
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Bio</label>
                   <textarea rows={4} value={settingsForm.bio} onChange={e => setSettingsForm(f => ({...f, bio: e.target.value}))}
-                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#14967F] text-sm resize-none"/>
+                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-100 focus:outline-none focus:border-[#1E6FD9] text-sm resize-none"/>
                 </div>
                 <div>
                   <label className="block text-sm font-semibold text-[#191919] mb-1.5">Email</label>
@@ -1747,7 +1747,7 @@ export default function AdminDashboard() {
                 </div>
                 <div className="pt-2 flex items-center gap-4">
                   <button onClick={saveSettings} disabled={savingSettings}
-                    className="bg-[#14967F] text-white rounded-xl px-6 py-2.5 text-sm font-semibold hover:bg-[#0d7a66] disabled:opacity-40">
+                    className="bg-[#1E6FD9] text-white rounded-xl px-6 py-2.5 text-sm font-semibold hover:bg-[#185CB5] disabled:opacity-40">
                     {savingSettings ? "Saving..." : "Save Changes"}
                   </button>
                   <div className="text-xs text-[#A3A3A3]">Plan: <span className="font-semibold text-[#191919] capitalize">{doctor?.plan}</span></div>
@@ -1770,7 +1770,7 @@ export default function AdminDashboard() {
 
       {/* FAB — New Appointment */}
       <button onClick={openNewApt}
-        className="fixed bottom-6 right-6 bg-[#14967F] text-white rounded-2xl px-5 py-3.5 shadow-xl shadow-[#14967F]/30 flex items-center gap-2 font-bold text-sm hover:bg-[#0d7a66] transition-colors z-40">
+        className="fixed bottom-6 right-6 bg-[#1E6FD9] text-white rounded-2xl px-5 py-3.5 shadow-xl shadow-[#1E6FD9]/30 flex items-center gap-2 font-bold text-sm hover:bg-[#185CB5] transition-colors z-40">
         <span className="text-lg">+</span> New Appointment
       </button>
 
@@ -1789,16 +1789,16 @@ export default function AdminDashboard() {
             {manualSuccess ? (
               /* ── SUCCESS ── */
               <div className="p-6 text-center">
-                <div className="w-14 h-14 rounded-full bg-[#e8f5f2] flex items-center justify-center mx-auto mb-4">
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14967F" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <div className="w-14 h-14 rounded-full bg-[#E9F1FB] flex items-center justify-center mx-auto mb-4">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1E6FD9" strokeWidth="2.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </div>
                 <h3 className="font-bold text-[#191919] mb-1">Appointment Created!</h3>
                 <p className="text-sm text-[#6b7280] mb-4">
                   Serial #{manualSuccess.appointment.serial_number} · {manualSuccess.appointment.date} · {manualSuccess.appointment.time_slot}
                 </p>
                 {manualSuccess.portal_credentials && (
-                  <div className="bg-[#e8f5f2] rounded-2xl p-4 text-left mb-4">
-                    <p className="text-xs font-bold text-[#14967F] mb-2">Patient Portal Credentials</p>
+                  <div className="bg-[#E9F1FB] rounded-2xl p-4 text-left mb-4">
+                    <p className="text-xs font-bold text-[#1E6FD9] mb-2">Patient Portal Credentials</p>
                     <p className="text-sm font-mono text-[#191919]">📱 {manualSuccess.portal_credentials.phone}</p>
                     <p className="text-sm font-mono text-[#191919]">🔑 {manualSuccess.portal_credentials.password}</p>
                     <p className="text-[10px] text-[#6b7280] mt-2">Share these credentials with the patient to access the portal.</p>
@@ -1808,7 +1808,7 @@ export default function AdminDashboard() {
                   <button onClick={() => { setShowNewApt(false); }}
                     className="flex-1 border-2 border-gray-100 text-[#191919] rounded-xl py-3 text-sm font-medium">Close</button>
                   <button onClick={openNewApt}
-                    className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-bold">+ Another</button>
+                    className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-bold">+ Another</button>
                 </div>
               </div>
             ) : (
@@ -1817,11 +1817,11 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-1">
                   {["Patient", "Appointment", "Prescription"].map((label, i) => (
                     <div key={i} className="flex items-center gap-1 flex-1">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${manualStep > i+1 ? "bg-[#14967F] text-white" : manualStep === i+1 ? "bg-[#14967F] text-white" : "bg-gray-100 text-[#A3A3A3]"}`}>
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold flex-shrink-0 ${manualStep > i+1 ? "bg-[#1E6FD9] text-white" : manualStep === i+1 ? "bg-[#1E6FD9] text-white" : "bg-gray-100 text-[#A3A3A3]"}`}>
                         {manualStep > i+1 ? "✓" : i+1}
                       </div>
                       <span className={`text-[10px] font-medium hidden sm:block ${manualStep === i+1 ? "text-[#191919]" : "text-[#A3A3A3]"}`}>{label}</span>
-                      {i < 2 && <div className={`flex-1 h-0.5 ${manualStep > i+1 ? "bg-[#14967F]" : "bg-gray-100"}`}/>}
+                      {i < 2 && <div className={`flex-1 h-0.5 ${manualStep > i+1 ? "bg-[#1E6FD9]" : "bg-gray-100"}`}/>}
                     </div>
                   ))}
                 </div>
@@ -1835,17 +1835,17 @@ export default function AdminDashboard() {
                         <input type="tel" value={patientSearch}
                           onChange={e => { setPatientSearch(e.target.value); setFoundPatient(null); setIsNewPatient(false); }}
                           placeholder="01XXXXXXXXX"
-                          className="flex-1 bg-[#F4F4F5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                          className="flex-1 bg-[#F4F4F5] rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                         <button onClick={searchPatient} disabled={searchingPatient}
-                          className="bg-[#14967F] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
+                          className="bg-[#1E6FD9] text-white rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50">
                           {searchingPatient ? "..." : "Search"}
                         </button>
                       </div>
                     </div>
 
                     {foundPatient && (
-                      <div className="bg-[#e8f5f2] rounded-2xl p-4">
-                        <p className="text-xs text-[#14967F] font-bold mb-2">Patient Found ✓</p>
+                      <div className="bg-[#E9F1FB] rounded-2xl p-4">
+                        <p className="text-xs text-[#1E6FD9] font-bold mb-2">Patient Found ✓</p>
                         <div className="grid grid-cols-2 gap-1.5 text-xs">
                           {[["Name", foundPatient.name], ["Phone", foundPatient.phone], ["Age", foundPatient.age ?? "—"], ["Gender", foundPatient.gender ?? "—"]].map(([l,v]) => (
                             <span key={l} className="contents">
@@ -1867,7 +1867,7 @@ export default function AdminDashboard() {
                             <label className="block text-xs font-semibold text-[#6b7280] mb-1">Full Name *</label>
                             <input type="text" value={manualPatientForm.name}
                               onChange={e => setManualPatientForm(f => ({...f, name: e.target.value}))}
-                              className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                              className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-[#6b7280] mb-1">Phone</label>
@@ -1878,13 +1878,13 @@ export default function AdminDashboard() {
                             <label className="block text-xs font-semibold text-[#6b7280] mb-1">Age</label>
                             <input type="number" value={manualPatientForm.age} min="1" max="120"
                               onChange={e => setManualPatientForm(f => ({...f, age: e.target.value}))}
-                              className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                              className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                           </div>
                           <div>
                             <label className="block text-xs font-semibold text-[#6b7280] mb-1">Gender</label>
                             <select value={manualPatientForm.gender}
                               onChange={e => setManualPatientForm(f => ({...f, gender: e.target.value}))}
-                              className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]">
+                              className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]">
                               <option value="">—</option>
                               <option value="male">Male</option>
                               <option value="female">Female</option>
@@ -1901,7 +1901,7 @@ export default function AdminDashboard() {
                               <p className="text-xs text-[#A3A3A3]">Patient can log in to view appointments & prescriptions</p>
                             </div>
                             <button type="button" onClick={() => setManualPatientForm(f => ({...f, portal_access: !f.portal_access}))}
-                              className={`w-12 h-6 rounded-full transition-colors relative ${manualPatientForm.portal_access ? "bg-[#14967F]" : "bg-gray-200"}`}>
+                              className={`w-12 h-6 rounded-full transition-colors relative ${manualPatientForm.portal_access ? "bg-[#1E6FD9]" : "bg-gray-200"}`}>
                               <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${manualPatientForm.portal_access ? "left-[26px]" : "left-0.5"}`}/>
                             </button>
                           </div>
@@ -1910,7 +1910,7 @@ export default function AdminDashboard() {
                               <label className="block text-xs font-semibold text-[#6b7280] mb-1">Portal Password *</label>
                               <input type="text" value={manualPatientForm.portal_password} placeholder="min 6 characters"
                                 onChange={e => setManualPatientForm(f => ({...f, portal_password: e.target.value}))}
-                                className="w-full bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                                className="w-full bg-white rounded-xl px-3 py-2.5 text-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                               <p className="text-[10px] text-[#A3A3A3] mt-1">Share this password with the patient. They can change it after login.</p>
                             </div>
                           )}
@@ -1928,7 +1928,7 @@ export default function AdminDashboard() {
                     <button
                       disabled={!foundPatient && !(isNewPatient && manualPatientForm.name)}
                       onClick={() => setManualStep(2)}
-                      className="w-full bg-[#14967F] text-white rounded-xl py-3 text-sm font-bold disabled:opacity-40">
+                      className="w-full bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-bold disabled:opacity-40">
                       Next: Appointment Details →
                     </button>
                   </div>
@@ -1943,19 +1943,19 @@ export default function AdminDashboard() {
                         <input type="date" value={manualAptForm.date}
                           min={new Date().toISOString().split("T")[0]}
                           onChange={e => setManualAptForm(f => ({...f, date: e.target.value}))}
-                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#6b7280] mb-1">Time Slot *</label>
                         <input type="text" value={manualAptForm.time_slot} placeholder="e.g. 10:00 AM"
                           onChange={e => setManualAptForm(f => ({...f, time_slot: e.target.value}))}
-                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       {[{value:"in-person",label:"🏥 In-Person"},{value:"online",label:"💻 Online"}].map(t => (
                         <button key={t.value} type="button" onClick={() => setManualAptForm(f => ({...f, visit_type: t.value}))}
-                          className={`p-3 rounded-xl border-2 text-sm font-semibold transition-colors ${manualAptForm.visit_type === t.value ? "border-[#14967F] bg-[#e8f5f2] text-[#14967F]" : "border-gray-100 text-[#6b7280]"}`}>
+                          className={`p-3 rounded-xl border-2 text-sm font-semibold transition-colors ${manualAptForm.visit_type === t.value ? "border-[#1E6FD9] bg-[#E9F1FB] text-[#1E6FD9]" : "border-gray-100 text-[#6b7280]"}`}>
                           {t.label}
                         </button>
                       ))}
@@ -1964,20 +1964,20 @@ export default function AdminDashboard() {
                       <label className="block text-xs font-semibold text-[#6b7280] mb-1">Problem / Chief Complaint</label>
                       <textarea rows={3} value={manualAptForm.problem}
                         onChange={e => setManualAptForm(f => ({...f, problem: e.target.value}))}
-                        className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F] resize-none"/>
+                        className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9] resize-none"/>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs font-semibold text-[#6b7280] mb-1">Notes</label>
                         <input type="text" value={manualAptForm.notes} placeholder="Optional"
                           onChange={e => setManualAptForm(f => ({...f, notes: e.target.value}))}
-                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                       </div>
                       <div>
                         <label className="block text-xs font-semibold text-[#6b7280] mb-1">Fee ({cur})</label>
                         <input type="number" value={manualAptForm.fee} placeholder="0"
                           onChange={e => setManualAptForm(f => ({...f, fee: e.target.value}))}
-                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                          className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                       </div>
                     </div>
 
@@ -1985,7 +1985,7 @@ export default function AdminDashboard() {
                       <button onClick={() => setManualStep(1)} className="flex-1 border-2 border-gray-100 text-[#A3A3A3] rounded-xl py-3 text-sm font-medium">← Back</button>
                       <button onClick={() => setManualStep(3)}
                         disabled={!manualAptForm.date || !manualAptForm.time_slot}
-                        className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-bold disabled:opacity-40">
+                        className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-bold disabled:opacity-40">
                         Next: Prescription →
                       </button>
                     </div>
@@ -2001,7 +2001,7 @@ export default function AdminDashboard() {
                         <p className="text-xs text-[#A3A3A3]">Optional — can be added later too</p>
                       </div>
                       <button type="button" onClick={() => setManualRxEnabled(e => !e)}
-                        className={`w-12 h-6 rounded-full transition-colors relative ${manualRxEnabled ? "bg-[#14967F]" : "bg-gray-200"}`}>
+                        className={`w-12 h-6 rounded-full transition-colors relative ${manualRxEnabled ? "bg-[#1E6FD9]" : "bg-gray-200"}`}>
                         <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${manualRxEnabled ? "left-[26px]" : "left-0.5"}`}/>
                       </button>
                     </div>
@@ -2013,28 +2013,28 @@ export default function AdminDashboard() {
                           <input type="text" value={manualRxForm.diagnosis}
                             onChange={e => setManualRxForm(f => ({...f, diagnosis: e.target.value}))}
                             placeholder="Primary diagnosis"
-                            className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                            className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-[#6b7280] mb-1">Prescription Notes</label>
                           <textarea rows={4} value={manualRxForm.rx_notes}
                             onChange={e => setManualRxForm(f => ({...f, rx_notes: e.target.value}))}
                             placeholder="Medications, dosage, instructions..."
-                            className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F] resize-none"/>
+                            className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9] resize-none"/>
                         </div>
                         <div>
                           <label className="block text-xs font-semibold text-[#6b7280] mb-1">Bill Amount ({cur})</label>
                           <input type="number" value={manualRxForm.bill_amount}
                             onChange={e => setManualRxForm(f => ({...f, bill_amount: e.target.value}))}
                             placeholder="0"
-                            className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#14967F]"/>
+                            className="w-full bg-[#F4F4F5] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#1E6FD9]"/>
                         </div>
                       </div>
                     )}
 
                     {/* Summary */}
                     <div className="bg-[#F4F4F5] rounded-2xl p-4 space-y-2">
-                      <p className="text-xs font-semibold text-[#14967F] uppercase tracking-wider">Confirm Summary</p>
+                      <p className="text-xs font-semibold text-[#1E6FD9] uppercase tracking-wider">Confirm Summary</p>
                       {[
                         ["Patient", foundPatient?.name ?? manualPatientForm.name],
                         ["Date", manualAptForm.date],
@@ -2054,7 +2054,7 @@ export default function AdminDashboard() {
                     <div className="flex gap-3">
                       <button onClick={() => setManualStep(2)} className="flex-1 border-2 border-gray-100 text-[#A3A3A3] rounded-xl py-3 text-sm font-medium">← Back</button>
                       <button onClick={submitManualApt} disabled={manualSubmitting || (manualRxEnabled && !manualRxForm.diagnosis)}
-                        className="flex-1 bg-[#14967F] text-white rounded-xl py-3 text-sm font-bold disabled:opacity-40">
+                        className="flex-1 bg-[#1E6FD9] text-white rounded-xl py-3 text-sm font-bold disabled:opacity-40">
                         {manualSubmitting ? "Creating..." : "Create Appointment ✓"}
                       </button>
                     </div>

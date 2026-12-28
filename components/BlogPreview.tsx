@@ -39,7 +39,7 @@ export default function BlogPreview() {
           </div>
           <Link
             href="/blog"
-            className="hidden sm:inline-flex items-center gap-2 border-2 border-[#14967F] text-[#14967F] rounded-full px-5 py-2.5 text-sm font-medium hover:bg-[#14967F] hover:text-white transition-colors"
+            className="hidden sm:inline-flex items-center gap-2 border-2 border-[#1E6FD9] text-[#1E6FD9] rounded-full px-5 py-2.5 text-sm font-medium hover:bg-[#1E6FD9] hover:text-white transition-colors"
           >
             View All
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -53,7 +53,7 @@ export default function BlogPreview() {
             <Link key={i} href="/blog" className="group">
               <div className="bg-[#F4F4F5] rounded-2xl overflow-hidden hover:shadow-md transition-shadow">
                 {/* Image placeholder */}
-                <div className="h-44 bg-gradient-to-br from-[#e8f5f2] to-[#d0ede8] flex items-center justify-center">
+                <div className="h-44 bg-gradient-to-br from-[#E9F1FB] to-[#d0ede8] flex items-center justify-center">
                   <div className="text-center">
                     <span className="text-3xl">
                       {["🦴", "🧠", "💊"][i]}
@@ -62,12 +62,12 @@ export default function BlogPreview() {
                 </div>
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-3">
-                    <span className="bg-[#e8f5f2] text-[#14967F] rounded-full px-3 py-1 text-xs font-medium">
+                    <span className="bg-[#E9F1FB] text-[#1E6FD9] rounded-full px-3 py-1 text-xs font-medium">
                       {post.category}
                     </span>
                     <span className="text-[#A3A3A3] text-xs">{post.readTime}</span>
                   </div>
-                  <h3 className="font-semibold text-[#191919] mb-2 leading-snug group-hover:text-[#14967F] transition-colors">
+                  <h3 className="font-semibold text-[#191919] mb-2 leading-snug group-hover:text-[#1E6FD9] transition-colors">
                     {post.title}
                   </h3>
                   <p className="text-[#A3A3A3] text-sm leading-relaxed">
@@ -83,7 +83,7 @@ export default function BlogPreview() {
         <div className="text-center mt-8 sm:hidden">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-2 bg-[#14967F] text-white rounded-full px-6 py-3 text-sm font-medium"
+            className="inline-flex items-center gap-2 bg-[#1E6FD9] text-white rounded-full px-6 py-3 text-sm font-medium"
           >
             View All Posts
           </Link>
