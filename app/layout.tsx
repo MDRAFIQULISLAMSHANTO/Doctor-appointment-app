@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Noto_Sans_Bengali } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ds/Toast";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
@@ -7,9 +7,10 @@ import { LangProvider } from "@/components/i18n/LangProvider";
 import { getLang } from "@/lib/i18n-server";
 
 // Design-system typeface, with Noto Sans Bengali as the Bangla fallback
-// (patient names, dosing in Bangla).
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
-const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-bengali" });
+// (patient names, dosing in Bangla). Both are variable fonts kept in
+// app/fonts (SIL Open Font License), so builds don't download them.
+const inter = localFont({ src: "./fonts/inter-latin-var.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
+const bengali = localFont({ src: "./fonts/noto-sans-bengali-var.woff2", weight: "100 900", variable: "--font-bengali", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://bookmydoc.online"),
