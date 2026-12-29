@@ -12,6 +12,7 @@ import type { Visit, VisitStatus } from "@/lib/doctor/types";
 import { VISITS_CHANGED } from "../NewVisitModal";
 import { Consultation } from "./Consultation";
 import { nextUp, Queue } from "./Queue";
+import { SetupChecklist } from "../SetupChecklist";
 import type { SaveMode } from "./RxWriter";
 
 export function Workspace() {
@@ -152,7 +153,7 @@ export function Workspace() {
             />
           )
         ) : (
-          <div className="grid h-full place-items-center px-6">
+          <div className="flex h-full flex-col items-center justify-center gap-6 px-6 py-8">
             <EmptyState
               icon={<FeaturedIcon icon={<Stethoscope aria-hidden />} color="brand" style="ring" size="lg" />}
               title={waitingNext ? "Ready for the next patient" : "Pick a patient"}
@@ -164,6 +165,7 @@ export function Workspace() {
               primary={waitingNext ? <Button onClick={() => void callNext()}>Call next · {waitingNext.patient?.name ?? "patient"}</Button> : undefined}
               secondary={<Button variant="secondary" leftIcon={<Plus size={18} aria-hidden />} onClick={() => router.push("/doctor?new=1")}>New visit</Button>}
             />
+            <SetupChecklist />
           </div>
         )}
       </section>

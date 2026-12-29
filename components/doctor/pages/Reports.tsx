@@ -474,7 +474,7 @@ function Costs({ full, from, to, costs, revenue, spent, keptBefore, symbol, onAd
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-label-2 font-semibold text-text-primary">What you kept</h2>
-          <p className="text-body-3 text-text-secondary">Fees taken, less the chamber's costs you add here.</p>
+          <p className="text-body-3 text-text-secondary">Fees taken, less the chamber&apos;s costs you add here.</p>
         </div>
         <Button size="sm" variant="secondary" leftIcon={<Plus size={16} aria-hidden />} disabled={!full} onClick={() => setAdding(true)}>Add a cost</Button>
       </div>

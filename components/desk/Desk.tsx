@@ -91,7 +91,7 @@ export function Desk() {
           </div>
           <div className="flex items-center gap-3 text-label-3">
             <Button size="xs" variant="ghost" iconOnly label="Refresh" leftIcon={<RefreshCw size={16} />} onClick={load} />
-            <SignOut className="text-text-secondary hover:text-text-primary" />
+            <SignOut className="whitespace-nowrap text-text-secondary hover:text-text-primary" />
           </div>
         </div>
       </header>
@@ -106,7 +106,7 @@ export function Desk() {
           <>
             <section className="grid grid-cols-4 gap-2" aria-label="Today so far">
               <Count label="Waiting" value={waiting.length} />
-              <Count label="Not here yet" value={booked.length} />
+              <Count label="To come" value={booked.length} />
               <Count label="Seen" value={done.length} />
               <Count label="Taken" value={`${cur}${new Intl.NumberFormat("en-IN").format(taken)}`} />
             </section>
