@@ -656,9 +656,19 @@ end $$;
 -- ── 4. Visitors see only what the doctor's public page shows ───────────────
 -- Signed-in users keep reading their own doctor row (doctor_read_own); other
 -- doctors' rows are readable only through these public columns.
+-- Pages the doctor has taken offline (published = false, from 012) stay hidden.
 drop policy if exists "public_read_doctors" on doctors;
-create policy "public_read_doctors" on doctors for select to anon, authenticated
-  using (active = true);
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+             where table_schema = 'public' and table_name = 'doctors' and column_name = 'published') then
+    create policy "public_read_doctors" on doctors for select to anon, authenticated
+      using (active = true and published = true);
+  else
+    create policy "public_read_doctors" on doctors for select to anon, authenticated
+      using (active = true);
+  end if;
+end $$;
 
 revoke select on doctors from anon, authenticated;
 
