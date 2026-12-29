@@ -3,6 +3,8 @@ import { Inter, Noto_Sans_Bengali } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ds/Toast";
 import { PwaRegister } from "@/components/pwa/PwaRegister";
+import { LangProvider } from "@/components/i18n/LangProvider";
+import { getLang } from "@/lib/i18n-server";
 
 // Design-system typeface, with Noto Sans Bengali as the Bangla fallback
 // (patient names, dosing in Bangla).
@@ -32,11 +34,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const lang = await getLang();
   return (
-    <html lang="en" data-brand="bookmydoc" data-theme="light" className={`h-full ${inter.variable} ${bengali.variable}`}>
+    <html lang={lang} data-brand="bookmydoc" data-theme="light" className={`h-full ${inter.variable} ${bengali.variable}`}>
       <body className="min-h-full flex flex-col antialiased">
-        <ToastProvider>{children}</ToastProvider>
+        <LangProvider lang={lang}>
+          <ToastProvider>{children}</ToastProvider>
+        </LangProvider>
         <PwaRegister />
       </body>
     </html>

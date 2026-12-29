@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BarChart3, CalendarDays, ExternalLink, LogOut, Plus, Settings, Stethoscope, Users } from "lucide-react";
+import { BarChart3, CalendarDays, ExternalLink, Globe, LogOut, Plus, Settings, Stethoscope, Users } from "lucide-react";
 import { Button, MobileTabBar, isActive, type NavItem } from "@/components/ds";
 import { Logo } from "@/components/Logo";
 import { cx } from "@/lib/cx";
@@ -18,6 +18,7 @@ const NAV: NavItem[] = [
   { href: "/doctor/appointments", label: "Bookings", icon: <CalendarDays /> },
   { href: "/doctor/patients", label: "Patients", icon: <Users /> },
   { href: "/doctor/reports", label: "Reports", icon: <BarChart3 /> },
+  { href: "/doctor/page", label: "My page", icon: <Globe /> },
   { href: "/doctor/settings", label: "Settings", icon: <Settings /> },
 ];
 

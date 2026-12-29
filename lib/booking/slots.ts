@@ -5,9 +5,18 @@ export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as co
 /** How far ahead a patient can book. */
 export const BOOK_AHEAD_DAYS = 30;
 
-export type DaySchedule = { is_open: boolean; start_time: string; end_time: string; slot_minutes: number | null };
-export type Slot = { slot: string; available: boolean; past?: boolean };
-export type DayAvailability = { date: string; open: boolean; free: number };
+export type DaySchedule = {
+  is_open: boolean;
+  start_time: string;
+  end_time: string;
+  slot_minutes: number | null;
+  /** A second session the same day, like a morning and an evening (migration 012). */
+  second_start?: string | null;
+  second_end?: string | null;
+};
+export type Slot = { slot: string; available: boolean; past?: boolean; session?: number };
+export type Session = { n: 1 | 2; start: string; end: string };
+export type DayAvailability = { date: string; open: boolean; free: number; limit?: boolean };
 
 /** Used for any weekday the doctor hasn't saved hours for. */
 export const DEFAULT_SCHEDULE: Record<string, DaySchedule> = {
@@ -35,14 +44,29 @@ export function minutesToLabel(mins: number): string {
   return `${h % 12 || 12}:${String(mins % 60).padStart(2, "0")} ${period}`;
 }
 
-export function generateSlots(s: DaySchedule): string[] {
-  const start = parseTime(s.start_time);
-  const end = parseTime(s.end_time);
-  const step = Math.max(5, s.slot_minutes ?? 30);
-  if (!Number.isFinite(start) || !Number.isFinite(end)) return [];
-  const out: string[] = [];
-  for (let t = start; t + step <= end; t += step) out.push(minutesToLabel(t));
+/** The sessions of one day: the main one, and a second one when it is set. */
+export function sessionsOf(s: DaySchedule): Session[] {
+  if (!s.is_open) return [];
+  const out: Session[] = [];
+  const ok = (a?: string | null, b?: string | null) => !!a && !!b && Number.isFinite(parseTime(a)) && Number.isFinite(parseTime(b)) && parseTime(b) > parseTime(a);
+  if (ok(s.start_time, s.end_time)) out.push({ n: 1, start: s.start_time, end: s.end_time });
+  if (ok(s.second_start, s.second_end)) out.push({ n: 2, start: s.second_start!, end: s.second_end! });
   return out;
+}
+
+/** Every bookable time of the day, with the session it belongs to. */
+export function sessionSlots(s: DaySchedule): { slot: string; session: 1 | 2 }[] {
+  const step = Math.max(5, s.slot_minutes ?? 30);
+  const out: { slot: string; session: 1 | 2 }[] = [];
+  for (const sess of sessionsOf(s)) {
+    const end = parseTime(sess.end);
+    for (let t = parseTime(sess.start); t + step <= end; t += step) out.push({ slot: minutesToLabel(t), session: sess.n });
+  }
+  return out;
+}
+
+export function generateSlots(s: DaySchedule): string[] {
+  return sessionSlots(s).map((x) => x.slot);
 }
 
 /** A real calendar date written YYYY-MM-DD. */
@@ -70,10 +94,22 @@ export function clinicNow(now = new Date()): { date: string; minutes: number } {
   return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
 }
 
-/** Slots for one day. Booked ones stay in the list; ones already gone by are marked past. */
-export function slotsFor(date: string, schedule: DaySchedule, booked: Set<string>, now = clinicNow()): Slot[] {
-  return generateSlots(schedule).map((slot) => {
-    const past = date < now.date || (date === now.date && parseTime(slot) <= now.minutes);
-    return { slot, available: !booked.has(slot), ...(past ? { past: true } : {}) };
-  });
+/** The session a time belongs to (1 when it is outside both). */
+export function sessionOfTime(s: DaySchedule, t: string): 1 | 2 {
+  const m = parseTime(t);
+  const second = sessionsOf(s).find((x) => x.n === 2);
+  return second && m >= parseTime(second.start) && m < parseTime(second.end) ? 2 : 1;
+}
+
+/**
+ * Slots for one day. Booked ones stay in the list; ones already gone by are
+ * marked past. Sessions in `closed` (days off for one session) are left out.
+ */
+export function slotsFor(date: string, schedule: DaySchedule, booked: Set<string>, now = clinicNow(), closed: Set<number> = new Set()): Slot[] {
+  return sessionSlots(schedule)
+    .filter((x) => !closed.has(x.session))
+    .map(({ slot, session }) => {
+      const past = date < now.date || (date === now.date && parseTime(slot) <= now.minutes);
+      return { slot, session, available: !booked.has(slot), ...(past ? { past: true } : {}) };
+    });
 }

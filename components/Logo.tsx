@@ -1,7 +1,7 @@
 // BookMyDoc logo. The full logo is the Figma Style Guide artwork (blue mark,
 // dark wordmark) in /logo.svg, drawn at its own proportions (121 × 27.89).
-// `size` is the logo's height. The icon-only mark is still drawn in code with
-// the brand colour, until the app icon is added to the Figma file.
+// `size` is the logo's height. The icon-only mark is the Figma mark
+// (/landing/logo-mark.svg, 21.73 × 25.23); the light version is drawn in code.
 type LogoProps = {
   size?: number;
   variant?: "dark" | "light";
@@ -10,6 +10,8 @@ type LogoProps = {
 
 const LOGO_W = 121;
 const LOGO_H = 27.8906;
+const MARK_W = 21.7292;
+const MARK_H = 25.2292;
 
 const WORDMARK: Record<number, string> = {
   16: "text-label-3",
@@ -25,6 +27,12 @@ export function Logo({ size = 28, variant = "dark", iconOnly = false }: LogoProp
     const width = Math.round((size * LOGO_W) / LOGO_H);
     // eslint-disable-next-line @next/next/no-img-element -- small static SVG, no optimisation needed
     return <img src="/logo.svg" alt="BookMyDoc" width={width} height={height} className="block shrink-0" />;
+  }
+  if (iconOnly && variant === "dark") {
+    const height = Math.round(size * 100) / 100;
+    const width = Math.round(((size * MARK_W) / MARK_H) * 100) / 100;
+    // eslint-disable-next-line @next/next/no-img-element -- small static SVG
+    return <img src="/landing/logo-mark.svg" alt="BookMyDoc" width={width} height={height} className="block shrink-0" />;
   }
   const text = variant === "light" ? "text-text-inverted" : "text-text-primary";
   return (

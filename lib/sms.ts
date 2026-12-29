@@ -1,0 +1,107 @@
+// Text messages to patients and assistants (Patient journey 5.16, 10.14;
+// Front desk 14.11). Every message is kept in sms_outbox. When an SMS gateway
+// is set up (SMS_API_KEY and SMS_SENDER_ID, a BulkSMSBD-style HTTP API at
+// SMS_API_URL) it is sent at once; otherwise it stays "queued" and the front
+// desk sees who to phone instead. Nothing here throws: a message that can't be
+// sent never stops a booking.
+import "server-only";
+import type { createServiceClient } from "@/lib/supabase/server";
+import { has012 } from "@/lib/schema";
+import { longDate, pick, time, digits, type Lang } from "@/lib/i18n";
+
+type Db = ReturnType<typeof createServiceClient>;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
+
+export const SITE = (process.env.SITE_URL || "https://bookmydoc.online").replace(/\/$/, "");
+export const smsConfigured = () => !!(process.env.SMS_API_KEY && process.env.SMS_SENDER_ID);
+
+async function send(to: string, body: string): Promise<{ ok: boolean; error?: string }> {
+  if (!smsConfigured()) return { ok: false, error: "no-gateway" };
+  const url = new URL(process.env.SMS_API_URL || "http://bulksmsbd.net/api/smsapi");
+  url.searchParams.set("api_key", process.env.SMS_API_KEY!);
+  url.searchParams.set("type", "text");
+  url.searchParams.set("number", to.startsWith("88") ? to : `88${to}`);
+  url.searchParams.set("senderid", process.env.SMS_SENDER_ID!);
+  url.searchParams.set("message", body);
+  try {
+    const r = await fetch(url, { method: "GET", signal: AbortSignal.timeout(8000) });
+    const text = await r.text();
+    // BulkSMSBD answers {"response_code":202,...} for accepted messages.
+    const ok = r.ok && (!/response_code/.test(text) || /"response_code"\s*:\s*202/.test(text));
+    return ok ? { ok } : { ok, error: text.slice(0, 200) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "send failed" };
+  }
+}
+
+/** Keep the message, and send it if a gateway is set up. */
+export async function queueSms(db: Db, m: { doctor_id?: string | null; appointment_id?: string | null; to: string; kind: string; body: string }) {
+  try {
+    const to = m.to.replace(/\D/g, "").replace(/^880(?=1)/, "0");
+    if (!/^01\d{9}$/.test(to)) return;
+    const result = await send(to, m.body);
+    if (!(await has012(db))) return;
+    await db.from("sms_outbox").insert({
+      doctor_id: m.doctor_id ?? null,
+      appointment_id: m.appointment_id ?? null,
+      to_phone: to,
+      kind: m.kind,
+      body: m.body,
+      status: result.ok ? "sent" : result.error === "no-gateway" ? "queued" : "failed",
+      error: result.ok || result.error === "no-gateway" ? null : result.error,
+      sent_at: result.ok ? new Date().toISOString() : null,
+    });
+  } catch {
+    // A message never blocks the action that caused it.
+  }
+}
+
+async function load(db: Db, appointmentId: string) {
+  const { data } = await db.from("appointments").select("*, doctors(*), patients(name, phone)").eq("id", appointmentId).maybeSingle();
+  if (!data) return null;
+  const a = data as Row;
+  const d = (Array.isArray(a.doctors) ? a.doctors[0] : a.doctors) as Row | null;
+  const p = (Array.isArray(a.patients) ? a.patients[0] : a.patients) as Row | null;
+  const phone = String(a.guest_phone || p?.phone || "");
+  return { a, d, phone };
+}
+
+const linkOf = (a: Row) => (a.manage_token ? `${SITE}/b/${a.manage_token}` : `${SITE}/patient`);
+
+/** "Booked with Dr. X, Monday 28 December, serial 4. Come at 6:00 PM. <link>" */
+export async function notifyBooked(db: Db, appointmentId: string, lang: Lang) {
+  const x = await load(db, appointmentId);
+  if (!x) return;
+  const { a, d, phone } = x;
+  const when = `${longDate(lang, a.date)}, ${time(lang, a.time_slot)}`;
+  const body =
+    a.visit_type === "online"
+      ? pick(lang, `Booked: video visit with ${d?.name} on ${when}, serial ${a.serial_number}. Open this link at your time: ${linkOf(a)}`, `বুক হয়েছে: ${d?.name}-এর সাথে ভিডিও ভিজিট, ${when}, সিরিয়াল ${digits(lang, a.serial_number)}। সময়মতো এই লিংক খুলুন: ${linkOf(a)}`)
+      : pick(lang, `Booked with ${d?.name} on ${when}, serial ${a.serial_number}. Your booking: ${linkOf(a)}`, `বুক হয়েছে: ${d?.name}, ${when}, সিরিয়াল ${digits(lang, a.serial_number)}। আপনার বুকিং: ${linkOf(a)}`);
+  await queueSms(db, { doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "booked", body });
+}
+
+/** Moved by the patient or the chamber. */
+export async function notifyMoved(db: Db, appointmentId: string, lang: Lang, byChamber: boolean) {
+  const x = await load(db, appointmentId);
+  if (!x) return;
+  const { a, d, phone } = x;
+  const when = `${longDate(lang, a.date)}, ${time(lang, a.time_slot)}`;
+  const body = byChamber
+    ? pick(lang, `${d?.name}'s chamber moved your booking to ${when}, serial ${a.serial_number}. To change it: ${linkOf(a)}`, `${d?.name}-এর চেম্বার আপনার বুকিং ${when}-এ সরিয়েছে, সিরিয়াল ${digits(lang, a.serial_number)}। বদলাতে: ${linkOf(a)}`)
+    : pick(lang, `Your booking with ${d?.name} is now ${when}, serial ${a.serial_number}. ${linkOf(a)}`, `${d?.name}-এর সাথে আপনার বুকিং এখন ${when}, সিরিয়াল ${digits(lang, a.serial_number)}। ${linkOf(a)}`);
+  await queueSms(db, { doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "moved", body });
+}
+
+/** Cancelled; when the chamber cancelled, the patient can choose a new day. */
+export async function notifyCancelled(db: Db, appointmentId: string, lang: Lang, byChamber: boolean, reason?: string | null) {
+  const x = await load(db, appointmentId);
+  if (!x) return;
+  const { a, d, phone } = x;
+  const when = longDate(lang, a.date);
+  const body = byChamber
+    ? pick(lang, `${d?.name} can't see patients on ${when}${reason ? ` (${reason})` : ""}. Your booking is cancelled. Choose a new day: ${linkOf(a)}`, `${d?.name} ${when} রোগী দেখতে পারবেন না${reason ? ` (${reason})` : ""}। আপনার বুকিং বাতিল হয়েছে। নতুন দিন বেছে নিন: ${linkOf(a)}`)
+    : pick(lang, `Your booking with ${d?.name} on ${when} is cancelled.`, `${d?.name}-এর সাথে ${when}-এর বুকিং বাতিল হয়েছে।`);
+  await queueSms(db, { doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "cancelled", body });
+}

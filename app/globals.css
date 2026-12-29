@@ -501,6 +501,28 @@
   animation: fadeInUp var(--motion-duration-slower) var(--ease-enter) forwards;
 }
 
+/* Public doctor page: one page-load sequence. Set --i on each part (0, 1, 2…). */
+@utility rise {
+  animation: rise 560ms var(--ease-enter) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* "Seeing patients now": the dot breathes so the eye finds it. */
+@utility live-dot {
+  animation: live-dot 2.4s ease-out infinite;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes live-dot {
+  0% { box-shadow: 0 0 0 0 rgba(26, 117, 68, 0.35); }
+  70% { box-shadow: 0 0 0 7px rgba(26, 117, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(26, 117, 68, 0); }
+}
+
 @keyframes marquee {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
@@ -513,6 +535,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .rise, .live-dot { animation: none !important; }
 }
 
 /* Scrollbar — Style: Default, Size: X-Small */
