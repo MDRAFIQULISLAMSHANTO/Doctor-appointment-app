@@ -18,7 +18,7 @@ export const smsConfigured = () => !!(process.env.SMS_API_KEY && process.env.SMS
 
 async function send(to: string, body: string): Promise<{ ok: boolean; error?: string }> {
   if (!smsConfigured()) return { ok: false, error: "no-gateway" };
-  const url = new URL(process.env.SMS_API_URL || "http://bulksmsbd.net/api/smsapi");
+  const url = new URL(process.env.SMS_API_URL || "https://bulksmsbd.net/api/smsapi");
   url.searchParams.set("api_key", process.env.SMS_API_KEY!);
   url.searchParams.set("type", "text");
   url.searchParams.set("number", to.startsWith("88") ? to : `88${to}`);

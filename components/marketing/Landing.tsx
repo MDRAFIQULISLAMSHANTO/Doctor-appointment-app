@@ -18,6 +18,11 @@ const WRAP = "mx-auto w-full max-w-[1152px]";
 /** Section side padding below the 1280 breakpoint. */
 const GUTTER = "px-4 md:px-8 xl:px-0";
 
+/** Start time for one step of the hero entrance (see landing.module.css). */
+const at = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
+/** Step in the headline stagger (global `rise` utility). */
+const step = (i: number) => ({ "--i": i }) as CSSProperties;
+
 const NAV = [
   ["Features", "#features"],
   ["Getting started", "#getting-started"],
@@ -218,19 +223,19 @@ function Hero() {
       <div className={cx(css.heroBg, "overflow-hidden md:rounded-24")}>
         <div className={cx(WRAP, "flex flex-col gap-8 px-4 pt-12 md:px-8 xl:grid xl:h-[664px] xl:grid-cols-[561.34px_534.64px] xl:gap-14 xl:px-0 xl:pt-6")}>
           <div className="xl:self-center xl:pb-6">
-            <h1 id="hero-title" className="text-title-2 font-semibold text-text-inverted md:text-display">
+            <h1 id="hero-title" style={step(0)} className="rise text-title-2 font-semibold text-text-inverted md:text-display">
               Your chamber, on your phone
             </h1>
-            <p className="max-w-[477px] pt-4 text-h5 font-normal text-text-inverted md:pt-5">
+            <p style={step(1)} className="rise max-w-[477px] pt-4 text-h5 font-normal text-text-inverted md:pt-5">
               Online booking, the day&apos;s patient list and prescriptions, for doctors who run their own chamber.
             </p>
-            <div className="flex flex-col gap-3 pt-8 sm:flex-row">
+            <div style={step(2)} className="rise flex flex-col gap-3 pt-8 sm:flex-row">
               <StartFreeOnBlue />
               <ButtonLink href="#how-it-works" size="lg" variant="ghost" className="border-white/50 font-medium text-text-inverted hover:bg-white/10">
                 See how it works
               </ButtonLink>
             </div>
-            <p className="pt-4 text-body-2 text-text-inverted">Free for up to 30 appointments a month. No payment needed.</p>
+            <p style={step(3)} className="rise pt-4 text-body-2 text-text-inverted">Free for up to 30 appointments a month. No payment needed.</p>
           </div>
 
           <HeroArt />
@@ -247,8 +252,8 @@ function HeroArt() {
       aria-label="A smiling doctor, surrounded by the day's serial numbers, a patient list, a new online booking and the money collected today"
       className={cx(css.art, "xl:self-end")}
     >
-      <span className={cx(css.ring, "rounded-full border border-white/25")} />
-      <span className={cx(css.disc, "rounded-full bg-white/15")} />
+      <span style={at(120)} className={cx(css.ring, css.inArt, "rounded-full border border-white/25")} />
+      <span style={at(180)} className={cx(css.disc, css.inArt, "rounded-full bg-white/15")} />
       <Image
         src={`${A}/hero-doctor.png`}
         width={926}
@@ -257,15 +262,16 @@ function HeroArt() {
         loading="eager"
         fetchPriority="high"
         sizes="(min-width: 768px) 381px, 274px"
-        className={cx(css.photo, "object-cover")}
+        style={at(240)}
+        className={cx(css.photo, css.inArt, "object-cover")}
       />
-      <span className={cx(css.b2, "grid size-10 place-items-center rounded-full bg-white/20 text-label-3 font-semibold text-text-inverted")}>2</span>
-      <span className={cx(css.b3, "grid size-12 place-items-center rounded-full bg-white/20 text-label-2 font-semibold text-text-inverted")}>3</span>
-      <span className={cx(css.b4, "grid size-16 place-items-center rounded-full bg-accent-yellow-base text-h3 font-semibold text-text-primary shadow-layered-lg")}>4</span>
-      <span className={cx(css.b5, "grid size-12 place-items-center rounded-full bg-background-primary text-label-2 font-semibold text-brand-hover shadow-layered-md")}>5</span>
-      <span className={cx(css.b6, "size-10 place-items-center rounded-full bg-background-primary text-label-3 font-semibold text-brand-hover shadow-layered-md")}>6</span>
+      <span style={at(620)} className={cx(css.b2, css.inPop, "grid size-10 place-items-center rounded-full bg-white/20 text-label-3 font-semibold text-text-inverted")}>2</span>
+      <span style={at(710)} className={cx(css.b3, css.inPop, "grid size-12 place-items-center rounded-full bg-white/20 text-label-2 font-semibold text-text-inverted")}>3</span>
+      <span style={at(800)} className={cx(css.b4, css.inPop, css.calling, "grid size-16 place-items-center rounded-full bg-accent-yellow-base text-h3 font-semibold text-text-primary shadow-layered-lg")}>4</span>
+      <span style={at(890)} className={cx(css.b5, css.inPop, "grid size-12 place-items-center rounded-full bg-background-primary text-label-2 font-semibold text-brand-hover shadow-layered-md")}>5</span>
+      <span style={at(980)} className={cx(css.b6, css.inPop, "size-10 place-items-center rounded-full bg-background-primary text-label-3 font-semibold text-brand-hover shadow-layered-md")}>6</span>
 
-      <div className={cx(css.withYou, "rounded-20 bg-background-primary p-4 shadow-layered-lg")}>
+      <div style={at(1080)} className={cx(css.withYou, css.inLeft, "rounded-20 bg-background-primary p-4 shadow-layered-lg")}>
         <p className="text-body-3 text-text-secondary">With you</p>
         <div className="flex items-center gap-2.5 pt-1">
           <span className="grid size-9 place-items-center rounded-full bg-accent-yellow-base text-label-2 font-semibold">4</span>
@@ -274,20 +280,20 @@ function HeroArt() {
         <span className="mt-3 flex h-11 items-center justify-center rounded-control bg-brand-base text-label-3 font-medium text-text-on-brand">Call next</span>
       </div>
 
-      <div className={cx(css.booked, "rounded-20 bg-background-primary p-4 shadow-layered-lg")}>
+      <div style={at(1180)} className={cx(css.booked, css.inRight, "rounded-20 bg-background-primary p-4 shadow-layered-lg")}>
         <Dot tone="success">Booked online</Dot>
         <p className="pt-2.5 text-label-2 font-medium">Moyna Begum</p>
         <p className="pt-1 text-body-3 text-text-secondary">Tomorrow, serial 6</p>
       </div>
 
-      <div className={cx(css.collected, "flex-col rounded-20 bg-background-primary p-4 shadow-layered-lg")}>
+      <div style={at(1280)} className={cx(css.collected, css.inRight, "flex-col rounded-20 bg-background-primary p-4 shadow-layered-lg")}>
         <p className="text-body-3 text-text-secondary">Collected today</p>
         <p className="pt-1 text-h3 font-semibold">৳13,400</p>
         <div className="flex h-[42px] items-end gap-1.5 pt-2.5" aria-hidden>
-          {[12.8, 19.83, 15.36, 24.94, 18.55].map((h) => (
-            <span key={h} className="flex-1 rounded-4 bg-accent-sky-light" style={{ height: h }} />
+          {[12.8, 19.83, 15.36, 24.94, 18.55].map((h, i) => (
+            <span key={h} className={cx(css.inBar, "flex-1 rounded-4 bg-accent-sky-light")} style={{ height: h, ...at(1440 + i * 60) }} />
           ))}
-          <span className="h-8 flex-1 rounded-4 bg-brand-base" />
+          <span style={at(1740)} className={cx(css.inBar, "h-8 flex-1 rounded-4 bg-brand-base")} />
         </div>
       </div>
     </div>

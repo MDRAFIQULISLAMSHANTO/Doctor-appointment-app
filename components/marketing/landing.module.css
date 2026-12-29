@@ -76,3 +76,62 @@
 .faq .minus { display: none; }
 .faq[open] .minus { display: block; }
 .faq[open] .plus { display: none; }
+
+/* Hero entrance: the one orchestrated moment on this page. The headline rises
+   (global `rise` utility), then the art assembles like a chamber morning: the
+   doctor, the day's serials popping in order, the cards, the day's takings.
+   Serial 4 (the one being called next) rings three times, then all is still.
+   Each element sets its own start with --d. */
+@keyframes artIn { from { opacity: 0; transform: translateY(14px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.4); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes slideL { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+@keyframes grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes calling {
+  from { opacity: 0.7; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.75); }
+}
+
+.inArt, .inPop, .inLeft, .inRight, .inBar {
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-enter, cubic-bezier(0.2, 0.8, 0.2, 1));
+  animation-fill-mode: both;
+  animation-delay: var(--d, 0ms);
+}
+.inArt { animation-name: artIn; animation-duration: 720ms; }
+.inPop { animation-name: popIn; animation-duration: 480ms; }
+.inLeft { animation-name: slideL; }
+.inRight { animation-name: slideR; }
+.inBar { animation-name: grow; animation-duration: 420ms; transform-origin: bottom; }
+
+.calling::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid rgb(246 181 30);
+  opacity: 0;
+  pointer-events: none;
+  animation: calling 1.6s ease-out 1.9s 3;
+}
+
+/* FAQ answers open smoothly where the browser can animate to auto height. */
+@supports (interpolate-size: allow-keywords) {
+  .faq { interpolate-size: allow-keywords; }
+  .faq::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 260ms var(--ease-enter, ease-out), content-visibility 260ms allow-discrete;
+  }
+  .faq[open]::details-content { block-size: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inArt, .inPop, .inLeft, .inRight, .inBar { animation: none; }
+  .calling::after { animation: none; }
+  .faq::details-content { transition: none; }
+}

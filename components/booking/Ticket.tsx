@@ -4,7 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarPlus, Check, Navigation, Phone, Video } from "lucide-react";
+import { CalendarPlus, Check, Navigation, Phone } from "lucide-react";
 import { Alert, Badge, Button, ButtonLink, Modal, RadioGroup, TextArea, useToast } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import type { Ticket as TicketData } from "@/lib/booking/manage";
@@ -107,7 +107,6 @@ export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving,
               status="information"
               title={t("Be ready a few minutes before", "কয়েক মিনিট আগে তৈরি থাকুন")}
               description={t(`The doctor calls you on video at your time. If video doesn't work, the doctor phones you on ${phoneText(k.patient.phone)}.`, `আপনার সময়ে চিকিৎসক ভিডিও কল করবেন। ভিডিও না চললে ${phoneText(k.patient.phone)} নম্বরে ফোন করবেন।`)}
-              action={k.video_room ? <ButtonLink size="sm" href={`/v/${k.video_room}`} leftIcon={<Video size={16} aria-hidden />}>{t("Open the video room", "ভিডিও রুম খুলুন")}</ButtonLink> : undefined}
             />
           )}
 

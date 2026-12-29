@@ -2,6 +2,11 @@
 
 ## 1. After this release goes live (one-time steps)
 
+### Quickest way: one file for all three database updates
+Supabase → SQL Editor → New query → paste the whole of `supabase/RUN_THIS_ONCE.sql` → Run.
+
+It contains 010, 011 and 012 (steps a, c and g below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c and g.
+
 ### a. Run the database update
 Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.sql` → Run.
 
@@ -68,6 +73,27 @@ Patients sign in at the same login page and see, from every BookMyDoc doctor: up
 - A record that already has its own login can't be added to another account.
 - Needs migration 011 (step c). Before it runs, the Family page says the feature isn't ready yet.
 
+### g. Run the third database update (after 011)
+Supabase → SQL Editor → paste `supabase/migrations/012_figma_features.sql` → Run. Safe to run more than once.
+
+It adds what the Figma redesign needs: the doctor's page details (degrees, BMDC number, years of practice, languages, conditions treated, training, extra chambers, contact numbers, own sections, notice, public email, map link), fees per service, video visits, published / paused page, morning and evening sessions with serials counted per session, booking links that let patients move or cancel (`/b/<code>`), text-message log, page reports, plans and payments.
+
+Until it has run:
+- the doctor page, booking and **My page** editor work with the older fields (name, specialty, about, chamber, address, phone, colour);
+- My page shows a banner and greys out the new fields;
+- a booking shows a simple confirmation instead of the booking page with move and cancel.
+
+### h. Doctor page photos
+Photos uploaded in **My page** go to the Supabase Storage bucket `doctor-assets` (created by migration `005_storage_bucket.sql`), under `doctors/<doctor id>/`. The server checks the file type (JPEG, PNG or WebP, by its first bytes) and size (3 MB at most) before saving. Check the bucket exists: Supabase → Storage.
+
+### i. Text messages to patients (optional)
+Booking, move and cancel messages are written to `sms_outbox` (migration 012). To actually send them, add these in Vercel → Environment Variables and redeploy:
+- `SMS_API_KEY` and `SMS_SENDER_ID`: from your SMS gateway account (BulkSMSBD or one with the same HTTP API);
+- `SMS_API_URL` (optional): the gateway's send address, if it isn't `https://bulksmsbd.net/api/smsapi`;
+- `SITE_URL` (optional): the address used in message links, if it isn't `https://bookmydoc.online`.
+
+Without them nothing is sent, and the booking page tells patients to keep its link instead.
+
 ## 2. How the system fits together
 
 ```
@@ -75,7 +101,8 @@ Browser / installed app (PWA)
         │
         ▼
 Vercel  ── Next.js app (bookmydoc.online)
-        │    • pages: marketing, /[slug] doctor pages, /login, /doctor, /patient, /super-admin
+        │    • pages: marketing, /[slug] doctor pages, /[slug]/book, /b/<code> booking links,
+        │      /login, /doctor (with /doctor/page, the page editor), /patient, /super-admin
         │    • API routes: /api/doctor/*, /api/auth/*, /api/slots, /api/schedule
         ▼
 Supabase (one project)
@@ -117,4 +144,6 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 ## 5. Not done yet (next steps)
 
 - Storage upload rules, and moving super-admin uploads to the server.
-- Phone-number claiming during patient sign-up; reserved slugs in doctor sign-up.
+- Phone-number claiming during patient sign-up.
+- The in-app video room for video visits (`/v/<room>`). Until then the doctor calls the patient at the booked time.
+- Front desk (assistant) screens, plan payments by bKash/Nagad, days off with reasons in Settings, and a second session's hours in Settings. The database parts are in migration 012.

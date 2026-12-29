@@ -1,0 +1,582 @@
+-- RUN THIS ONCE · Book My Doc database update (010 + 011 + 012)
+--
+-- How to run: Supabase dashboard → your project → SQL Editor → New query →
+-- paste this whole file → Run. It takes a few seconds.
+--
+-- Safe to run more than once: every step checks before it changes anything.
+-- Each part runs in its own transaction, so if one part stops with an error,
+-- the parts before it are kept and nothing half-done is left behind.
+-- The app already works without it; each feature switches on by itself after.
+--
+-- Generated from supabase/migrations/010, 011 and 012. Edit those, not this.
+
+
+-- ════════════════════════════════════════════════════════════════════════
+-- 010_patient_id_workspace.sql
+-- ════════════════════════════════════════════════════════════════════════
+
+-- 010 · Patient ID + barcode, every visit linked to a patient, one-screen
+-- consultation fields, and access-rule fixes.
+-- Safe to run more than once. Run it in Supabase → SQL Editor. Until it has run,
+-- doctors keep the classic dashboard; the new workspace switches on by itself after.
+
+begin;
+
+-- ── 1. Patient ID (printed as a barcode on every prescription) ─────────────
+create sequence if not exists patient_code_seq start 100001;
+
+alter table patients add column if not exists patient_code text;
+
+-- Give existing patients an ID in the order they joined.
+with ordered as (
+  select id from patients where patient_code is null order by created_at, id
+)
+update patients p
+set patient_code = 'P' || nextval('patient_code_seq')::text
+from ordered o
+where p.id = o.id;
+
+alter table patients alter column patient_code set default ('P' || nextval('patient_code_seq')::text);
+alter table patients alter column patient_code set not null;
+create unique index if not exists patients_patient_code_key on patients (patient_code);
+create index if not exists patients_name_idx on patients (lower(name));
+
+-- ── 1b. Each clinic keeps its own copy of a patient's details ──────────────
+-- One person = one patient record (shared by phone, Patient ID and portal
+-- login). What a clinic writes about them lives on its doctor_patients row,
+-- so one clinic never sees or changes what another clinic or the patient wrote.
+alter table doctor_patients add column if not exists name text;
+alter table doctor_patients add column if not exists age integer;
+alter table doctor_patients add column if not exists gender text;
+alter table doctor_patients add column if not exists allergies text;
+alter table doctor_patients add column if not exists blood_group text;
+
+-- ── 1c. One phone can hold several family members ─────────────────────────
+-- A mother and her son often share a number. Each is their own patient (own
+-- Patient ID and records); the phone is contact, not identity. The portal
+-- account for a number sees everyone on it.
+alter table patients drop constraint if exists patients_phone_key;
+drop index if exists patients_phone_key;
+create index if not exists patients_phone_idx on patients (phone);
+
+create or replace function norm_name(n text) returns text
+language sql immutable as $$
+  select lower(regexp_replace(trim(coalesce(n, '')), '\s+', ' ', 'g'))
+$$;
+
+-- ── 2. Guests become real patients, so every prescription has a patient ────
+-- One patient per phone + name: a guest joins an existing patient only when
+-- both match, otherwise they are a new person on that number.
+insert into patients (phone, name, age, gender, has_portal_access, created_by_doctor_id)
+select distinct on (g.clean_phone, norm_name(g.label))
+  g.clean_phone,
+  g.label,
+  g.guest_age,
+  case when lower(g.guest_gender) in ('male', 'female', 'other') then lower(g.guest_gender) end,
+  false,
+  g.doctor_id
+from (
+  select a.*,
+    regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g') as clean_phone,
+    coalesce(nullif(trim(a.guest_name), ''), 'Patient') as label
+  from appointments a
+  where a.patient_id is null
+) g
+where length(g.clean_phone) >= 6
+  and not exists (
+    select 1 from patients p
+    where p.phone = g.clean_phone and norm_name(p.name) = norm_name(g.label)
+  )
+order by g.clean_phone, norm_name(g.label), g.created_at desc;
+
+update appointments a
+set patient_id = (
+  select p.id from patients p
+  where p.phone = regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g')
+    and norm_name(p.name) = norm_name(coalesce(nullif(trim(a.guest_name), ''), 'Patient'))
+  order by p.created_at
+  limit 1
+)
+where a.patient_id is null
+  and length(regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g')) >= 6;
+
+insert into doctor_patients (doctor_id, patient_id, first_visit)
+select doctor_id, patient_id, min(created_at)
+from appointments
+where patient_id is not null
+group by doctor_id, patient_id
+on conflict (doctor_id, patient_id) do nothing;
+
+-- A clinic that only knew someone from guest bookings keeps the details typed
+-- at booking, not the profile another clinic or the patient wrote.
+update doctor_patients dp
+set name = g.name, age = g.age, gender = g.gender
+from (
+  select distinct on (doctor_id, patient_id)
+    doctor_id, patient_id,
+    coalesce(nullif(trim(guest_name), ''), 'Patient') as name,
+    guest_age as age,
+    case when lower(guest_gender) in ('male', 'female', 'other') then lower(guest_gender) end as gender
+  from appointments
+  where patient_id is not null and guest_phone is not null
+  order by doctor_id, patient_id, created_at desc
+) g
+where dp.doctor_id = g.doctor_id
+  and dp.patient_id = g.patient_id
+  and dp.name is null
+  and not exists (
+    select 1 from appointments a
+    where a.doctor_id = dp.doctor_id and a.patient_id = dp.patient_id and a.guest_phone is null
+  );
+
+-- Where a clinic has no copy, it sees the patient's own profile only if the
+-- link says so: patients who booked the doctor themselves, and links made
+-- before this update. Set once, when the column is first added, so running
+-- this file again never opens up links made later.
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'doctor_patients' and column_name = 'shares_profile'
+  ) then
+    alter table doctor_patients add column shares_profile boolean not null default false;
+    update doctor_patients set shares_profile = true where name is null;
+  end if;
+end $$;
+
+-- Only the server (or the SQL editor) may change who an appointment belongs to.
+-- Without this, a signed-in doctor could point one of their own appointments
+-- at any patient and gain access to them.
+create or replace function appointments_keep_patient() returns trigger
+language plpgsql as $$
+begin
+  if new.patient_id is distinct from old.patient_id
+     and coalesce(nullif(current_setting('request.jwt.claims', true), '')::json ->> 'role', '') in ('anon', 'authenticated') then
+    raise exception 'An appointment''s patient can only be changed by the server.';
+  end if;
+  return new;
+end $$;
+drop trigger if exists appointments_keep_patient on appointments;
+create trigger appointments_keep_patient before update on appointments
+  for each row execute function appointments_keep_patient();
+
+update prescriptions r
+set patient_id = a.patient_id
+from appointments a
+where r.patient_id is null
+  and r.appointment_id = a.id
+  and a.patient_id is not null;
+
+-- ── 3. Visit statuses: add "in consultation" and "no-show" ─────────────────
+alter table appointments drop constraint if exists appointments_status_check;
+alter table appointments add constraint appointments_status_check
+  check (status in ('scheduled', 'checked-in', 'in-consultation', 'checked-out', 'cancelled', 'no-show'));
+alter table appointments add column if not exists checked_in_at timestamptz;
+alter table appointments add column if not exists completed_at timestamptz;
+create index if not exists appointments_doctor_date_idx on appointments (doctor_id, date);
+
+-- ── 4. Prescription fields for the one-screen consultation ─────────────────
+alter table prescriptions add column if not exists complaints text;
+alter table prescriptions add column if not exists investigations text;
+alter table prescriptions add column if not exists advice text;
+alter table prescriptions add column if not exists vitals jsonb default '{}'::jsonb;
+alter table prescriptions add column if not exists updated_at timestamptz default now();
+alter table prescriptions alter column diagnosis drop not null;
+create index if not exists prescriptions_patient_idx on prescriptions (patient_id, created_at desc);
+create index if not exists prescriptions_appointment_idx on prescriptions (appointment_id);
+
+-- ── 5. Access rules ────────────────────────────────────────────────────────
+-- Doctors read patients through the server (filtered to their own clinic), so
+-- there is no direct read on the shared patients table for doctors.
+drop policy if exists "doctor_read_patients" on patients;
+
+drop policy if exists "doctor_read_links" on doctor_patients;
+create policy "doctor_read_links" on doctor_patients for select
+  using (doctor_id in (select id from doctors where user_id = auth.uid()));
+
+-- ── 6. Security clean-up ───────────────────────────────────────────────────
+-- otp_codes was readable and writable by anyone and is not used by the app.
+drop table if exists otp_codes;
+
+commit;
+
+-- ════════════════════════════════════════════════════════════════════════
+-- 011_medicines_ai.sql
+-- ════════════════════════════════════════════════════════════════════════
+
+-- 011 · Bangladesh medicine list, per-doctor AI assistant settings, and
+-- patient-portal claim codes.
+-- Run after 010, in Supabase → SQL Editor. Safe to run more than once.
+-- Until it has run, the app keeps the short built-in medicine list, hides the
+-- AI assistant, and the portal cannot add records by code.
+
+begin;
+
+-- ── 1. Medicine list (brand, generic, strength, form, company) ─────────────
+-- Filled by the monthly import (/api/cron/medicines) from the CSV you choose
+-- (MEDICINES_CSV_URL). Read only through the server.
+create extension if not exists pg_trgm;
+
+create table if not exists medicines (
+  id          bigint generated always as identity primary key,
+  key         text not null unique,          -- brand|strength|form|company, lower-case: one row per product
+  brand       text not null,
+  generic     text,
+  strength    text,
+  form        text,                          -- Tablet, Capsule, Syrup, Injection…
+  company     text,
+  active      boolean not null default true, -- false when it drops out of the latest import
+  updated_at  timestamptz not null default now()
+);
+create index if not exists medicines_brand_trgm on medicines using gin (lower(brand) gin_trgm_ops);
+create index if not exists medicines_generic_trgm on medicines using gin (lower(generic) gin_trgm_ops);
+alter table medicines enable row level security;
+
+-- ── 2. AI assistant settings, one row per doctor ───────────────────────────
+-- API keys are encrypted by the app before they are stored and are never sent
+-- back to a browser. No access rules: read and written only by the server.
+create table if not exists doctor_ai_settings (
+  doctor_id          uuid primary key references doctors(id) on delete cascade,
+  enabled            boolean not null default true,
+  main_provider      text check (main_provider in ('gemini', 'anthropic', 'openai')),
+  main_model         text,
+  main_base_url      text,
+  main_key           text,
+  fallback_provider  text check (fallback_provider in ('gemini', 'anthropic', 'openai')),
+  fallback_model     text,
+  fallback_base_url  text,
+  fallback_key       text,
+  updated_at         timestamptz not null default now()
+);
+alter table doctor_ai_settings enable row level security;
+
+-- ── 3. Patient portal: claiming records with proof ─────────────────────────
+-- A portal account never gets a clinic's records from a typed phone number.
+-- The clinic that created a record prints its portal code on the prescription;
+-- the patient adds the record (their own or a family member's) with the
+-- Patient ID + that code. Claimed family records point at the account.
+-- Codes come from gen_random_uuid(), which is cryptographically random. Codes
+-- from an earlier copy of this file were shorter, so they are replaced.
+alter table patients add column if not exists claim_code text;
+alter table patients alter column claim_code set default upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+update patients
+set claim_code = upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10))
+where claim_code is null or length(claim_code) < 10;
+alter table patients add column if not exists managed_by uuid references auth.users(id) on delete set null;
+create index if not exists patients_managed_by_idx on patients (managed_by);
+
+-- Once a person has their own login, nobody else manages their record.
+create or replace function clear_manager_on_own_login() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.user_id is not null then
+    new.managed_by := null;
+  end if;
+  return new;
+end $$;
+drop trigger if exists patients_clear_manager on patients;
+create trigger patients_clear_manager before insert or update on patients
+  for each row execute function clear_manager_on_own_login();
+update patients set managed_by = null where user_id is not null and managed_by is not null;
+
+-- Every wrong try at a portal code, so guessing can be limited per account.
+-- Rows older than a day are deleted by the app. Server only.
+create table if not exists portal_claim_attempts (
+  id            bigint generated always as identity primary key,
+  user_id       uuid not null,
+  patient_code  text not null,
+  created_at    timestamptz not null default now()
+);
+create index if not exists portal_claim_attempts_user_idx on portal_claim_attempts (user_id, created_at);
+alter table portal_claim_attempts enable row level security;
+
+-- One portal account per phone number.
+create unique index if not exists patients_one_account_per_phone on patients (phone) where user_id is not null;
+
+-- ── 4. Bookings and patient details are written by the server only ──────────
+-- These let a signed-in patient write straight to the tables, past the checks
+-- for free times and allowed fields. The app no longer uses them.
+drop policy if exists "patient_update_own" on patients;
+drop policy if exists "patient_insert_own" on patients;
+drop policy if exists "patient_insert_appointment" on appointments;
+
+commit;
+
+-- ════════════════════════════════════════════════════════════════════════
+-- 012_figma_features.sql
+-- ════════════════════════════════════════════════════════════════════════
+
+-- 012 · Everything the Figma redesign adds: plans and bKash/Nagad payments,
+-- the assistant (front desk), sessions and days off with reasons, fees per
+-- service, payments and costs, saved prescription sets, closing a session,
+-- video visits, guest booking links, check-in, text messages, offline sync,
+-- setup calls, page reports and what BookMyDoc staff did for a doctor.
+-- Run after 010 and 011, in Supabase → SQL Editor. Safe to run more than once.
+-- Until it has run, the app keeps working without these features.
+
+begin;
+
+-- ── 1. Doctors: chamber, page, plan, online visits, language ───────────────
+alter table doctors add column if not exists chamber_name     text;
+alter table doctors add column if not exists area             text;
+alter table doctors add column if not exists district         text;
+alter table doctors add column if not exists landmark         text;
+alter table doctors add column if not exists chamber_phone    text;
+alter table doctors add column if not exists degrees          text;
+alter table doctors add column if not exists bmdc_no          text;
+-- Existing doctors stay live; new sign-ups start unpublished (set by the app).
+alter table doctors add column if not exists published        boolean not null default true;
+alter table doctors add column if not exists published_at     timestamptz;
+alter table doctors add column if not exists bookings_paused  boolean not null default false;
+alter table doctors add column if not exists setup            jsonb not null default '{}'::jsonb;
+alter table doctors add column if not exists fees             jsonb not null default '[]'::jsonb; -- [{id,name,fee,follow_up_days}]
+alter table doctors add column if not exists online_visits    boolean not null default false;
+alter table doctors add column if not exists online_pay_number text;
+alter table doctors add column if not exists online_pay_method text;
+alter table doctors add column if not exists plan_until       timestamptz;
+alter table doctors add column if not exists language         text not null default 'en';
+alter table doctors add column if not exists sms_language     text not null default 'en';
+alter table doctors add column if not exists desk_self_date   date;          -- "Run the desk myself today"
+alter table doctors add column if not exists left_at          timestamptz;   -- "Leave BookMyDoc for good"
+alter table doctors add column if not exists leave_reason     text;
+-- The doctor's public page (template fields the doctor fills in "My page").
+alter table doctors add column if not exists experience_years smallint;
+alter table doctors add column if not exists languages        text[] not null default '{}';
+alter table doctors add column if not exists expertise        text[] not null default '{}';   -- "Treats": back pain, stroke rehab…
+alter table doctors add column if not exists education        jsonb not null default '[]'::jsonb; -- [{id,title,place,year}]
+alter table doctors add column if not exists contacts         jsonb not null default '[]'::jsonb; -- [{id,label,phone,whatsapp}]
+alter table doctors add column if not exists other_chambers   jsonb not null default '[]'::jsonb; -- [{id,name,address,landmark,phone,hours,map_url}]
+alter table doctors add column if not exists page_sections    jsonb not null default '[]'::jsonb; -- [{id,title,body}]
+alter table doctors add column if not exists notice           text;          -- "Chamber closed 1–3 January"
+alter table doctors add column if not exists notice_until     date;
+alter table doctors add column if not exists map_url          text;          -- the chamber's own Google Maps link
+alter table doctors add column if not exists public_email     text;
+alter table doctors drop constraint if exists doctors_language_check;
+alter table doctors add constraint doctors_language_check check (language in ('en', 'bn') and sms_language in ('en', 'bn'));
+alter table doctors drop constraint if exists doctors_online_pay_method_check;
+alter table doctors add constraint doctors_online_pay_method_check check (online_pay_method is null or online_pay_method in ('bkash', 'nagad'));
+
+-- ── 2. Hours: a second session (morning and evening) ───────────────────────
+alter table doctor_schedule add column if not exists second_start text;
+alter table doctor_schedule add column if not exists second_end   text;
+
+-- Days off can close one session only, and always say why.
+alter table doctor_blocked_dates add column if not exists session  smallint;   -- null = whole day, 1 or 2
+alter table doctor_blocked_dates add column if not exists group_id uuid;       -- one break of several days
+alter table doctor_blocked_dates add column if not exists kind     text not null default 'off'; -- off | cancelled | left-early
+alter table doctor_blocked_dates add column if not exists created_at timestamptz not null default now();
+alter table doctor_blocked_dates drop constraint if exists doctor_blocked_dates_doctor_id_date_key;
+create unique index if not exists doctor_blocked_dates_unique on doctor_blocked_dates (doctor_id, date, coalesce(session, 0));
+
+-- ── 3. Visits: sessions, calling, payments, cancelling, video, offline ──────
+alter table appointments add column if not exists session       smallint not null default 1;
+alter table appointments add column if not exists emergency     boolean not null default false;
+alter table appointments add column if not exists called_at     timestamptz;
+alter table appointments add column if not exists paid_amount   integer;
+alter table appointments add column if not exists paid_method   text;
+alter table appointments add column if not exists paid_at       timestamptz;
+alter table appointments add column if not exists paid_by       text;
+alter table appointments add column if not exists cancel_reason text;
+alter table appointments add column if not exists cancelled_by  text;
+alter table appointments add column if not exists cancelled_at  timestamptz;
+alter table appointments add column if not exists moved_count   integer not null default 0;
+alter table appointments add column if not exists needs_new_day boolean not null default false;
+alter table appointments add column if not exists video_room    text;
+alter table appointments add column if not exists manage_token  text;
+alter table appointments add column if not exists client_ref    text;
+alter table appointments add column if not exists online_trx_id text;
+alter table appointments drop constraint if exists appointments_status_check;
+alter table appointments add constraint appointments_status_check
+  check (status in ('scheduled', 'checked-in', 'in-consultation', 'checked-out', 'cancelled', 'no-show', 'left-early'));
+alter table appointments drop constraint if exists appointments_paid_method_check;
+alter table appointments add constraint appointments_paid_method_check
+  check (paid_method is null or paid_method in ('cash', 'bkash', 'nagad', 'free'));
+alter table appointments drop constraint if exists appointments_cancelled_by_check;
+alter table appointments add constraint appointments_cancelled_by_check
+  check (cancelled_by is null or cancelled_by in ('patient', 'chamber'));
+create unique index if not exists appointments_video_room_key   on appointments (video_room) where video_room is not null;
+create unique index if not exists appointments_manage_token_key on appointments (manage_token) where manage_token is not null;
+create unique index if not exists appointments_client_ref_key   on appointments (doctor_id, client_ref) where client_ref is not null;
+create index if not exists appointments_doctor_month_idx on appointments (doctor_id, date, status);
+
+-- Booked slots belong to a session too (times can't overlap, so the time is enough).
+
+-- ── 4. Prescriptions: private remarks and corrections ──────────────────────
+alter table prescriptions add column if not exists private_remarks text;
+alter table prescriptions add column if not exists edited_at       timestamptz;
+create table if not exists prescription_history (
+  id              uuid primary key default gen_random_uuid(),
+  prescription_id uuid not null references prescriptions(id) on delete cascade,
+  doctor_id       uuid not null references doctors(id) on delete cascade,
+  snapshot        jsonb not null,
+  created_at      timestamptz not null default now()
+);
+create index if not exists prescription_history_rx_idx on prescription_history (prescription_id, created_at desc);
+
+-- Saved prescription sets ("Use a saved set").
+create table if not exists rx_sets (
+  id             uuid primary key default gen_random_uuid(),
+  doctor_id      uuid not null references doctors(id) on delete cascade,
+  name           text not null,
+  medicines      jsonb not null default '[]'::jsonb,
+  investigations text,
+  advice         text,
+  created_at     timestamptz not null default now(),
+  updated_at     timestamptz not null default now()
+);
+create index if not exists rx_sets_doctor_idx on rx_sets (doctor_id, name);
+
+-- ── 5. Money: fee changes kept, costs, closing a session ───────────────────
+create table if not exists fee_changes (
+  id             uuid primary key default gen_random_uuid(),
+  doctor_id      uuid not null references doctors(id) on delete cascade,
+  appointment_id uuid not null references appointments(id) on delete cascade,
+  from_service   text,
+  from_fee       integer,
+  to_service     text,
+  to_fee         integer,
+  reason         text not null,
+  changed_by     text,
+  created_at     timestamptz not null default now()
+);
+create index if not exists fee_changes_doctor_idx on fee_changes (doctor_id, created_at desc);
+
+create table if not exists costs (
+  id         uuid primary key default gen_random_uuid(),
+  doctor_id  uuid not null references doctors(id) on delete cascade,
+  date       date not null,
+  category   text not null,
+  note       text,
+  amount     integer not null check (amount >= 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists costs_doctor_date_idx on costs (doctor_id, date);
+
+create table if not exists session_closes (
+  id         uuid primary key default gen_random_uuid(),
+  doctor_id  uuid not null references doctors(id) on delete cascade,
+  date       date not null,
+  session    smallint not null default 1,
+  closed_at  timestamptz not null default now(),
+  closed_by  text,
+  summary    jsonb not null default '{}'::jsonb,
+  unique (doctor_id, date, session)
+);
+
+-- ── 6. The assistant (front desk) ──────────────────────────────────────────
+create table if not exists clinic_staff (
+  id            uuid primary key default gen_random_uuid(),
+  doctor_id     uuid not null references doctors(id) on delete cascade,
+  user_id       uuid references auth.users(id) on delete set null,
+  name          text not null,
+  phone         text not null,
+  status        text not null default 'invited' check (status in ('invited', 'active', 'removed')),
+  token_hash    text,
+  token_expires timestamptz,
+  created_at    timestamptz not null default now(),
+  joined_at     timestamptz,
+  removed_at    timestamptz,
+  last_seen_at  timestamptz
+);
+create index if not exists clinic_staff_doctor_idx on clinic_staff (doctor_id, status);
+create index if not exists clinic_staff_phone_idx on clinic_staff (phone) where status <> 'removed';
+create unique index if not exists clinic_staff_user_key on clinic_staff (user_id) where user_id is not null and status <> 'removed';
+
+-- ── 7. Plans and payments to BookMyDoc ─────────────────────────────────────
+create table if not exists plan_payments (
+  id          uuid primary key default gen_random_uuid(),
+  doctor_id   uuid not null references doctors(id) on delete cascade,
+  plan        text not null check (plan in ('starter', 'pro')),
+  period      text not null check (period in ('month', 'year')),
+  amount      integer not null,
+  method      text not null check (method in ('bkash', 'nagad')),
+  trx_id      text not null,
+  status      text not null default 'pending' check (status in ('pending', 'confirmed', 'rejected')),
+  note        text,
+  starts_at   timestamptz,
+  ends_at     timestamptz,
+  decided_at  timestamptz,
+  decided_by  text,
+  created_at  timestamptz not null default now()
+);
+create unique index if not exists plan_payments_trx_key on plan_payments (upper(trx_id)) where status <> 'rejected';
+create index if not exists plan_payments_doctor_idx on plan_payments (doctor_id, created_at desc);
+create index if not exists plan_payments_status_idx on plan_payments (status, created_at);
+
+-- Prices, limits, payment numbers and the support phone, set by BookMyDoc staff.
+create table if not exists app_settings (
+  key        text primary key,
+  value      jsonb not null,
+  updated_at timestamptz not null default now()
+);
+insert into app_settings (key, value) values
+  ('plans', '{"free":{"limit":30},"starter":{"limit":200,"month":1000,"year":10000},"pro":{"limit":null,"month":2000,"year":20000}}'::jsonb),
+  ('payment_numbers', '{"bkash":"","nagad":""}'::jsonb),
+  ('support', '{"phone":"","email":""}'::jsonb)
+on conflict (key) do nothing;
+
+-- ── 8. Help: setup calls, page reports, what BookMyDoc did ─────────────────
+create table if not exists setup_calls (
+  id          uuid primary key default gen_random_uuid(),
+  doctor_id   uuid not null references doctors(id) on delete cascade,
+  phone       text not null,
+  slot_label  text not null,
+  slot_start  timestamptz,
+  status      text not null default 'requested' check (status in ('requested', 'done', 'cancelled')),
+  notes       text,
+  created_at  timestamptz not null default now(),
+  done_at     timestamptz
+);
+create index if not exists setup_calls_status_idx on setup_calls (status, slot_start);
+
+create table if not exists page_reports (
+  id          uuid primary key default gen_random_uuid(),
+  doctor_id   uuid not null references doctors(id) on delete cascade,
+  reason      text not null,
+  details     text,
+  contact     text,
+  status      text not null default 'open' check (status in ('open', 'closed')),
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists admin_actions (
+  id          uuid primary key default gen_random_uuid(),
+  doctor_id   uuid not null references doctors(id) on delete cascade,
+  action      text not null,
+  detail      text,
+  by_email    text,
+  created_at  timestamptz not null default now()
+);
+create index if not exists admin_actions_doctor_idx on admin_actions (doctor_id, created_at desc);
+
+-- ── 9. Text messages (sent when an SMS gateway is set up; listed for calling otherwise) ──
+create table if not exists sms_outbox (
+  id             uuid primary key default gen_random_uuid(),
+  doctor_id      uuid references doctors(id) on delete cascade,
+  appointment_id uuid references appointments(id) on delete cascade,
+  to_phone       text not null,
+  kind           text not null,
+  body           text not null,
+  status         text not null default 'queued' check (status in ('queued', 'sent', 'failed', 'called')),
+  error          text,
+  created_at     timestamptz not null default now(),
+  sent_at        timestamptz
+);
+create index if not exists sms_outbox_status_idx on sms_outbox (status, created_at);
+create index if not exists sms_outbox_doctor_idx on sms_outbox (doctor_id, created_at desc);
+
+-- ── 10. Access: every new table is read and written by the server only ─────
+alter table prescription_history enable row level security;
+alter table rx_sets              enable row level security;
+alter table fee_changes          enable row level security;
+alter table costs                enable row level security;
+alter table session_closes       enable row level security;
+alter table clinic_staff         enable row level security;
+alter table plan_payments        enable row level security;
+alter table app_settings         enable row level security;
+alter table setup_calls          enable row level security;
+alter table page_reports         enable row level security;
+alter table admin_actions        enable row level security;
+alter table sms_outbox           enable row level security;
+
+commit;

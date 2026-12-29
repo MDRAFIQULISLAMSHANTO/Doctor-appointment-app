@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
+import { isReservedSlug } from "@/lib/slugs";
 
 // POST /api/auth/doctor/register
 // body: { email, password, name, specialty, phone, hospital, address, city, bio, photo_url, logo_url, theme_color }
@@ -25,11 +26,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: authError.message }, { status: 500 });
   }
 
-  const baseSlug = name
+  const cleanName = name
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, "")
     .trim()
     .replace(/\s+/g, "-") || "doctor";
+  // Words used by the app's own pages get a "dr-" in front.
+  const baseSlug = isReservedSlug(cleanName) ? `dr-${cleanName}` : cleanName;
 
   let slug = baseSlug;
   let attempt = 1;
