@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isEmail, isPlaceholderEmail } from "@/lib/auth/identity";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isReservedSlug } from "@/lib/slugs";
 
@@ -9,6 +10,9 @@ export async function POST(req: NextRequest) {
 
   if (!email || !password || !name || !specialty) {
     return NextResponse.json({ error: "Email, password, name and specialty required" }, { status: 400 });
+  }
+  if (typeof email !== "string" || !isEmail(email) || isPlaceholderEmail(email)) {
+    return NextResponse.json({ error: "Enter a real email address, like name@gmail.com." }, { status: 400 });
   }
 
   const supabase = createServiceClient();

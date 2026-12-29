@@ -8,13 +8,18 @@ import { createServiceClient } from "@/lib/supabase/server";
 export type Role = "super_admin" | "doctor" | "staff" | "patient";
 
 export const PLACEHOLDER_DOMAIN = "@patient.docapp.local";
+/** Assistants who made a password from a doctor's invite link. */
+export const STAFF_DOMAIN = "@staff.docapp.local";
+/** Made-up sign-in addresses: no one can receive mail at them, and no one may claim them. */
+const SYNTHETIC_DOMAINS = [PLACEHOLDER_DOMAIN, STAFF_DOMAIN];
 
 export function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
 export function isPlaceholderEmail(email: string | null | undefined) {
-  return !!email && email.toLowerCase().endsWith(PLACEHOLDER_DOMAIN);
+  const e = email?.trim().toLowerCase();
+  return !!e && SYNTHETIC_DOMAINS.some((d) => e.endsWith(d));
 }
 
 /** The ways one Bangladeshi number can be stored: 01712345678, 8801712345678. */
@@ -50,9 +55,13 @@ export async function candidateEmails(identifier: string): Promise<string[]> {
   // Placeholder emails for patients whose profile row is missing or stored differently.
   for (const v of variants) out.push(`${v}${PLACEHOLDER_DOMAIN}`);
 
-  // Assistants who made a password from a doctor's invite link.
+  // Assistants who made a password from a doctor's invite link (only when a
+  // doctor has actually added this number as an assistant).
   const local = variants.find((v) => v.startsWith("01"));
-  if (local) out.push(`${local}@staff.docapp.local`);
+  if (local) {
+    const { data: staff } = await svc.from("clinic_staff").select("id").eq("phone", local).not("user_id", "is", null).limit(1);
+    if (staff?.length) out.push(`${local}${STAFF_DOMAIN}`);
+  }
 
   // Doctors who saved this phone on their profile.
   const { data: doctors } = await svc.from("doctors").select("email").in("phone", variants).limit(2);

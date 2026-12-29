@@ -6,8 +6,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { DoctorCtx } from "@/lib/doctor/server";
-
-export const STAFF_DOMAIN = "@staff.docapp.local";
+import { STAFF_DOMAIN } from "@/lib/auth/identity";
 export const INVITE_DAYS = 7;
 export const MAX_STAFF = 3;
 

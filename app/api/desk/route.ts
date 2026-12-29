@@ -9,21 +9,23 @@
 //   paid      { id, amount, method }     fee taken (cash | bkash | nagad | free)
 //   walk-in   { name, phone, age?, gender? }
 import { NextRequest, NextResponse } from "next/server";
-import { bad, ensurePatient } from "@/lib/doctor/server";
+import { bad, ensurePatient, profilesFor, toPatient } from "@/lib/doctor/server";
 import { has012 } from "@/lib/schema";
 import { clinicNow, minutesToLabel } from "@/lib/booking/slots";
 import { feesOf } from "@/lib/fees";
 import { bdMobile, getStaff } from "@/lib/staff";
 
-const COLS = "id, serial_number, time_slot, status, session, emergency, called_at, paid_amount, paid_method, paid_at, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, patient_id, patients(name, phone, patient_code)";
-const BASIC = "id, serial_number, time_slot, status, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, patient_id, patients(name, phone, patient_code)";
+const COLS = "id, serial_number, time_slot, status, session, emergency, called_at, paid_amount, paid_method, paid_at, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, patient_id, patients(id, name, phone, age, gender, patient_code)";
+const BASIC = "id, serial_number, time_slot, status, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, patient_id, patients(id, name, phone, age, gender, patient_code)";
 const METHODS = new Set(["cash", "bkash", "nagad", "free"]);
 const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 const noDesk = () => NextResponse.json({ error: "Your access to this desk has ended. Ask the doctor for a new link." }, { status: 401 });
 
 type Row = Record<string, unknown> & { patients?: unknown };
-function shape(r: Row) {
-  const p = (Array.isArray(r.patients) ? r.patients[0] : r.patients) as { name?: string; phone?: string; patient_code?: string } | null;
+function shape(r: Row, profiles: Awaited<ReturnType<typeof profilesFor>>) {
+  // The name this clinic knows them by, never another clinic's copy.
+  const raw = (Array.isArray(r.patients) ? r.patients[0] : r.patients) as Parameters<typeof toPatient>[0];
+  const p = toPatient(raw, r.patient_id ? profiles.get(r.patient_id as string) : null);
   return {
     id: r.id, serial: r.serial_number ?? null, time: r.time_slot, status: r.status, session: r.session ?? 1,
     emergency: !!r.emergency, called_at: r.called_at ?? null, paid_amount: r.paid_amount ?? null, paid_method: r.paid_method ?? null,
@@ -41,12 +43,14 @@ export async function GET() {
     .eq("doctor_id", s.doctor.id).eq("date", today)
     .order("serial_number", { ascending: true, nullsFirst: false }).order("created_at").limit(400);
   if (error) return bad("Couldn't load today's list.", 500);
+  const rows = (data ?? []) as unknown as Row[];
+  const profiles = await profilesFor(s.ctx, rows.map((r) => r.patient_id as string | null));
   return NextResponse.json({
     full, date: today,
     me: { name: s.staff.name },
     doctor: { name: s.doctor.name, slug: s.doctor.slug, currency: s.doctor.currency ?? "৳" },
     fees: feesOf(s.doctor),
-    visits: ((data ?? []) as unknown as Row[]).map(shape),
+    visits: rows.map((r) => shape(r, profiles)),
   });
 }
 
@@ -86,7 +90,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!isId(body?.id)) return bad("Choose a patient.");
-  const { data: visit } = await s.svc.from("appointments").select("id, status, date").eq("id", body.id).eq("doctor_id", s.doctor.id).maybeSingle();
+  const { data: visit } = await s.svc.from("appointments").select(full ? "id, status, date, paid_at" : "id, status, date").eq("id", body.id).eq("doctor_id", s.doctor.id).maybeSingle();
   if (!visit || visit.date !== today) return bad("That patient isn't on today's list.", 404);
 
   let patch: Record<string, unknown>;
@@ -105,6 +109,8 @@ export async function POST(req: NextRequest) {
       const amount = method === "free" ? 0 : Number(body?.amount);
       if (!method) return bad("Choose how they paid.");
       if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return bad("Enter the amount in whole taka.");
+      // Once taken, a fee is only changed by the doctor.
+      if ((visit as { paid_at?: string | null }).paid_at) return bad("This fee is already saved. Ask the doctor to change it.", 409);
       patch = { paid_amount: amount, paid_method: method, paid_at: now, paid_by: s.staff.name, fee: amount };
       from = ["scheduled", "checked-in", "in-consultation", "checked-out"]; break;
     }
@@ -112,7 +118,9 @@ export async function POST(req: NextRequest) {
       return bad("Unknown action.");
   }
   if (!from.includes(visit.status)) return bad("Someone already changed this patient. The list is up to date now.", 409);
-  const { data, error } = await s.svc.from("appointments").update(patch).eq("id", visit.id).eq("doctor_id", s.doctor.id).in("status", from).select("id");
+  let q = s.svc.from("appointments").update(patch).eq("id", visit.id).eq("doctor_id", s.doctor.id).in("status", from);
+  if (action === "paid") q = q.is("paid_at", null);
+  const { data, error } = await q.select("id");
   if (error) return bad("Couldn't save. Try again.", 500);
   if (!data?.length) return bad("Someone already changed this patient. The list is up to date now.", 409);
   return NextResponse.json({ ok: true });

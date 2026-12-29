@@ -4,14 +4,16 @@
 // prescribed most, and every paid visit (exportable).
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, Download, Minus, Table2 } from "lucide-react";
-import { Button, EmptyState, PageHeader, SegmentedControl, SkeletonPattern } from "@/components/ds";
+import { ArrowDownRight, ArrowUpRight, Download, Minus, Plus, Table2, Trash2 } from "lucide-react";
+import { Button, EmptyState, Modal, PageHeader, SegmentedControl, Select, SkeletonPattern, TextInput, useToast } from "@/components/ds";
 import { cx } from "@/lib/cx";
 import { addDays, fullDate, isoDate, money } from "@/lib/doctor/format";
 import { useDoctor } from "../DoctorContext";
 
-type Row = { id: string; date: string; time: string; status: string; fee: number; walk_in: boolean; patient_id: string | null; name: string; code: string | null };
-type Data = { visits: Row[]; prescriptions: { diagnosis: string | null; medicines: string[] }[]; firstVisits: string[] };
+type Row = { id: string; date: string; time: string; status: string; fee: number; paid?: boolean; method?: string | null; walk_in: boolean; patient_id: string | null; name: string; code: string | null };
+type Cost = { id: string; date: string; category: string; note: string | null; amount: number };
+type Data = { visits: Row[]; prescriptions: { diagnosis: string | null; medicines: string[] }[]; firstVisits: string[]; full?: boolean; costs?: Cost[] };
+const EMPTY: Data = { visits: [], prescriptions: [], firstVisits: [], costs: [] };
 
 const PERIODS = [
   { value: "7", label: "7 days", days: 7 },
@@ -28,18 +30,23 @@ function period(value: string) {
   return { days, from, to, prevFrom, prevTo: addDays(from, -1) };
 }
 
-function summarise(rows: Row[], firstVisits: string[], from: string, to: string) {
+function summarise(rows: Row[], firstVisits: string[], from: string, to: string, costs: Cost[] = []) {
   const inRange = rows.filter((r) => r.date >= from && r.date <= to);
-  const done = inRange.filter((r) => r.status === "checked-out");
+  const seen = inRange.filter((r) => r.status === "checked-out");
+  // Money taken: fees the desk recorded, and finished visits.
+  const done = inRange.filter((r) => r.paid || r.status === "checked-out");
   const revenue = done.reduce((s, r) => s + (r.fee || 0), 0);
+  const spent = costs.filter((c) => c.date >= from && c.date <= to).reduce((s, c) => s + c.amount, 0);
   const past = inRange.filter((r) => r.date < isoDate() || r.status === "checked-out" || r.status === "no-show");
   const noShow = past.filter((r) => r.status === "no-show").length;
   const decided = past.filter((r) => r.status !== "cancelled").length;
   return {
     rows: inRange,
     done,
-    seen: done.length,
+    seen: seen.length,
     revenue,
+    spent,
+    kept: revenue - spent,
     avg: done.length ? revenue / done.length : 0,
     fresh: firstVisits.filter((d) => d >= from && d <= to).length,
     noShowRate: decided ? noShow / decided : 0,
@@ -225,8 +232,8 @@ export function Reports() {
     let live = true;
     fetch(`/api/doctor/reports?from=${p.from}&to=${p.to}&prevFrom=${p.prevFrom}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((j) => live && setData(j ?? { visits: [], prescriptions: [], firstVisits: [] }))
-      .catch(() => live && setData({ visits: [], prescriptions: [], firstVisits: [] }));
+      .then((j) => live && setData(j ?? EMPTY))
+      .catch(() => live && setData(EMPTY));
     return () => {
       live = false;
     };
@@ -234,8 +241,8 @@ export function Reports() {
 
   const view = useMemo(() => {
     if (!data) return null;
-    const now = summarise(data.visits, data.firstVisits, p.from, p.to);
-    const before = summarise(data.visits, data.firstVisits, p.prevFrom, p.prevTo);
+    const now = summarise(data.visits, data.firstVisits, p.from, p.to, data.costs);
+    const before = summarise(data.visits, data.firstVisits, p.prevFrom, p.prevTo, data.costs);
 
     // Buckets: days, or months for the 12-month view.
     const monthly = p.days > 90;
@@ -353,6 +360,19 @@ export function Reports() {
             </section>
           </div>
 
+          <Costs
+            full={!!data?.full}
+            from={p.from}
+            to={p.to}
+            costs={(data?.costs ?? []).filter((c) => c.date >= p.from && c.date <= p.to)}
+            revenue={view.now.revenue}
+            spent={view.now.spent}
+            keptBefore={view.before.kept}
+            symbol={symbol}
+            onAdded={(c) => setData((d) => (d ? { ...d, costs: [c, ...(d.costs ?? [])] } : d))}
+            onDeleted={(id) => setData((d) => (d ? { ...d, costs: (d.costs ?? []).filter((c) => c.id !== id) } : d))}
+          />
+
           <div className="grid gap-4 md:grid-cols-2">
             <RankList title="Top diagnoses" items={view.diagnoses} empty="Diagnoses you write show up here." />
             <RankList title="Most prescribed" items={view.medicines} empty="Medicines you prescribe show up here." />
@@ -360,11 +380,11 @@ export function Reports() {
 
           <section className="overflow-hidden rounded-card border border-border-tertiary bg-background-primary">
             <div className="flex items-center justify-between border-b border-border-tertiary px-4 py-3 md:px-5">
-              <h2 className="text-label-2 font-semibold text-text-primary">Paid visits</h2>
+              <h2 className="text-label-2 font-semibold text-text-primary">Fees taken</h2>
               <span className="text-body-3 text-text-secondary">{paid.length} · {money(view.now.revenue, symbol)}</span>
             </div>
             {paid.length === 0 ? (
-              <EmptyState size="compact" type="no-data" title="No completed visits in this period" />
+              <EmptyState size="compact" type="no-data" title="No fees taken in this period" />
             ) : (
               <>
                 <table className="w-full text-body-2">
@@ -388,7 +408,7 @@ export function Reports() {
                           )}
                           {r.code && <span className="ml-2 font-mono text-label-4 text-text-tertiary">{r.code}</span>}
                         </td>
-                        <td className="hidden px-2 py-2.5 text-text-secondary sm:table-cell">{r.walk_in ? "Walk-in" : "Booked"}</td>
+                        <td className="hidden px-2 py-2.5 text-text-secondary sm:table-cell">{r.walk_in ? "Walk-in" : "Booked"}{r.method && r.method !== "cash" ? ` · ${METHOD_NAME[r.method] ?? r.method}` : ""}</td>
                         <td className="px-4 py-2.5 text-right font-medium tabular-nums text-text-primary md:px-5">{money(r.fee, symbol)}</td>
                       </tr>
                     ))}
@@ -405,5 +425,104 @@ export function Reports() {
         </div>
       )}
     </div>
+  );
+}
+
+const METHOD_NAME: Record<string, string> = { bkash: "bKash", nagad: "Nagad", free: "Free" };
+const COST_KINDS = [
+  { value: "rent", label: "Chamber rent" },
+  { value: "staff", label: "Staff pay" },
+  { value: "supplies", label: "Supplies and medicine" },
+  { value: "bills", label: "Bills (power, internet, phone)" },
+  { value: "other", label: "Other" },
+];
+const kindName = (k: string) => COST_KINDS.find((c) => c.value === k)?.label ?? k;
+
+function Costs({ full, from, to, costs, revenue, spent, keptBefore, symbol, onAdded, onDeleted }: {
+  full: boolean; from: string; to: string; costs: Cost[]; revenue: number; spent: number; keptBefore: number; symbol: string;
+  onAdded: (c: Cost) => void; onDeleted: (id: string) => void;
+}) {
+  const { show } = useToast();
+  const [adding, setAdding] = useState(false);
+  const [form, setForm] = useState({ date: isoDate(), category: "rent", note: "", amount: "" });
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const kept = revenue - spent;
+
+  async function save() {
+    setSaving(true);
+    const r = await fetch("/api/doctor/costs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, amount: Number(form.amount) }) });
+    const j = await r.json().catch(() => ({}));
+    setSaving(false);
+    if (!r.ok) { show({ status: "error", title: j.error || "Couldn't save. Try again." }); return; }
+    if (j.cost.date >= from && j.cost.date <= to) onAdded(j.cost);
+    else show({ status: "info", title: "Saved", description: "It's outside the period you're looking at." });
+    setAdding(false);
+    setForm({ date: isoDate(), category: form.category, note: "", amount: "" });
+  }
+
+  async function remove(id: string) {
+    setDeleting(id);
+    const r = await fetch(`/api/doctor/costs?id=${id}`, { method: "DELETE" });
+    setDeleting(null);
+    if (!r.ok) { show({ status: "error", title: "Couldn't delete. Try again." }); return; }
+    onDeleted(id);
+  }
+
+  return (
+    <section className="rounded-card border border-border-tertiary bg-background-primary p-4 md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-label-2 font-semibold text-text-primary">What you kept</h2>
+          <p className="text-body-3 text-text-secondary">Fees taken, less the chamber's costs you add here.</p>
+        </div>
+        <Button size="sm" variant="secondary" leftIcon={<Plus size={16} aria-hidden />} disabled={!full} onClick={() => setAdding(true)}>Add a cost</Button>
+      </div>
+      <dl className="mt-4 grid grid-cols-3 gap-3">
+        <div><dt className="text-label-4 text-text-secondary">Fees taken</dt><dd className="mt-1 text-h5 font-semibold tabular-nums text-text-primary">{money(revenue, symbol)}</dd></div>
+        <div><dt className="text-label-4 text-text-secondary">Costs</dt><dd className="mt-1 text-h5 font-semibold tabular-nums text-text-primary">{money(spent, symbol)}</dd></div>
+        <div>
+          <dt className="text-label-4 text-text-secondary">Kept</dt>
+          <dd className={cx("mt-1 text-h5 font-semibold tabular-nums", kept < 0 ? "text-status-error-dark" : "text-text-primary")}>{money(kept, symbol)}</dd>
+          <dd className="mt-0.5"><Delta now={kept} before={keptBefore} format={(n) => money(n, symbol)} /></dd>
+        </div>
+      </dl>
+      {!full ? (
+        <p className="mt-4 text-body-3 text-text-tertiary">Adding costs opens after the database update.</p>
+      ) : costs.length > 0 ? (
+        <ul className="mt-4 divide-y divide-border-tertiary border-t border-border-tertiary">
+          {costs.map((c) => (
+            <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-body-2 text-text-primary">{kindName(c.category)}{c.note ? <span className="text-text-secondary"> · {c.note}</span> : null}</p>
+                <p className="text-body-3 text-text-tertiary">{fullDate(c.date)}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-label-3 font-medium tabular-nums text-text-primary">{money(c.amount, symbol)}</span>
+                <Button size="xs" variant="ghost" iconOnly label="Delete cost" leftIcon={<Trash2 size={14} />} loading={deleting === c.id} onClick={() => remove(c.id)} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <Modal
+        open={adding}
+        onClose={() => setAdding(false)}
+        title="Add a cost"
+        description="Only you see this. It's taken off your fees in Reports."
+        footer={<>
+          <Button variant="secondary" onClick={() => setAdding(false)}>Back</Button>
+          <Button loading={saving} disabled={!form.amount || Number(form.amount) <= 0} onClick={save}>Save cost</Button>
+        </>}
+      >
+        <div className="grid gap-4 pb-2 sm:grid-cols-2">
+          <Select label="For" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} options={COST_KINDS} />
+          <TextInput label={`Amount (${symbol})`} inputMode="numeric" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/\D/g, "") })} />
+          <TextInput label="Date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          <TextInput label="Note" optional value={form.note} maxLength={120} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="December rent" />
+        </div>
+      </Modal>
+    </section>
   );
 }

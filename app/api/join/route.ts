@@ -32,19 +32,18 @@ export async function POST(req: NextRequest) {
     if (password.length < 8) return NextResponse.json({ error: "Use at least 8 characters for your password." }, { status: 400 });
     const email = staffEmail(invite.phone);
 
-    // An assistant account on this phone from before (a new link after a
-    // forgotten password): only reset it if it isn't running another desk.
-    const { data: rows } = await svc.from("clinic_staff").select("id, user_id, status").eq("phone", invite.phone).not("user_id", "is", null);
-    const earlier = (rows ?? []) as { id: string; user_id: string; status: string }[];
+    // A new link from the same doctor for the same assistant (they forgot
+    // their password): only then may the link set a new password, and only on
+    // the assistant account this invite row is already linked to.
     let existing: string | null = null;
-    for (const r of earlier) {
-      const { data } = await svc.auth.admin.getUserById(r.user_id);
-      if (data?.user?.email?.toLowerCase() === email) { existing = data.user.id; break; }
+    if (invite.user_id) {
+      const { data } = await svc.auth.admin.getUserById(invite.user_id);
+      if (data?.user?.email?.toLowerCase() === email) existing = data.user.id;
     }
     if (existing) {
-      const elsewhere = earlier.some((r) => r.user_id === existing && r.status === "active" && r.id !== invite.id);
+      const { data: elsewhere } = await svc.from("clinic_staff").select("id").eq("user_id", existing).eq("status", "active").neq("id", invite.id).limit(1);
       const { data: asPatient } = await svc.from("patients").select("id").eq("user_id", existing).limit(1);
-      if (elsewhere || asPatient?.length) return NextResponse.json({ error: "This number already runs another doctor's desk. Sign in with it first, then open this link again." }, { status: 409 });
+      if (elsewhere?.length || asPatient?.length) return NextResponse.json({ error: "This account is used elsewhere. Sign in with it first, then open this link again." }, { status: 409 });
       const { error } = await svc.auth.admin.updateUserById(existing, { password });
       if (error) return NextResponse.json({ error: "Couldn't set your password. Try again." }, { status: 500 });
       userId = existing;
