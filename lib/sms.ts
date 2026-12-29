@@ -18,14 +18,22 @@ export const smsConfigured = () => !!(process.env.SMS_API_KEY && process.env.SMS
 
 async function send(to: string, body: string): Promise<{ ok: boolean; error?: string }> {
   if (!smsConfigured()) return { ok: false, error: "no-gateway" };
-  const url = new URL(process.env.SMS_API_URL || "https://bulksmsbd.net/api/smsapi");
-  url.searchParams.set("api_key", process.env.SMS_API_KEY!);
-  url.searchParams.set("type", "text");
-  url.searchParams.set("number", to.startsWith("88") ? to : `88${to}`);
-  url.searchParams.set("senderid", process.env.SMS_SENDER_ID!);
-  url.searchParams.set("message", body);
+  // Sent as a form POST so the key, the patient's number and the message stay
+  // out of URLs (and out of gateway and proxy access logs).
+  const form = new URLSearchParams({
+    api_key: process.env.SMS_API_KEY!,
+    type: "text",
+    number: to.startsWith("88") ? to : `88${to}`,
+    senderid: process.env.SMS_SENDER_ID!,
+    message: body,
+  });
   try {
-    const r = await fetch(url, { method: "GET", signal: AbortSignal.timeout(8000) });
+    const r = await fetch(process.env.SMS_API_URL || "https://bulksmsbd.net/api/smsapi", {
+      method: "POST",
+      body: form,
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
     const text = await r.text();
     // BulkSMSBD answers {"response_code":202,...} for accepted messages.
     const ok = r.ok && (!/response_code/.test(text) || /"response_code"\s*:\s*202/.test(text));

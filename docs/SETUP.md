@@ -88,7 +88,7 @@ Photos uploaded in **My page** go to the Supabase Storage bucket `doctor-assets`
 
 ### i. Text messages to patients (optional)
 Booking, move and cancel messages are written to `sms_outbox` (migration 012). To actually send them, add these in Vercel → Environment Variables and redeploy:
-- `SMS_API_KEY` and `SMS_SENDER_ID`: from your SMS gateway account (BulkSMSBD or one with the same HTTP API);
+- `SMS_API_KEY` and `SMS_SENDER_ID`: from your SMS gateway account (BulkSMSBD or one with the same HTTP API, which accepts a form POST);
 - `SMS_API_URL` (optional): the gateway's send address, if it isn't `https://bulksmsbd.net/api/smsapi`;
 - `SITE_URL` (optional): the address used in message links, if it isn't `https://bookmydoc.online`.
 
