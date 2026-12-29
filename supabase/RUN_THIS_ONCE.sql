@@ -509,8 +509,8 @@ create table if not exists app_settings (
 );
 insert into app_settings (key, value) values
   ('plans', '{"free":{"limit":30},"starter":{"limit":200,"month":1000,"year":10000},"pro":{"limit":null,"month":2000,"year":20000}}'::jsonb),
-  ('payment_numbers', '{"bkash":"","nagad":""}'::jsonb),
-  ('support', '{"phone":"","email":""}'::jsonb)
+  ('payment_numbers', '{"bkash":"01625995012","nagad":"01625995012"}'::jsonb),
+  ('support', '{"phone":"01625995012","email":""}'::jsonb)
 on conflict (key) do nothing;
 
 -- ── 8. Help: setup calls, page reports, what BookMyDoc did ─────────────────

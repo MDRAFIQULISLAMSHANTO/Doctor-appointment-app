@@ -26,6 +26,40 @@ export async function appSetting<T>(db: Db, key: string, fallback: T): Promise<T
 
 export const planPrices = (db: Db) => appSetting<PlanPrices>(db, "plans", DEFAULT_PLANS);
 
+/** BookMyDoc's own numbers: where doctors pay, and who they call for help. */
+export const DEFAULT_PAYMENT_NUMBERS = { bkash: "01625995012", nagad: "01625995012" };
+export const DEFAULT_SUPPORT = { phone: "01625995012", email: "" };
+export type PaymentNumbers = typeof DEFAULT_PAYMENT_NUMBERS;
+export type Support = typeof DEFAULT_SUPPORT;
+
+/** Saved text values, with blanks filled from the defaults. */
+async function textSetting<T extends Record<string, string>>(db: Db, key: string, fallback: T): Promise<T> {
+  if (!(await has012(db))) return fallback;
+  const { data } = await db.from("app_settings").select("value").eq("key", key).maybeSingle();
+  const saved = (data?.value ?? {}) as Record<string, unknown>;
+  const out = { ...fallback } as Record<string, string>;
+  for (const k of Object.keys(fallback)) if (typeof saved[k] === "string" && (saved[k] as string).trim()) out[k] = (saved[k] as string).trim();
+  return out as T;
+}
+export const paymentNumbers = (db: Db) => textSetting(db, "payment_numbers", DEFAULT_PAYMENT_NUMBERS);
+export const supportInfo = (db: Db) => textSetting(db, "support", DEFAULT_SUPPORT);
+
+export const PLAN_NAMES: Record<PlanKey, string> = { free: "Free", starter: "Starter", pro: "Pro" };
+export type Period = "month" | "year";
+
+/**
+ * When a confirmed payment's plan runs. Paying again for the plan you already
+ * have adds to its end date; a different plan starts now.
+ */
+export function planWindow(d: PlanDoctor, plan: PlanKey, period: Period, now = new Date()) {
+  const cur = effectivePlan(d, now);
+  const start = cur.plan === plan && cur.until && new Date(cur.until) > now ? new Date(cur.until) : now;
+  const end = new Date(start);
+  if (period === "year") end.setUTCFullYear(end.getUTCFullYear() + 1);
+  else end.setUTCMonth(end.getUTCMonth() + 1);
+  return { starts_at: start.toISOString(), ends_at: end.toISOString() };
+}
+
 type PlanDoctor = { plan?: string | null; plan_until?: string | null };
 
 /** The plan in force now. A paid plan past its end date counts as Free. */

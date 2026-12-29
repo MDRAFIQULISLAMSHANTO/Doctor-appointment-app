@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { roleOf } from "@/lib/auth/identity";
 import { getDoctor, schemaReady } from "@/lib/doctor/server";
 import { DoctorShell } from "@/components/doctor/DoctorShell";
 import type { DoctorInfo } from "@/components/doctor/DoctorContext";
@@ -14,7 +15,8 @@ export default async function DoctorLayout({ children }: { children: ReactNode }
   if (!ctx) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    redirect(user ? "/patient" : "/login?next=/doctor");
+    if (!user) redirect("/login?next=/doctor");
+    redirect((await roleOf(user.id, user.email)) === "staff" ? "/desk" : "/patient");
   }
   const d = ctx.doctor;
   if (!(await schemaReady(ctx.svc))) return <SetupPending name={d.name} />;

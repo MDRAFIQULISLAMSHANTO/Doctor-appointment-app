@@ -5,7 +5,7 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/server";
 
-export type Role = "super_admin" | "doctor" | "patient";
+export type Role = "super_admin" | "doctor" | "staff" | "patient";
 
 export const PLACEHOLDER_DOMAIN = "@patient.docapp.local";
 
@@ -50,11 +50,15 @@ export async function candidateEmails(identifier: string): Promise<string[]> {
   // Placeholder emails for patients whose profile row is missing or stored differently.
   for (const v of variants) out.push(`${v}${PLACEHOLDER_DOMAIN}`);
 
+  // Assistants who made a password from a doctor's invite link.
+  const local = variants.find((v) => v.startsWith("01"));
+  if (local) out.push(`${local}@staff.docapp.local`);
+
   // Doctors who saved this phone on their profile.
   const { data: doctors } = await svc.from("doctors").select("email").in("phone", variants).limit(2);
   for (const d of (doctors ?? []) as { email: string }[]) if (d.email) out.push(d.email.toLowerCase());
 
-  return [...new Set(out)].slice(0, 5);
+  return [...new Set(out)].slice(0, 6);
 }
 
 /** What this signed-in user is, decided on the server. */
@@ -63,6 +67,8 @@ export async function roleOf(userId: string, email: string | null | undefined): 
   const svc = createServiceClient();
   const { data: doctor } = await svc.from("doctors").select("id").eq("user_id", userId).maybeSingle();
   if (doctor) return "doctor";
+  const { data: staff } = await svc.from("clinic_staff").select("id").eq("user_id", userId).eq("status", "active").limit(1);
+  if (staff?.length) return "staff";
   const { data: patient } = await svc.from("patients").select("id").eq("user_id", userId).maybeSingle();
   if (patient) return "patient";
   return null;
@@ -71,6 +77,7 @@ export async function roleOf(userId: string, email: string | null | undefined): 
 export const HOME: Record<Role, string> = {
   super_admin: "/super-admin",
   doctor: "/doctor",
+  staff: "/desk",
   patient: "/patient",
 };
 
@@ -98,7 +105,8 @@ export function landingFor(role: Role, next: string | null): string {
   const doctorArea = next.startsWith("/doctor") || next.startsWith("/admin");
   const adminArea = next.startsWith("/super-admin");
   if (role === "patient" && (doctorArea || adminArea)) return HOME[role];
-  if (role === "doctor" && (adminArea || next.startsWith("/patient"))) return HOME[role];
+  if (role === "doctor" && (adminArea || next.startsWith("/patient") || next.startsWith("/desk"))) return HOME[role];
+  if (role === "staff" && (doctorArea || adminArea)) return HOME[role];
   return next;
 }
 

@@ -295,6 +295,8 @@ export default function SuperAdmin() {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          <Link href="/super-admin/payments" className="text-xs text-white/70 hover:text-white">Payments</Link>
+          <Link href="/super-admin/requests" className="text-xs text-white/70 hover:text-white">Help requests</Link>
           <Link href="/" className="text-xs text-white/50 hover:text-white">← Website</Link>
           <div className="w-8 h-8 rounded-full bg-[#1E6FD9] flex items-center justify-center text-xs font-bold">S</div>
         </div>

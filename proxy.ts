@@ -60,6 +60,9 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/admin/dashboard") || pathname.startsWith("/admin/checkin") || pathname.startsWith("/admin/new-appointment");
   if (doctorArea && !user) return toLogin(here);
 
+  // Front desk — /desk (the assistant's screen)
+  if ((pathname === "/desk" || pathname.startsWith("/desk/")) && !user) return toLogin(here);
+
   // Patient area — /patient and /patient/dashboard
   if ((pathname === "/patient" || pathname.startsWith("/patient/dashboard")) && !user) return toLogin(here);
 

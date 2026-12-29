@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { BarChart3, CalendarDays, ExternalLink, Globe, LogOut, Plus, Settings, Stethoscope, Users } from "lucide-react";
+import { BarChart3, CalendarDays, ExternalLink, Globe, LifeBuoy, LogOut, Menu, Plus, Settings, Stethoscope, UserPlus, Users, Wallet } from "lucide-react";
 import { Button, MobileTabBar, isActive, type NavItem } from "@/components/ds";
 import { Logo } from "@/components/Logo";
 import { cx } from "@/lib/cx";
@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/client";
 import { DoctorProvider, type DoctorInfo } from "./DoctorContext";
 import { NewVisitModal } from "./NewVisitModal";
 import { PatientSearch } from "./PatientSearch";
+import { MORE_PATHS } from "./pages/More";
 
 const NAV: NavItem[] = [
   { href: "/doctor", label: "Today", icon: <Stethoscope />, exact: true },
@@ -19,8 +20,13 @@ const NAV: NavItem[] = [
   { href: "/doctor/patients", label: "Patients", icon: <Users /> },
   { href: "/doctor/reports", label: "Reports", icon: <BarChart3 /> },
   { href: "/doctor/page", label: "My page", icon: <Globe /> },
+  { href: "/doctor/team", label: "Assistant", icon: <UserPlus /> },
+  { href: "/doctor/plan", label: "Plan", icon: <Wallet /> },
   { href: "/doctor/settings", label: "Settings", icon: <Settings /> },
 ];
+
+/** Phones: four tabs and "More" (which lists the rest). */
+const PHONE_NAV: NavItem[] = [...NAV.slice(0, 4), { href: "/doctor/more", label: "More", icon: <Menu /> }];
 
 export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children: ReactNode }) {
   const pathname = usePathname();
@@ -78,6 +84,9 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
             })}
           </nav>
           <div className="flex flex-col items-center gap-1">
+            <Link href="/doctor/help" className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" title="Help" aria-label="Help">
+              <LifeBuoy size={18} aria-hidden />
+            </Link>
             <a href={`/${doctor.slug}`} target="_blank" rel="noreferrer" className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" title="Your public page" aria-label="Open your public booking page">
               <ExternalLink size={18} aria-hidden />
             </a>
@@ -109,7 +118,7 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
         </div>
 
         <div className="md:hidden">
-          <MobileTabBar items={NAV} pathname={pathname} />
+          <MobileTabBar items={PHONE_NAV} pathname={MORE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? "/doctor/more" : pathname} />
         </div>
       </div>
       <NewVisitModal
