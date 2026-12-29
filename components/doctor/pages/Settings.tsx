@@ -247,18 +247,20 @@ function DaysOff() {
     };
   }, [doctor.id, tick, today]);
 
-  const payload = (dryRun: boolean) => ({ from, to: to || from, session: session ? Number(session) : null, reason: reason.trim(), dryRun });
+  /** expect: how many bookings the doctor agreed to cancel (from the check). */
+  const payload = (dryRun: boolean, expect: number) => ({ from, to: to || from, session: session ? Number(session) : null, reason: reason.trim(), dryRun, expect });
 
-  async function close(dryRun: boolean) {
+  async function close(dryRun: boolean, expect = 0) {
     if (!from) return;
     setBusy(true);
-    const res = await fetch("/api/schedule/blocked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload(dryRun)) });
+    const res = await fetch("/api/schedule/blocked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload(dryRun, expect)) });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
+    if (res.status === 409) return setConfirm(j.affected);
     if (!res.ok) return show({ status: "error", title: "Couldn't close those days", description: j.error });
     if (dryRun) {
       if (j.affected > 0) return setConfirm(j.affected);
-      return close(false);
+      return close(false, 0);
     }
     setConfirm(null);
     const range = to && to !== from ? `${fullDate(from)} to ${fullDate(to)}` : fullDate(from);
@@ -338,7 +340,7 @@ function DaysOff() {
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirm(null)}>Keep the days open</Button>
-            <Button variant="destructive" onClick={() => close(false)} loading={busy}>Close and cancel</Button>
+            <Button variant="destructive" onClick={() => close(false, confirm ?? 0)} loading={busy}>Close and cancel</Button>
           </>
         }
       />

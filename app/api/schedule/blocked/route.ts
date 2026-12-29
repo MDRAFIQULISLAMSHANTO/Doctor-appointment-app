@@ -18,7 +18,7 @@ const MAX_DAYS = 62;
 export async function POST(req: NextRequest) {
   const ctx = await getDoctor();
   if (!ctx) return unauthorised();
-  const body = await req.json().catch(() => null) as { from?: unknown; to?: unknown; date?: unknown; session?: unknown; reason?: unknown; dryRun?: unknown } | null;
+  const body = await req.json().catch(() => null) as { from?: unknown; to?: unknown; date?: unknown; session?: unknown; reason?: unknown; dryRun?: unknown; expect?: unknown } | null;
   if (!body) return bad("Choose a day.");
   const full = await has012(ctx.svc);
   const db = ctx.svc;
@@ -34,8 +34,12 @@ export async function POST(req: NextRequest) {
     dates.push(d);
     if (dates.length > MAX_DAYS) return bad(`Close at most ${MAX_DAYS} days at a time.`);
   }
-  const session = full && (body.session === 1 || body.session === 2) ? body.session : null;
-  const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 120) : "";
+  const wantsSession = body.session === 1 || body.session === 2;
+  // Never widen "one session" to the whole day when the database can't say sessions yet.
+  if (wantsSession && !full) return bad("Closing one session isn't ready yet. Try again in a minute.", 503);
+  const session = wantsSession ? (body.session as 1 | 2) : null;
+  // One line of plain text, shown on the patient's booking page.
+  const reason = typeof body.reason === "string" ? body.reason.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120) : "";
   if (full && !reason) return bad("Say why, so patients know. For example: conference, Eid, unwell.");
 
   // Bookings in that time that are still to come.
@@ -45,6 +49,11 @@ export async function POST(req: NextRequest) {
   const { data: hit } = await q.limit(1000);
   const affected = (hit ?? []) as { id: string; date: string; time_slot: string }[];
   if (body.dryRun === true) return NextResponse.json({ affected: affected.length });
+  // More bookings came in since the doctor confirmed: ask again with the new number.
+  const expected = typeof body.expect === "number" ? body.expect : 0;
+  if (affected.length > expected) {
+    return NextResponse.json({ error: "More patients have booked in that time since you checked.", affected: affected.length }, { status: 409 });
+  }
 
   // Write the closed days.
   const group = full && dates.length > 1 ? randomUUID() : null;
@@ -68,19 +77,27 @@ export async function POST(req: NextRequest) {
     if (error) return bad("Couldn't close those days. Try again.", 500);
   }
 
-  // Cancel the bookings in that time, free their times and tell the patients.
+  // Cancel the bookings in that time that are still waiting. The update repeats
+  // the same conditions, so a visit that was checked in meanwhile is left alone;
+  // only the rows it really changed have their times freed and patients told.
+  let cancelled: { id: string; date: string; time_slot: string }[] = [];
   if (affected.length) {
-    const ids = affected.map((a) => a.id);
     const patch: Record<string, unknown> = { status: "cancelled" };
     if (full) Object.assign(patch, { cancelled_by: "chamber", cancel_reason: reason, cancelled_at: new Date().toISOString(), needs_new_day: true });
-    await db.from("appointments").update(patch).in("id", ids).eq("doctor_id", doctorId);
-    await Promise.all(affected.map((a) => db.from("booked_slots").delete().eq("doctor_id", doctorId).eq("date", a.date).eq("time_slot", a.time_slot)));
+    let u = db.from("appointments").update(patch).eq("doctor_id", doctorId).eq("status", "scheduled").gte("date", from).lte("date", to);
+    if (session) u = u.eq("session", session);
+    const { data, error } = await u.select("id, date, time_slot");
+    if (error) return bad("The days are closed, but the bookings in them couldn't be cancelled. Try again.", 500);
+    cancelled = (data ?? []) as typeof cancelled;
+    await Promise.all(cancelled.map((a) => db.from("booked_slots").delete().eq("doctor_id", doctorId).eq("date", a.date).eq("time_slot", a.time_slot)));
     if (full) {
       const lang = ctx.doctor.sms_language === "bn" ? "bn" : "en";
-      await Promise.all(ids.map((id) => notifyCancelled(db, id, lang, true, reason)));
+      // The doctor's own words stay on the booking page; the text message uses
+      // only our fixed wording and the booking link.
+      await Promise.all(cancelled.map((a) => notifyCancelled(db, a.id, lang, true)));
     }
   }
-  return NextResponse.json({ success: true, closed: dates.length, cancelled: affected.length });
+  return NextResponse.json({ success: true, closed: dates.length, cancelled: cancelled.length });
 }
 
 export async function DELETE(req: NextRequest) {
