@@ -5,7 +5,7 @@
 ### Quickest way: one file for all three database updates
 Supabase → SQL Editor → New query → paste the whole of `supabase/RUN_THIS_ONCE.sql` → Run.
 
-It contains 010, 011 and 012 (steps a, c and g below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c and g.
+It contains 010, 011, 012 and 013 (steps a, c, g and j below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g and j.
 
 ### a. Run the database update
 Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.sql` → Run.
@@ -94,6 +94,18 @@ Booking, move and cancel messages are written to `sms_outbox` (migration 012). T
 
 Without them nothing is sent, and the booking page tells patients to keep its link instead.
 
+### j. Tighter access rules (after 012)
+Supabase → SQL Editor → paste `supabase/migrations/013_access_rules.sql` → Run. Safe to run more than once.
+
+The app does its reads and writes through the server. This closes what the public browser key could still reach directly:
+- doctors can no longer change their own plan, plan end date, features, slug or active flag;
+- appointments can only be created by the server (which checks the slot, the limits and gives the serial);
+- prescription private remarks move to their own table that only the server can read;
+- visitors can read only the doctor columns a public page shows (not the sign-in email, plan or notes);
+- only the server can upload, replace or delete photos and logos.
+
+Run it after 010: the classic dashboard pages read the doctor's full row from the browser, and they forward to `/doctor` once 010 has run.
+
 ## 2. How the system fits together
 
 ```
@@ -143,7 +155,6 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 
 ## 5. Not done yet (next steps)
 
-- Storage upload rules, and moving super-admin uploads to the server.
 - Phone-number claiming during patient sign-up.
 - The in-app video room for video visits (`/v/<room>`). Until then the doctor calls the patient at the booked time.
 - Front desk (assistant) screens, plan payments by bKash/Nagad, days off with reasons in Settings, and a second session's hours in Settings. The database parts are in migration 012.

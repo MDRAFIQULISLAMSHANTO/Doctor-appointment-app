@@ -2,7 +2,6 @@
 export const dynamic = 'force-dynamic';
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 
 type Doctor = {
   id: string; slug: string; name: string; specialty: string; email: string;
@@ -87,21 +86,20 @@ function ImageUploader({
   hint?: string;
   aspect?: "rect" | "square";
 }) {
-  const supabase = createClient();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
 
   const handleFile = async (file: File) => {
-    if (!file.type.startsWith("image/")) { setError("Only image files allowed"); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setError("Use a JPG, PNG or WebP image"); return; }
     if (file.size > 5 * 1024 * 1024) { setError("Max 5MB"); return; }
     setError(""); setUploading(true);
-    const ext = file.name.split(".").pop();
-    const path = `uploads/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const { error: upErr } = await supabase.storage.from("doctor-assets").upload(path, file, { upsert: true, contentType: file.type });
-    if (upErr) { setError(upErr.message); setUploading(false); return; }
-    const { data } = supabase.storage.from("doctor-assets").getPublicUrl(path);
-    onChange(data.publicUrl);
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch("/api/super-admin/upload", { method: "POST", body }).catch(() => null);
+    const json = res ? await res.json().catch(() => ({})) : {};
+    if (!res?.ok || !json.url) { setError(json.error || "Couldn't upload the image. Try again."); setUploading(false); return; }
+    onChange(json.url);
     setUploading(false);
   };
 

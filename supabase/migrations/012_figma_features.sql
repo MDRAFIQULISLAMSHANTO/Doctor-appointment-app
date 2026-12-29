@@ -93,8 +93,7 @@ create index if not exists appointments_doctor_month_idx on appointments (doctor
 
 -- Booked slots belong to a session too (times can't overlap, so the time is enough).
 
--- ── 4. Prescriptions: private remarks and corrections ──────────────────────
-alter table prescriptions add column if not exists private_remarks text;
+-- ── 4. Prescriptions: corrections (private remarks are in 013) ─────────────
 alter table prescriptions add column if not exists edited_at       timestamptz;
 create table if not exists prescription_history (
   id              uuid primary key default gen_random_uuid(),

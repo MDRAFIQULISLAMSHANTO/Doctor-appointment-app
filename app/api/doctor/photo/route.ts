@@ -4,9 +4,8 @@
 // in the public doctor-assets bucket under the doctor's own folder.
 import { NextRequest, NextResponse } from "next/server";
 import { bad, getDoctor, unauthorised } from "@/lib/doctor/server";
+import { ASSET_BUCKET as BUCKET, imageKind } from "@/lib/images";
 
-const BUCKET = "doctor-assets";
-const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const MAX = 3 * 1024 * 1024;
 
 /** The storage path of a photo we stored, or null for any other address. */
@@ -25,17 +24,12 @@ export async function POST(req: NextRequest) {
   const form = await req.formData().catch(() => null);
   const file = form?.get("file");
   if (!(file instanceof File)) return bad("Choose a photo.");
-  const ext = TYPES[file.type];
-  if (!ext) return bad("Use a JPG, PNG or WebP photo.");
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return bad("Use a JPG, PNG or WebP photo.");
   if (file.size > MAX) return bad("The photo is too big. Use one under 3 MB.");
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  // Check the file really is the image type it says it is.
-  const sig = Array.from(bytes.slice(0, 12));
-  const isJpg = sig[0] === 0xff && sig[1] === 0xd8;
-  const isPng = sig[0] === 0x89 && sig[1] === 0x50 && sig[2] === 0x4e && sig[3] === 0x47;
-  const isWebp = String.fromCharCode(...sig.slice(0, 4)) === "RIFF" && String.fromCharCode(...sig.slice(8, 12)) === "WEBP";
-  if (!((ext === "jpg" && isJpg) || (ext === "png" && isPng) || (ext === "webp" && isWebp))) return bad("That file isn't a photo we can use.");
+  const ext = imageKind(file.type, bytes);
+  if (!ext) return bad("That file isn't a photo we can use.");
 
   const id = ctx.doctor.id as string;
   const path = `doctors/${id}/photo-${Date.now()}.${ext}`;
