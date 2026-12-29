@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy, ExternalLink, Trash2 } from "lucide-react";
-import { Button, Card, Select, TextArea, TextInput, Toggle, useToast } from "@/components/ds";
+import { Button, Card, Modal, SegmentedControl, Select, TextArea, TextInput, Toggle, useToast } from "@/components/ds";
 import { InstallAppCard } from "@/components/pwa/InstallAppCard";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { CURRENCIES } from "@/lib/currency";
@@ -14,7 +14,7 @@ import { fullDate, isoDate } from "@/lib/doctor/format";
 import { useDoctor } from "../DoctorContext";
 import { AiSettings } from "./AiSettings";
 
-type Day = { day_of_week: string; is_open: boolean; start_time: string; end_time: string; slot_minutes: number; max_patients: number };
+type Day = { day_of_week: string; is_open: boolean; start_time: string; end_time: string; slot_minutes: number; max_patients: number; second_start?: string | null; second_end?: string | null };
 const DAYS = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"];
 const DAY_NAME: Record<string, string> = { Sat: "Saturday", Sun: "Sunday", Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday" };
 const DEFAULT_DAY = (d: string): Day => ({ day_of_week: d, is_open: d !== "Fri", start_time: "9:00 AM", end_time: d === "Sat" ? "2:00 PM" : "5:00 PM", slot_minutes: 30, max_patients: 20 });
@@ -115,16 +115,18 @@ function Hours() {
   const { doctor } = useDoctor();
   const { show } = useToast();
   const [days, setDays] = useState<Day[] | null>(null);
+  const [full, setFull] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/schedule?doctor_id=${doctor.id}`)
+    fetch("/api/schedule")
       .then((r) => r.json())
-      .then((j: { schedule: Day[] }) => {
+      .then((j: { schedule: Day[]; full?: boolean }) => {
         if (!live) return;
         const saved = new Map((j.schedule ?? []).map((d) => [d.day_of_week, d]));
         setDays(DAYS.map((d) => ({ ...DEFAULT_DAY(d), ...(saved.get(d) ?? {}) })));
+        setFull(j.full === true);
       })
       .catch(() => live && setDays(DAYS.map(DEFAULT_DAY)));
     return () => {
@@ -137,93 +139,209 @@ function Hours() {
   async function save() {
     if (!days) return;
     setSaving(true);
-    const schedule = days.map((d) => (d.is_open ? d : { ...d, start_time: d.start_time === "—" ? "9:00 AM" : d.start_time, end_time: d.end_time === "—" ? "5:00 PM" : d.end_time }));
-    const res = await fetch("/api/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ schedule }) });
+    const res = await fetch("/api/schedule", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ schedule: days }) });
     setSaving(false);
     if (!res.ok) return show({ status: "error", title: "Hours not saved", description: (await res.json().catch(() => ({}))).error });
     show({ status: "success", title: "Opening hours saved", description: "Your booking page shows the new times." });
   }
 
   const timeOptions = TIMES.map((t) => ({ value: t, label: t }));
+  const pickTime = (v: string | null | undefined, fallback: string) => (v && TIMES.includes(v) ? v : fallback);
 
   return (
     <div id="hours" className="scroll-mt-20">
-      <Card title="Opening hours" description="Patients can book a slot inside these hours." footer={<div className="flex justify-end"><Button onClick={save} loading={saving} disabled={!days}>{saving ? "Saving…" : "Save hours"}</Button></div>}>
+      <Card
+        title="Opening hours"
+        description={full ? "Patients can book a time inside these hours. Add a second session for days you see patients twice, like a morning and an evening." : "Patients can book a time inside these hours."}
+        footer={<div className="flex justify-end"><Button onClick={save} loading={saving} disabled={!days}>{saving ? "Saving…" : "Save hours"}</Button></div>}
+      >
         <ul className="mt-4 flex flex-col divide-y divide-border-tertiary">
-          {(days ?? DAYS.map(DEFAULT_DAY)).map((d, i) => (
-            <li key={d.day_of_week} className={cx("flex flex-wrap items-center gap-x-4 gap-y-2 py-3", !days && "opacity-50")}>
-              <div className="w-36">
-                <Toggle size="sm" checked={d.is_open} onChange={(v) => update(i, { is_open: v })} label={DAY_NAME[d.day_of_week]} disabled={!days} className="py-0" />
-              </div>
-              {d.is_open ? (
-                <div className="flex flex-1 flex-wrap items-center gap-2">
-                  <div className="w-[156px]"><Select size="sm" value={TIMES.includes(d.start_time) ? d.start_time : "9:00 AM"} onChange={(e) => update(i, { start_time: e.target.value })} options={timeOptions} aria-label={`${DAY_NAME[d.day_of_week]} opens`} /></div>
-                  <span className="text-body-3 text-text-secondary">to</span>
-                  <div className="w-[156px]"><Select size="sm" value={TIMES.includes(d.end_time) ? d.end_time : "5:00 PM"} onChange={(e) => update(i, { end_time: e.target.value })} options={timeOptions} aria-label={`${DAY_NAME[d.day_of_week]} closes`} /></div>
-                  <div className="w-[180px]"><Select size="sm" value={String(d.slot_minutes)} onChange={(e) => update(i, { slot_minutes: Number(e.target.value) })} options={[10, 15, 20, 30, 45, 60].map((m) => ({ value: String(m), label: `${m} min slots` }))} aria-label={`${DAY_NAME[d.day_of_week]} slot length`} /></div>
+          {(days ?? DAYS.map(DEFAULT_DAY)).map((d, i) => {
+            const name = DAY_NAME[d.day_of_week];
+            const second = d.second_start != null || d.second_end != null;
+            return (
+              <li key={d.day_of_week} className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 py-3", !days && "opacity-50")}>
+                <div className="w-36 pt-1.5">
+                  <Toggle size="sm" checked={d.is_open} onChange={(v) => update(i, { is_open: v })} label={name} disabled={!days} className="py-0" />
                 </div>
-              ) : (
-                <span className="text-body-2 text-text-tertiary">Closed</span>
-              )}
-            </li>
-          ))}
+                {d.is_open ? (
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="w-[136px]"><Select size="sm" value={pickTime(d.start_time, "9:00 AM")} onChange={(e) => update(i, { start_time: e.target.value })} options={timeOptions} aria-label={`${name} opens`} /></div>
+                      <span className="text-body-3 text-text-secondary">to</span>
+                      <div className="w-[136px]"><Select size="sm" value={pickTime(d.end_time, "5:00 PM")} onChange={(e) => update(i, { end_time: e.target.value })} options={timeOptions} aria-label={`${name} closes`} /></div>
+                      <div className="w-[160px]"><Select size="sm" value={String(d.slot_minutes)} onChange={(e) => update(i, { slot_minutes: Number(e.target.value) })} options={[10, 15, 20, 30, 45, 60].map((m) => ({ value: String(m), label: `${m} min each` }))} aria-label={`${name} time per patient`} /></div>
+                    </div>
+                    {full && second && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="w-[52px] text-body-3 text-text-secondary">Then</span>
+                        <div className="w-[136px]"><Select size="sm" value={pickTime(d.second_start, "5:00 PM")} onChange={(e) => update(i, { second_start: e.target.value })} options={timeOptions} aria-label={`${name} second session starts`} /></div>
+                        <span className="text-body-3 text-text-secondary">to</span>
+                        <div className="w-[136px]"><Select size="sm" value={pickTime(d.second_end, "9:00 PM")} onChange={(e) => update(i, { second_end: e.target.value })} options={timeOptions} aria-label={`${name} second session ends`} /></div>
+                        <Button size="xs" variant="ghost" onClick={() => update(i, { second_start: null, second_end: null })}>Remove</Button>
+                      </div>
+                    )}
+                    {full && !second && (
+                      <button type="button" onClick={() => update(i, { second_start: "5:00 PM", second_end: "9:00 PM" })} className="self-start text-label-3 font-medium text-text-brand hover:underline">
+                        Add a second session
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <span className="pt-1.5 text-body-2 text-text-tertiary">Closed</span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </Card>
     </div>
   );
 }
 
+type Off = { id: string; date: string; reason: string | null; session?: number | null; group_id?: string | null };
+type OffGroup = { key: string; id: string; group: string | null; from: string; to: string; reason: string | null; session: number | null };
+
+/** Days closed together (one break of several days) are shown as one line. */
+function groupOff(list: Off[]): OffGroup[] {
+  const out: OffGroup[] = [];
+  for (const b of [...list].sort((x, y) => x.date.localeCompare(y.date))) {
+    const last = out[out.length - 1];
+    if (b.group_id && last?.group === b.group_id) {
+      last.to = b.date;
+      continue;
+    }
+    out.push({ key: b.id ?? b.date, id: b.id, group: b.group_id ?? null, from: b.date, to: b.date, reason: b.reason, session: b.session ?? null });
+  }
+  return out;
+}
+
+const SESSION_LABEL: Record<string, string> = { "": "Whole day", "1": "First session only", "2": "Second session only" };
+
 function DaysOff() {
   const { doctor } = useDoctor();
   const { show } = useToast();
-  const [list, setList] = useState<{ date: string; reason: string | null }[] | null>(null);
-  const [date, setDate] = useState("");
+  const [list, setList] = useState<Off[] | null>(null);
+  const [full, setFull] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [session, setSession] = useState("");
   const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<number | null>(null);
   const [tick, setTick] = useState(0);
+  const today = isoDate();
 
   useEffect(() => {
     let live = true;
-    fetch(`/api/schedule?doctor_id=${doctor.id}`)
+    fetch("/api/schedule")
       .then((r) => r.json())
-      .then((j) => live && setList((j.blocked_dates ?? []).filter((b: { date: string }) => b.date >= isoDate()).sort((a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date))))
+      .then((j) => {
+        if (!live) return;
+        setList((j.blocked_dates ?? []).filter((b: Off) => b.date >= today));
+        setFull(j.full === true);
+      })
       .catch(() => live && setList([]));
     return () => {
       live = false;
     };
-  }, [doctor.id, tick]);
+  }, [doctor.id, tick, today]);
 
-  async function add() {
-    if (!date) return;
-    const res = await fetch("/api/schedule/blocked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, reason: reason.trim() || null }) });
-    if (!res.ok) return show({ status: "error", title: "Couldn't add the day off" });
-    show({ status: "success", title: `${fullDate(date)} is now closed for booking` });
-    setDate("");
+  const payload = (dryRun: boolean) => ({ from, to: to || from, session: session ? Number(session) : null, reason: reason.trim(), dryRun });
+
+  async function close(dryRun: boolean) {
+    if (!from) return;
+    setBusy(true);
+    const res = await fetch("/api/schedule/blocked", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload(dryRun)) });
+    const j = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) return show({ status: "error", title: "Couldn't close those days", description: j.error });
+    if (dryRun) {
+      if (j.affected > 0) return setConfirm(j.affected);
+      return close(false);
+    }
+    setConfirm(null);
+    const range = to && to !== from ? `${fullDate(from)} to ${fullDate(to)}` : fullDate(from);
+    show({
+      status: "success",
+      title: `${range} closed for booking`,
+      description: j.cancelled ? `${j.cancelled} booking${j.cancelled === 1 ? " was" : "s were"} cancelled. Patients are asked to choose a new day.` : undefined,
+    });
+    setFrom("");
+    setTo("");
+    setSession("");
     setReason("");
     setTick((t) => t + 1);
   }
-  async function remove(d: string) {
-    await fetch(`/api/schedule/blocked?date=${d}`, { method: "DELETE" });
+
+  async function open(g: OffGroup) {
+    const q = g.group ? `group=${g.group}` : g.id ? `id=${g.id}` : `date=${g.from}`;
+    const res = await fetch(`/api/schedule/blocked?${q}`, { method: "DELETE" });
+    if (!res.ok) return show({ status: "error", title: "Couldn't open it again" });
     setTick((t) => t + 1);
   }
 
+  const groups = groupOff(list ?? []);
+  const inputCls = "h-10 rounded-control border border-border-secondary bg-background-primary px-3 text-body-2 outline-none focus:border-border-brand focus:shadow-focus-brand";
+
   return (
     <div id="off" className="scroll-mt-20">
-      <Card title="Days off" description="Holidays or conferences. Patients can't book on these days.">
-        <div className="mt-4 flex flex-wrap items-end gap-2">
-          <input type="date" value={date} min={isoDate()} onChange={(e) => setDate(e.target.value)} className="h-10 rounded-control border border-border-secondary px-4 text-body-2 outline-none focus:border-border-brand focus:shadow-focus-brand" aria-label="Day off" />
-          <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (optional)" className="h-10 min-w-0 flex-1 rounded-control border border-border-secondary px-4 text-body-2 outline-none placeholder:text-text-tertiary focus:border-border-brand focus:shadow-focus-brand" aria-label="Reason" />
-          <Button size="sm" onClick={add} disabled={!date}>Add day off</Button>
+      <Card title="Days off" description="Holidays, conferences or a day you're unwell. Patients can't book then, and anyone already booked is asked to choose a new day.">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1.5 text-label-3 font-medium text-text-primary">
+            From
+            <input type="date" value={from} min={today} onChange={(e) => { setFrom(e.target.value); if (to && to < e.target.value) setTo(""); }} className={inputCls} />
+          </label>
+          <label className="flex flex-col gap-1.5 text-label-3 font-medium text-text-primary">
+            <span>Until <span className="font-normal text-text-tertiary">(optional)</span></span>
+            <input type="date" value={to} min={from || today} onChange={(e) => setTo(e.target.value)} className={inputCls} />
+          </label>
+          {full && (
+            <div className="sm:col-span-2">
+              <SegmentedControl
+                label="Close"
+                value={session}
+                onChange={setSession}
+                segments={[{ value: "", label: "Whole day" }, { value: "1", label: "First session" }, { value: "2", label: "Second session" }]}
+              />
+            </div>
+          )}
+          <div className="sm:col-span-2">
+            <TextInput label="Why" optional={!full} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={120} placeholder="Conference, Eid holiday, unwell…" hint="Patients whose booking is cancelled see this on their booking page." />
+          </div>
         </div>
-        <ul className="mt-3 flex flex-col">
+        <div className="mt-3 flex justify-end">
+          <Button size="sm" onClick={() => close(true)} loading={busy} disabled={!from || (full && !reason.trim())}>Close for booking</Button>
+        </div>
+
+        <ul className="mt-4 flex flex-col">
           {list?.length === 0 && <li className="py-2 text-body-2 text-text-tertiary">No days off coming up.</li>}
-          {list?.map((b) => (
-            <li key={b.date} className="flex items-center justify-between gap-3 border-t border-border-tertiary py-2 first:border-t-0">
-              <span className="text-body-2 text-text-primary">{fullDate(b.date)}{b.reason && <span className="text-text-secondary"> · {b.reason}</span>}</span>
-              <Button size="xs" variant="ghost" iconOnly label={`Open ${fullDate(b.date)} again`} leftIcon={<Trash2 size={16} />} onClick={() => remove(b.date)} />
+          {groups.map((g) => (
+            <li key={g.key} className="flex items-center justify-between gap-3 border-t border-border-tertiary py-2.5">
+              <span className="min-w-0 text-body-2 text-text-primary">
+                {g.from === g.to ? fullDate(g.from) : `${fullDate(g.from)} to ${fullDate(g.to)}`}
+                {g.session ? <span className="text-text-secondary"> · {SESSION_LABEL[String(g.session)].toLowerCase()}</span> : null}
+                {g.reason && <span className="text-text-secondary"> · {g.reason}</span>}
+              </span>
+              <Button size="xs" variant="ghost" iconOnly label={`Open ${fullDate(g.from)} again`} leftIcon={<Trash2 size={16} />} onClick={() => open(g)} />
             </li>
           ))}
         </ul>
       </Card>
+
+      <Modal
+        open={confirm !== null}
+        onClose={() => setConfirm(null)}
+        type="destructive"
+        title={`Cancel ${confirm} booking${confirm === 1 ? "" : "s"}?`}
+        description={`${confirm === 1 ? "One patient is" : `${confirm} patients are`} booked in that time. Their bookings will be cancelled and they'll be asked to choose a new day.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirm(null)}>Keep the days open</Button>
+            <Button variant="destructive" onClick={() => close(false)} loading={busy}>Close and cancel</Button>
+          </>
+        }
+      />
     </div>
   );
 }
