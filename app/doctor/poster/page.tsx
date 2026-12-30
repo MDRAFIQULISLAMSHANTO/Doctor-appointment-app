@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import QRCode from "qrcode";
 import { redirect } from "next/navigation";
+import { T } from "@/components/i18n/LangProvider";
 import { getDoctor } from "@/lib/doctor/server";
 import { PosterActions } from "@/components/doctor/PosterActions";
 import { Poster, hoursLines, type Day } from "@/components/doctor/Poster";
@@ -24,8 +25,8 @@ export default async function PosterPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-5 md:px-8 md:py-8">
       <div className="print:hidden">
-        <h1 className="text-h3 font-semibold text-text-primary">QR poster</h1>
-        <p className="mt-1 text-body-2 text-text-secondary">Print it for the chamber wall or the desk. Patients scan it with their phone camera and book a serial.</p>
+        <h1 className="text-h3 font-semibold text-text-primary"><T en="QR poster" bn="QR পোস্টার" /></h1>
+        <p className="mt-1 text-body-2 text-text-secondary"><T en="Print it for the chamber wall or the desk. Patients scan it with their phone camera and book a serial." bn="চেম্বারের দেয়াল বা ডেস্কের জন্য প্রিন্ট করুন। রোগীরা ফোনের ক্যামেরায় স্ক্যান করে সিরিয়াল নেবেন।" /></p>
       </div>
       <PosterActions url={url} svg={svg} slug={d.slug} name={d.name} />
 

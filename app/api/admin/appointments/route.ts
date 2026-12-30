@@ -89,10 +89,11 @@ export async function POST(req: NextRequest) {
     const { data: onNumber } = await svc
       .from("patients").select("*").eq("phone", cleanPhone).order("created_at").limit(20);
     const sameNames = ((onNumber ?? []) as { id: string; name: string | null; user_id?: string | null; managed_by?: string | null }[]).filter((p) => norm(p.name ?? "") === norm(String(patient_name ?? "")));
-    // A record inside an online account counts only if this clinic already knows
-    // it: the number on an account isn't proof of who the person is.
+    // A record inside an online account counts only if this clinic has its own
+    // copy of it (a name staff wrote). Neither the number on an account nor a
+    // booking it made proves who the person is.
     const { data: known } = sameNames.length
-      ? await svc.from("doctor_patients").select("patient_id").eq("doctor_id", doctor.id).in("patient_id", sameNames.map((p) => p.id))
+      ? await svc.from("doctor_patients").select("patient_id").eq("doctor_id", doctor.id).not("name", "is", null).in("patient_id", sameNames.map((p) => p.id))
       : { data: [] };
     const linked = new Set(((known ?? []) as { patient_id: string }[]).map((r) => r.patient_id));
     const existing = sameNames.find((p) => linked.has(p.id)) ?? sameNames.find((p) => !p.user_id && !p.managed_by);

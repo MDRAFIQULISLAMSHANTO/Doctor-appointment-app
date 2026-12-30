@@ -38,6 +38,7 @@ export default async function DoctorLayout({ children }: { children: ReactNode }
     photo_url: d.photo_url ?? null,
     plan: d.plan ?? null,
     sms_language: d.sms_language === "bn" ? "bn" : "en",
+    left_at: d.left_at ?? null,
     fees: feesOf(d as Record<string, unknown>),
     full: await has012(ctx.svc),
   };

@@ -28,6 +28,11 @@ export function LangProvider({ lang: initial, children }: { lang: Lang; children
 
 export const useLang = () => useContext(LangCtx);
 
+/** One phrase in the screen language, for places that can't call useLang. */
+export function T({ en, bn }: { en: string; bn: string }) {
+  return <>{useLang().t(en, bn)}</>;
+}
+
 /** "বাংলা" in English, "English" in Bangla. The icon shows from tablet up. */
 export function LangToggle({ className, iconAlways = false }: { className?: string; iconAlways?: boolean }) {
   const { lang, setLang } = useLang();

@@ -69,6 +69,8 @@ export async function PATCH(req: NextRequest) {
     });
     if (typeof b.published === "boolean") {
       patch.published = b.published;
+      // Publishing again is how a doctor who left comes back.
+      if (b.published) Object.assign(patch, { left_at: null, leave_reason: null });
       if (b.published && ctx.doctor.published === false) patch.published_at = new Date().toISOString();
     }
   }

@@ -202,7 +202,11 @@ export async function ensurePatient(
   const gender = input.gender && ["male", "female", "other"].includes(input.gender.toLowerCase()) ? input.gender.toLowerCase() : null;
   const own: Profile = { name, age: input.age ?? null, gender };
 
-  // 1. Someone this clinic already knows on this number, by the name it knows them by.
+  // 1. Someone this clinic already knows on this number, by the name it knows
+  //    them by. A person inside an online account counts only once the clinic
+  //    has its own copy of them (a name staff wrote). A link that exists only
+  //    because the account booked here proves nothing about who is at the desk;
+  //    staff can still pick that person from the list themselves.
   const { data: known } = await svc
     .from("doctor_patients")
     .select(`${PROFILE_COLS}, patients!inner(${PATIENT_COLS})`)
@@ -210,7 +214,9 @@ export async function ensurePatient(
     .in("patients.phone", phoneForms(phone))
     .limit(20);
   for (const r of (known ?? []) as Row[]) {
-    const p = toPatient(Array.isArray(r.patients) ? r.patients[0] : r.patients, r);
+    const raw = Array.isArray(r.patients) ? r.patients[0] : r.patients;
+    if ((raw?.user_id || raw?.managed_by) && !r.name) continue;
+    const p = toPatient(raw, r);
     if (p && sameName(p.name, name)) return p;
   }
 

@@ -45,34 +45,41 @@ async function send(to: string, body: string): Promise<{ ok: boolean; error?: st
 
 const PER_NUMBER_A_DAY = 15; // room for a family with several bookings
 
-/** Numbers aren't proven, so one number never gets more than a day's fair share. */
-async function tooMany(db: Db, to: string) {
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count } = await db.from("sms_outbox").select("id", { count: "exact", head: true }).eq("to_phone", to).eq("status", "sent").gte("created_at", since);
-  return (count ?? 0) >= PER_NUMBER_A_DAY;
-}
-
-/** Keep the message, and send it if a gateway is set up. */
+/**
+ * Keep the message, and send it if a gateway is set up. Numbers aren't proven,
+ * so one number never gets more than a day's fair share. The message is written
+ * down before counting, so several at once can't slip past; if the count fails,
+ * nothing is sent. Security notices ("number-changed", one a day per account)
+ * always go out. Needs migration 012.
+ */
 export async function queueSms(db: Db, m: { doctor_id?: string | null; appointment_id?: string | null; to: string; kind: string; body: string }) {
   try {
     const to = m.to.replace(/\D/g, "").replace(/^880(?=1)/, "0");
     if (!/^01\d{9}$/.test(to)) return;
-    const kept = await has012(db);
-    const result = kept && (await tooMany(db, to)) ? { ok: false, error: "daily-limit" } : await send(to, m.body);
-    if (!kept) return;
-    await db.from("sms_outbox").insert({
-      doctor_id: m.doctor_id ?? null,
-      appointment_id: m.appointment_id ?? null,
-      to_phone: to,
-      kind: m.kind,
-      body: m.body,
-      status: result.ok ? "sent" : result.error === "no-gateway" ? "queued" : "failed",
-      error: result.ok || result.error === "no-gateway" ? null : result.error,
+    if (!(await has012(db))) return;
+    const { data: row, error } = await db.from("sms_outbox")
+      .insert({ doctor_id: m.doctor_id ?? null, appointment_id: m.appointment_id ?? null, to_phone: to, kind: m.kind, body: m.body, status: "queued" })
+      .select("id").single();
+    if (error || !row || !smsConfigured()) return;
+
+    let result: { ok: boolean; error?: string };
+    if (m.kind !== "number-changed" && (await overLimit(db, to))) result = { ok: false, error: "daily-limit" };
+    else result = await send(to, m.body);
+    await db.from("sms_outbox").update({
+      status: result.ok ? "sent" : "failed",
+      error: result.ok ? null : result.error,
       sent_at: result.ok ? new Date().toISOString() : null,
-    });
+    }).eq("id", row.id);
   } catch {
     // A message never blocks the action that caused it.
   }
+}
+
+async function overLimit(db: Db, to: string) {
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const { count, error } = await db.from("sms_outbox").select("id", { count: "exact", head: true })
+    .eq("to_phone", to).neq("kind", "number-changed").in("status", ["queued", "sent"]).gte("created_at", since);
+  return !!error || count === null || count > PER_NUMBER_A_DAY;
 }
 
 async function load(db: Db, appointmentId: string) {
@@ -126,5 +133,21 @@ export async function notifyCancelled(db: Db, appointmentId: string, asked: Lang
   const body = byChamber
     ? pick(lang, `${d?.name} can't see patients on ${when}${reason ? ` (${reason})` : ""}. Your booking is cancelled. Choose a new day: ${linkOf(a)}`, `${d?.name} ${when} রোগী দেখতে পারবেন না${reason ? ` (${reason})` : ""}। আপনার বুকিং বাতিল হয়েছে। নতুন দিন বেছে নিন: ${linkOf(a)}`)
     : pick(lang, `Your booking with ${d?.name} on ${when} is cancelled.`, `${d?.name}-এর সাথে ${when}-এর বুকিং বাতিল হয়েছে।`);
+  await queueSms(db, { doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "cancelled", body });
+}
+
+/** The doctor left BookMyDoc: there is no new day to choose here. */
+export async function notifyLeft(db: Db, appointmentId: string, asked: Lang) {
+  const x = await load(db, appointmentId);
+  if (!x) return;
+  const { a, d, phone } = x;
+  const lang = x.own ?? asked;
+  const when = longDate(lang, a.date);
+  const call = String(d?.chamber_phone || d?.phone || "");
+  const body = pick(
+    lang,
+    `Your booking with ${d?.name} on ${when} is cancelled. The doctor no longer takes bookings on BookMyDoc.${call ? ` Call the chamber: ${call}` : ""}`,
+    `${d?.name}-এর সাথে ${when}-এর বুকিং বাতিল হয়েছে। ডাক্তার BookMyDoc-এ আর বুকিং নিচ্ছেন না।${call ? ` চেম্বারে কল করুন: ${digits(lang, call)}` : ""}`,
+  );
   await queueSms(db, { doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "cancelled", body });
 }

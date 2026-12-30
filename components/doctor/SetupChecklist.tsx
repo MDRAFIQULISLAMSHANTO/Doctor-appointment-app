@@ -1,22 +1,25 @@
 "use client";
-// "Get ready for patients": the few things that make a doctor's page worth
+// t("Get ready for patients", "রোগীর জন্য তৈরি হোন"): the few things that make a doctor's page worth
 // booking from. Shown on Today until done or hidden.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, ChevronRight, X } from "lucide-react";
+import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
+import { digits } from "@/lib/i18n";
 
 type Steps = { photo: boolean; hours: boolean; fees: boolean; chamber: boolean; shared: boolean };
 
-const STEPS: { key: keyof Steps; label: string; hint: string; href: string }[] = [
-  { key: "hours", label: "Set your chamber hours", hint: "Patients can only book the times you sit.", href: "/doctor/settings" },
-  { key: "fees", label: "Add your fees", hint: "New patient, follow-up, showing reports.", href: "/doctor/page" },
-  { key: "chamber", label: "Add your chamber address", hint: "So patients find you on the day.", href: "/doctor/page" },
-  { key: "photo", label: "Add your photo", hint: "Patients trust a face they can see.", href: "/doctor/page" },
-  { key: "shared", label: "Share your page", hint: "Print the QR poster for your chamber, or send the link.", href: "/doctor/poster" },
+const STEPS: { key: keyof Steps; label: string; hint: string; bn: [string, string]; href: string }[] = [
+  { key: "hours", label: "Set your chamber hours", hint: "Patients can only book the times you sit.", bn: ["চেম্বারের সময় দিন", "আপনি বসার সময়েই শুধু রোগীরা বুক করতে পারবেন।"], href: "/doctor/settings" },
+  { key: "fees", label: "Add your fees", hint: "New patient, follow-up, showing reports.", bn: ["ফি যোগ করুন", "নতুন রোগী, ফলো-আপ, রিপোর্ট দেখানো।"], href: "/doctor/page" },
+  { key: "chamber", label: "Add your chamber address", hint: "So patients find you on the day.", bn: ["চেম্বারের ঠিকানা দিন", "যাতে রোগীরা সেদিন খুঁজে পান।"], href: "/doctor/page" },
+  { key: "photo", label: "Add your photo", hint: "Patients trust a face they can see.", bn: ["আপনার ছবি দিন", "মুখ দেখলে রোগীরা ভরসা পান।"], href: "/doctor/page" },
+  { key: "shared", label: "Share your page", hint: "Print the QR poster for your chamber, or send the link.", bn: ["পেজ শেয়ার করুন", "চেম্বারের জন্য QR পোস্টার প্রিন্ট করুন, বা লিংক পাঠান।"], href: "/doctor/poster" },
 ];
 
 export function SetupChecklist() {
+  const { t, lang } = useLang();
   const [steps, setSteps] = useState<Steps | null>(null);
   const [hidden, setHidden] = useState(true);
 
@@ -43,10 +46,10 @@ export function SetupChecklist() {
     <section aria-labelledby="setup-title" className="w-full max-w-md rounded-16 border border-border-tertiary bg-background-primary p-4 text-left">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="setup-title" className="text-label-2 font-semibold text-text-primary">Get ready for patients</h2>
-          <p className="text-body-3 text-text-secondary">{done} of {STEPS.length} done</p>
+          <h2 id="setup-title" className="text-label-2 font-semibold text-text-primary">{t("Get ready for patients", "রোগীর জন্য তৈরি হোন")}</h2>
+          <p className="text-body-3 text-text-secondary">{t(`${done} of ${STEPS.length} done`, `${digits(lang, STEPS.length)}টির মধ্যে ${digits(lang, done)}টি হয়েছে`)}</p>
         </div>
-        <button type="button" onClick={hide} aria-label="Hide this list" className="rounded-8 p-1 text-text-tertiary hover:bg-background-hover hover:text-text-primary">
+        <button type="button" onClick={hide} aria-label={t("Hide this list", "তালিকা লুকান")} className="rounded-8 p-1 text-text-tertiary hover:bg-background-hover hover:text-text-primary">
           <X size={16} aria-hidden />
         </button>
       </div>
@@ -63,8 +66,8 @@ export function SetupChecklist() {
                   <Check size={14} aria-hidden />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cx("block text-label-3 font-medium", ok ? "text-text-tertiary line-through" : "text-text-primary")}>{s.label}</span>
-                  {!ok && <span className="block text-body-3 text-text-secondary">{s.hint}</span>}
+                  <span className={cx("block text-label-3 font-medium", ok ? "text-text-tertiary line-through" : "text-text-primary")}>{lang === "bn" ? s.bn[0] : s.label}</span>
+                  {!ok && <span className="block text-body-3 text-text-secondary">{lang === "bn" ? s.bn[1] : s.hint}</span>}
                 </span>
                 {!ok && <ChevronRight size={16} aria-hidden className="text-text-tertiary group-hover:text-text-primary" />}
               </Link>

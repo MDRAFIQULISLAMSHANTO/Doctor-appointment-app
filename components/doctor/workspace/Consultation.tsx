@@ -323,7 +323,7 @@ function Body({
     <div className="flex flex-1 flex-col xl:flex-row">
       <div className="border-b border-border-tertiary bg-background-primary px-4 py-2 xl:hidden">
         <SegmentedControl
-          label="View"
+          label={t("View", "দেখুন")}
           size="sm"
           value={tab}
           onChange={setTab}

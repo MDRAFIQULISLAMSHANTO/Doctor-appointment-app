@@ -1,5 +1,6 @@
 // Small formatting helpers for the doctor screens. Dates are the doctor's
 // local dates (the browser's), written as YYYY-MM-DD.
+import { dateOnly, digits, type Lang } from "@/lib/i18n";
 import type { Patient, VisitStatus } from "./types";
 
 export function isoDate(d = new Date()) {
@@ -74,3 +75,9 @@ export const STATUS_TYPE: Record<VisitStatus, "completed" | "pending" | "error" 
   "no-show": "error",
   "left-early": "error",
 };
+
+/** A date in the screen's language: "27 Dec 2026" or "২৭ ডিসেম্বর, ২০২৬". */
+export const dateText = (lang: Lang, iso: string | null | undefined) => (!iso ? "" : lang === "bn" ? dateOnly(lang, iso) : fullDate(iso));
+
+/** Money in the screen's language and digits. */
+export const moneyText = (lang: Lang, amount: number | null | undefined, symbol: string) => digits(lang, money(amount, symbol));

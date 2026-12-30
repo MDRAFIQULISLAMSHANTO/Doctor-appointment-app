@@ -2,6 +2,7 @@
 // INSIDE the field's box, so fields are taller than the pre-2.6 48 px. Shared by
 // Text Input, Phone Input, Select and Text Area.
 import type { ReactNode } from "react";
+import { T } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
 
 export type FieldSize = "xs" | "sm" | "md";
@@ -28,7 +29,7 @@ export function FieldLabel({
     >
       {children}
       {required && <span className="text-status-error-base" aria-hidden> *</span>}
-      {optional && <span className="text-text-tertiary font-regular"> (optional)</span>}
+      {optional && <span className="text-text-tertiary font-regular"> (<T en="optional" bn="ঐচ্ছিক" />)</span>}
     </label>
   );
 }

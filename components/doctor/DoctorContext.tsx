@@ -20,6 +20,8 @@ export type DoctorInfo = {
   photo_url?: string | null;
   plan?: string | null;
   sms_language?: "en" | "bn";
+  /** When the doctor left BookMyDoc for good. */
+  left_at?: string | null;
   /** The services and fees on the doctor's page. */
   fees: Fee[];
   /** Migration 012 is in: payments, sessions and calling work. */

@@ -216,8 +216,8 @@ export function RxWriter({
                     <span className="w-5 text-label-3 font-semibold text-text-tertiary tabular-nums">{i + 1}.</span>
                     {open ? (
                       <div className="grid min-w-0 flex-1 grid-cols-[1fr_96px] gap-2 sm:grid-cols-[1fr_110px]">
-                        <input value={m.name} onChange={(e) => setMed(i, { name: e.target.value })} className={cx(box, "h-9 font-medium")} aria-label="Medicine name" />
-                        <input value={m.dosage} onChange={(e) => setMed(i, { dosage: e.target.value })} placeholder="500 mg" className={cx(box, "h-9")} aria-label="Strength" />
+                        <input value={m.name} onChange={(e) => setMed(i, { name: e.target.value })} className={cx(box, "h-9 font-medium")} aria-label={t("Medicine name", "ওষুধের নাম")} />
+                        <input value={m.dosage} onChange={(e) => setMed(i, { dosage: e.target.value })} placeholder="500 mg" className={cx(box, "h-9")} aria-label={t("Strength", "মাত্রা")} />
                       </div>
                     ) : (
                       <button type="button" onClick={() => setOpenRow(i)} className="min-w-0 flex-1 py-1 text-left">
@@ -234,15 +234,15 @@ export function RxWriter({
                     <div className="space-y-2 border-t border-border-tertiary px-3 py-2.5 sm:pl-[60px]">
                       <ChipRow label={t("Dose", "মাত্রা")}>
                         {FREQ.map((f) => <Chip key={f} active={m.frequency === f} onClick={() => setMed(i, { frequency: m.frequency === f ? "" : f })}>{f}</Chip>)}
-                        <input value={FREQ.includes(m.frequency) ? "" : m.frequency} onChange={(e) => setMed(i, { frequency: e.target.value })} placeholder="Other" className={cx(box, "h-7 w-24 px-2 text-label-4")} aria-label="Other dose" />
+                        <input value={FREQ.includes(m.frequency) ? "" : m.frequency} onChange={(e) => setMed(i, { frequency: e.target.value })} placeholder={t("Other", "অন্য")} className={cx(box, "h-7 w-24 px-2 text-label-4")} aria-label={t("Other dose", "অন্য ডোজ")} />
                       </ChipRow>
                       <ChipRow label={t("For", "কত দিন")}>
                         {DURATION.map((d) => <Chip key={d} active={m.duration === d} onClick={() => setMed(i, { duration: m.duration === d ? "" : d })}>{d}</Chip>)}
-                        <input value={DURATION.includes(m.duration) ? "" : m.duration} onChange={(e) => setMed(i, { duration: e.target.value })} placeholder="Other" className={cx(box, "h-7 w-24 px-2 text-label-4")} aria-label="Other duration" />
+                        <input value={DURATION.includes(m.duration) ? "" : m.duration} onChange={(e) => setMed(i, { duration: e.target.value })} placeholder={t("Other", "অন্য")} className={cx(box, "h-7 w-24 px-2 text-label-4")} aria-label={t("Other duration", "অন্য মেয়াদ")} />
                       </ChipRow>
                       <ChipRow label={t("When", "কখন")}>
                         {TIMING.map((t) => <Chip key={t} active={m.instructions === t} onClick={() => setMed(i, { instructions: m.instructions === t ? "" : t })}>{t}</Chip>)}
-                        <input value={TIMING.includes(m.instructions) ? "" : m.instructions} onChange={(e) => setMed(i, { instructions: e.target.value })} placeholder="Other" className={cx(box, "h-7 w-28 px-2 text-label-4")} aria-label="Other instruction" />
+                        <input value={TIMING.includes(m.instructions) ? "" : m.instructions} onChange={(e) => setMed(i, { instructions: e.target.value })} placeholder={t("Other", "অন্য")} className={cx(box, "h-7 w-28 px-2 text-label-4")} aria-label={t("Other instruction", "অন্য নির্দেশ")} />
                       </ChipRow>
                       <div className="flex justify-end">
                         <Button size="xs" variant="tertiary" onClick={() => setOpenRow(null)}>{t("Done", "ঠিক আছে")}</Button>
@@ -335,7 +335,7 @@ export function RxWriter({
             {t("Save & next", "রেখে পরের জন")}
           </Button>
         )}
-        <Button size="sm" leftIcon={<Printer size={16} aria-hidden />} loading={saving === "print"} disabled={!!saving} onClick={() => onSave("print")} title="Save and print (Ctrl+Enter)">
+        <Button size="sm" leftIcon={<Printer size={16} aria-hidden />} loading={saving === "print"} disabled={!!saving} onClick={() => onSave("print")} title={t("Save and print (Ctrl+Enter)", "রেখে প্রিন্ট (Ctrl+Enter)")}>
           {t("Save & print", "রেখে প্রিন্ট")}
         </Button>
       </div>

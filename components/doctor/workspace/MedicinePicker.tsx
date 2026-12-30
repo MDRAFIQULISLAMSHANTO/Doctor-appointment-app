@@ -1,14 +1,17 @@
 "use client";
-// "Add medicine" box. The doctor's own medicines come first with the dose they
+// t("Add medicine", "ওষুধ যোগ করুন") box. The doctor's own medicines come first with the dose they
 // usually write, so one Enter fills the whole line.
 import { useEffect, useId, useRef, useState } from "react";
 import { Pill, Plus } from "lucide-react";
+import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
+import { digits } from "@/lib/i18n";
 import type { Medicine } from "@/lib/doctor/types";
 
 type Suggestion = Medicine & { source: "yours" | "list" | "catalog"; uses?: number; generic?: string | null; company?: string | null };
 
 export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
+  const { t, lang } = useLang();
   const listId = useId();
   const ref = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -19,7 +22,7 @@ export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
   useEffect(() => {
     if (!open) return;
     const ctrl = new AbortController();
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetch(`/api/doctor/medicines?q=${encodeURIComponent(q.trim())}`, { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : { medicines: [] }))
         .then((j) => {
@@ -29,7 +32,7 @@ export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
         .catch(() => {});
     }, 150);
     return () => {
-      clearTimeout(t);
+      clearTimeout(timer);
       ctrl.abort();
     };
   }, [q, open]);
@@ -72,8 +75,8 @@ export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
           onFocus={() => setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={onKeyDown}
-          placeholder="Add medicine: type a brand or generic name, then Enter"
-          aria-label="Add medicine"
+          placeholder={t("Add medicine: type a brand or generic name, then Enter", "ওষুধ যোগ করুন: ব্র্যান্ড বা জেনেরিক নাম লিখে Enter চাপুন")}
+          aria-label={t("Add medicine", "ওষুধ যোগ করুন")}
           role="combobox"
           aria-expanded={showList}
           aria-controls={listId}
@@ -107,7 +110,7 @@ export function MedicinePicker({ onAdd }: { onAdd: (m: Medicine) => void }) {
                   <span className="block truncate text-body-3 text-text-secondary">{[m.generic, m.company].filter(Boolean).join(" · ")}</span>
                 )}
               </span>
-              {m.source === "yours" && <span className="text-tiny text-text-tertiary">Used {m.uses}×</span>}
+              {m.source === "yours" && <span className="text-tiny text-text-tertiary">{t(`Used ${m.uses}×`, `${digits(lang, m.uses ?? 0)} বার দেওয়া`)}</span>}
             </li>
           ))}
         </ul>
