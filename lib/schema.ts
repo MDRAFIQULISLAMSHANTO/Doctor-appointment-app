@@ -31,7 +31,8 @@ export async function has014(db: Db) {
   last14 = Date.now();
   const checks = await Promise.all([
     db.from("patient_health").select("patient_id").limit(1),
-    db.from("patients").select("sms_language, health_consent_at").limit(1),
+    db.from("patients").select("sms_language, health_consent_at, phone_changed_at").limit(1),
+    db.from("doctor_patients").select("shares_health").limit(1),
     db.from("appointments").select("moved_from, hidden_by_patient").limit(1),
   ]);
   ok14 = checks.every((c) => !c.error);

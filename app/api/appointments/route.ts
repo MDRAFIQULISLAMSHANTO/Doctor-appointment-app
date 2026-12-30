@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bookSlot } from "@/lib/booking/server";
 import { getAccount } from "@/lib/patient/portal";
+import { has014 } from "@/lib/schema";
 import { notifyBooked } from "@/lib/sms";
 
 // GET /api/appointments — the signed-in patient's appointments
@@ -34,6 +35,9 @@ export async function POST(req: NextRequest) {
   const doctor_id = body.doctor_id;
   const link = await acc.svc.from("doctor_patients").upsert({ doctor_id, patient_id: person.id, shares_profile: true }, { onConflict: "doctor_id,patient_id" });
   if (link.error) await acc.svc.from("doctor_patients").upsert({ doctor_id, patient_id: person.id }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
+  // Booking while signed in is also what lets this doctor read the health
+  // details the patient wrote. Nothing else turns this on.
+  if (await has014(acc.svc)) await acc.svc.from("doctor_patients").update({ shares_health: true }).eq("doctor_id", doctor_id).eq("patient_id", person.id);
 
   await notifyBooked(acc.svc, r.appointment.id, bn ? "bn" : "en");
   return NextResponse.json({ appointment: r.appointment }, { status: 201 });

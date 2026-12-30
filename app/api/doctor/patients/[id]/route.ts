@@ -27,9 +27,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const remarks = new Map(((priv ?? []) as { prescription_id: string; remarks: string | null }[]).map((r) => [r.prescription_id, r.remarks]));
 
   const profile = (await profilesFor(ctx, [id])).get(id);
-  // What the patient wrote about their own health, only for a patient who booked
-  // this doctor themselves (the link shares their profile).
-  const told = profile?.shares_profile === true && (await has014(ctx.svc))
+  // What the patient wrote about their own health, only for a patient who was
+  // signed in when they booked this doctor. shares_profile isn't enough: older
+  // links the clinic made itself carry it too.
+  const shares = (await has014(ctx.svc))
+    && (await ctx.svc.from("doctor_patients").select("shares_health").eq("doctor_id", ctx.doctor.id).eq("patient_id", id).maybeSingle()).data?.shares_health === true;
+  const told = shares
     ? (await ctx.svc.from("patient_health").select("allergies, conditions, no_conditions").eq("patient_id", id).maybeSingle()).data
     : null;
   // The portal code lets the patient add this record to their online account.

@@ -214,10 +214,13 @@ export async function ensurePatient(
     if (p && sameName(p.name, name)) return p;
   }
 
-  // 2. The same person (same number and name) from another clinic or the
-  //    portal: link them, keeping what this clinic typed as its copy.
+  // 2. The same person (same number and name) from another clinic: link them,
+  //    keeping what this clinic typed as its copy. Records inside an online
+  //    account are left out: nobody has proved that number is theirs, so
+  //    matching it would hand this visit to whoever signed up with it. The
+  //    patient adds the new record with the portal code on the prescription.
   const { data: family } = await svc.from("patients").select(PATIENT_COLS).in("phone", phoneForms(phone)).order("created_at").limit(20);
-  let p: Row | undefined = ((family ?? []) as Row[]).find((x) => sameName(x.name, name));
+  let p: Row | undefined = ((family ?? []) as Row[]).find((x) => !x.user_id && !x.managed_by && sameName(x.name, name));
 
   // 3. Otherwise a new person on this number.
   if (!p) {

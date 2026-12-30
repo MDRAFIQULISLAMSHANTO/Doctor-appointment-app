@@ -43,13 +43,23 @@ async function send(to: string, body: string): Promise<{ ok: boolean; error?: st
   }
 }
 
+const PER_NUMBER_A_DAY = 15; // room for a family with several bookings
+
+/** Numbers aren't proven, so one number never gets more than a day's fair share. */
+async function tooMany(db: Db, to: string) {
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const { count } = await db.from("sms_outbox").select("id", { count: "exact", head: true }).eq("to_phone", to).eq("status", "sent").gte("created_at", since);
+  return (count ?? 0) >= PER_NUMBER_A_DAY;
+}
+
 /** Keep the message, and send it if a gateway is set up. */
 export async function queueSms(db: Db, m: { doctor_id?: string | null; appointment_id?: string | null; to: string; kind: string; body: string }) {
   try {
     const to = m.to.replace(/\D/g, "").replace(/^880(?=1)/, "0");
     if (!/^01\d{9}$/.test(to)) return;
-    const result = await send(to, m.body);
-    if (!(await has012(db))) return;
+    const kept = await has012(db);
+    const result = kept && (await tooMany(db, to)) ? { ok: false, error: "daily-limit" } : await send(to, m.body);
+    if (!kept) return;
     await db.from("sms_outbox").insert({
       doctor_id: m.doctor_id ?? null,
       appointment_id: m.appointment_id ?? null,
