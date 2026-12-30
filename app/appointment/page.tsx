@@ -24,7 +24,7 @@ export default function AppointmentPageWrapper() {
 
 function AppointmentPage() {
   const today = new Date();
-  const supabase = createClient();
+  const [supabase] = useState(createClient);
   const searchParams = useSearchParams();
 
   const [patient, setPatient] = useState<PatientUser | null>(null);
@@ -56,7 +56,7 @@ function AppointmentPage() {
       setAuthChecked(true);
     };
     init();
-  }, []);
+  }, [searchParams, supabase]);
 
   const loadSlots = useCallback(async (d: number) => {
     if (!doctor) return;
@@ -75,7 +75,7 @@ function AppointmentPage() {
   }, [doctor, month, year]);
 
   useEffect(() => {
-    if (selectedDate) loadSlots(selectedDate);
+    if (selectedDate) void Promise.resolve().then(() => loadSlots(selectedDate));
   }, [selectedDate, loadSlots]);
 
   const firstDay = new Date(year, month, 1).getDay();

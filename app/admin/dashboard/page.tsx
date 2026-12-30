@@ -2,6 +2,7 @@
 export const dynamic = 'force-dynamic';
 import { useState, useEffect, useCallback, Fragment } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { CURRENCIES, currencySymbol } from "@/lib/currency";
 
@@ -164,12 +165,13 @@ export default function AdminDashboard() {
   const [manualSuccess, setManualSuccess] = useState<{ appointment: Appointment; portal_credentials?: { phone: string; password: string } } | null>(null);
   const [manualError, setManualError] = useState("");
 
-  const supabase = createClient();
+  const [supabase] = useState(createClient);
+  const router = useRouter();
 
   const loadData = useCallback(async () => {
     setLoading(true);
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { window.location.href = "/admin/login"; return; }
+    if (!user) { router.replace("/admin/login"); return; }
 
     // select("*") so a not-yet-migrated column (e.g. currency) can't fail the
     // whole query and bounce a logged-in doctor back to login.
@@ -179,7 +181,7 @@ export default function AdminDashboard() {
       .eq("user_id", user.id)
       .single();
 
-    if (docErr || !doc) { window.location.href = "/admin/login"; return; }
+    if (docErr || !doc) { router.replace("/admin/login"); return; }
     setDoctor(doc);
     setSettingsForm({ name: doc.name, specialty: doc.specialty, phone: doc.phone ?? "", hospital: doc.hospital ?? "", address: doc.address ?? "", bio: doc.bio ?? "", currency: doc.currency ?? "USD" });
 
@@ -236,9 +238,9 @@ export default function AdminDashboard() {
     }
 
     setLoading(false);
-  }, []);
+  }, [supabase, router]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => { void Promise.resolve().then(loadData); }, [loadData]);
 
   const updateStatus = async (id: string, status: string) => {
     setUpdatingStatus(id);
@@ -249,7 +251,7 @@ export default function AdminDashboard() {
 
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/admin/login";
+    router.replace("/admin/login");
   };
 
   const emptyRx = (): FullRx => ({ diagnosis: "", medicines: [], notes: "", fee: "", next_date: "", next_time: "" });
@@ -1331,8 +1333,6 @@ export default function AdminDashboard() {
               const da = appointments.filter(a => a.date === ds);
               dailyCounts.push({ label: i === 0 ? "Today" : d.toLocaleDateString("en-US",{weekday:"short"}), date: ds, count: da.length, revenue: da.reduce((s,a) => s+(a.fee??0),0) });
             }
-            const maxDC = Math.max(...dailyCounts.map(m => m.count), 1);
-            const maxDR = Math.max(...dailyCounts.map(m => m.revenue), 1);
             const todayData = dailyCounts[6];
             const yesterdayData = dailyCounts[5];
 
@@ -1347,8 +1347,6 @@ export default function AdminDashboard() {
               const wa = appointments.filter(a => a.date >= wsStr && a.date <= weStr);
               weeklyCounts.push({ label: i === 0 ? "This Wk" : i === 1 ? "Last Wk" : ws.toLocaleDateString("en-US",{month:"short",day:"numeric"}), count: wa.length, revenue: wa.reduce((s,a)=>s+(a.fee??0),0) });
             }
-            const maxWC = Math.max(...weeklyCounts.map(m => m.count), 1);
-            const maxWR = Math.max(...weeklyCounts.map(m => m.revenue), 1);
             const thisWeek = weeklyCounts[3];
             const lastWeek = weeklyCounts[2];
 
@@ -1360,8 +1358,6 @@ export default function AdminDashboard() {
               const ma = appointments.filter(a => a.date?.startsWith(ym));
               monthlyCounts.push({ label: MONTHS_SHORT[d.getMonth()], count: ma.length, revenue: ma.reduce((s,a)=>s+(a.fee??0),0) });
             }
-            const maxMC = Math.max(...monthlyCounts.map(m => m.count), 1);
-            const maxMR = Math.max(...monthlyCounts.map(m => m.revenue), 1);
             const thisMonthYM = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
             const thisMonthApts = appointments.filter(a => a.date?.startsWith(thisMonthYM));
             const thisMonthRevenue = thisMonthApts.reduce((s,a)=>s+(a.fee??0),0);
@@ -1376,8 +1372,6 @@ export default function AdminDashboard() {
               const ya = appointments.filter(a => a.date?.startsWith(`${yr}`));
               yearlyCounts.push({ label: String(yr), count: ya.length, revenue: ya.reduce((s,a)=>s+(a.fee??0),0) });
             }
-            const maxYC = Math.max(...yearlyCounts.map(m => m.count), 1);
-            const maxYR = Math.max(...yearlyCounts.map(m => m.revenue), 1);
             const thisYear = yearlyCounts[3];
             const lastYear = yearlyCounts[2];
 

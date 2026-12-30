@@ -30,7 +30,7 @@ function emptyRx(): Rx { return { diagnosis: "", medicines: [], notes: "", fee: 
 export default function CheckinPage() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
-  const supabase = createClient();
+  const [supabase] = useState(createClient);
 
   const [apt, setApt] = useState<Appointment | null>(null);
   const [doctor, setDoctor] = useState<{ id: string; name: string; currency?: string } | null>(null);
@@ -82,9 +82,9 @@ export default function CheckinPage() {
     }
 
     setLoading(false);
-  }, [id]);
+  }, [id, router, supabase]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
 
   const addMed = () => setRx(r => ({ ...r, medicines: [...r.medicines, emptyMed()] }));
   const removeMed = (i: number) => setRx(r => ({ ...r, medicines: r.medicines.filter((_, j) => j !== i) }));

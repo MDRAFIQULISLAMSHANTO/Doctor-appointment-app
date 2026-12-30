@@ -2,18 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { pick } from "@/lib/i18n";
+import { getLang } from "@/lib/i18n-server";
 import { ForgotForm } from "./ForgotForm";
 
 export const metadata: Metadata = { title: "Reset password" };
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage() {
+  const lang = await getLang();
   return (
     <AuthShell
-      title="Reset your password"
-      subtitle="We'll email you a 6-digit code. Enter it with your new password."
+      title={pick(lang, "Choose a new password", "নতুন পাসওয়ার্ড নিন")}
+      subtitle={pick(lang, "We'll email you a 6-digit code. Enter it with your new password.", "ইমেইলে ৬ সংখ্যার কোড পাঠাব। সেটি ও নতুন পাসওয়ার্ড লিখুন।")}
       footer={
         <Link href="/login" className="font-medium text-text-brand hover:underline">
-          Back to sign in
+          {pick(lang, "Back to sign in", "সাইন ইনে ফিরুন")}
         </Link>
       }
     >

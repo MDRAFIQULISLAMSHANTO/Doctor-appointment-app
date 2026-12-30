@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 
 const faqs = [
   { q: "What services do you offer?", a: "We primarily focus on Physical Medicine & Rehabilitation including treatment for Arthritis, Chronic Pain, Paralysis, Stroke Rehabilitation, Cervical Spondylosis, Sports Injuries, and Occupational Therapy. Both in-person (Chittagong) and online consultations are available." },
@@ -28,10 +29,10 @@ export default function FAQ() {
             <div className="bg-[#1E6FD9] rounded-2xl p-6 text-white">
               <p className="font-semibold mb-1">Still have questions?</p>
               <p className="text-white/70 text-sm mb-4">Contact us via WhatsApp for a quick response.</p>
-              <a href="/#contact" className="inline-flex items-center gap-2 bg-white text-[#1E6FD9] rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-white/90 transition-colors">
+              <Link href="/#contact" className="inline-flex items-center gap-2 bg-white text-[#1E6FD9] rounded-full px-5 py-2.5 text-sm font-semibold hover:bg-white/90 transition-colors">
                 Contact Us
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>
-              </a>
+              </Link>
             </div>
           </div>
 

@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isEmail, isPlaceholderEmail } from "@/lib/auth/identity";
+import { passwordProblem } from "@/lib/auth/password";
 import { createServiceClient } from "@/lib/supabase/server";
 import { isReservedSlug } from "@/lib/slugs";
 
 // POST /api/auth/doctor/register
 // body: { email, password, name, specialty, phone, hospital, address, city, bio, photo_url, logo_url, theme_color }
 export async function POST(req: NextRequest) {
-  const { email, password, name, specialty, phone, hospital, address, city, bio, photo_url, logo_url, theme_color } = await req.json();
+  const { email, password, name, specialty, phone, hospital, address, city, bio, photo_url, logo_url, theme_color } = await req.json().catch(() => ({}));
 
   if (!email || !password || !name || !specialty) {
     return NextResponse.json({ error: "Email, password, name and specialty required" }, { status: 400 });
@@ -14,6 +15,12 @@ export async function POST(req: NextRequest) {
   if (typeof email !== "string" || !isEmail(email) || isPlaceholderEmail(email)) {
     return NextResponse.json({ error: "Enter a real email address, like name@gmail.com." }, { status: 400 });
   }
+
+  const admin = process.env.SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+  if (admin && email.trim().toLowerCase() === admin) return NextResponse.json({ error: "That email can't be used." }, { status: 400 });
+  const weak = passwordProblem(String(password));
+  if (weak) return NextResponse.json({ error: weak, field: "password" }, { status: 400 });
+  if (typeof name !== "string" || typeof specialty !== "string") return NextResponse.json({ error: "Enter your name and specialty." }, { status: 400 });
 
   const supabase = createServiceClient();
 
@@ -25,9 +32,9 @@ export async function POST(req: NextRequest) {
 
   if (authError) {
     if (authError.message.includes("already")) {
-      return NextResponse.json({ error: "Email already registered" }, { status: 409 });
+      return NextResponse.json({ error: "This email already has an account.", field: "email", code: "taken" }, { status: 409 });
     }
-    return NextResponse.json({ error: authError.message }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't make the account. Try again." }, { status: 500 });
   }
 
   const cleanName = name
@@ -66,7 +73,7 @@ export async function POST(req: NextRequest) {
 
   if (doctorError) {
     await supabase.auth.admin.deleteUser(authData.user.id);
-    return NextResponse.json({ error: doctorError.message }, { status: 500 });
+    return NextResponse.json({ error: "Couldn't make the account. Try again." }, { status: 500 });
   }
 
   return NextResponse.json({ success: true, slug }, { status: 201 });

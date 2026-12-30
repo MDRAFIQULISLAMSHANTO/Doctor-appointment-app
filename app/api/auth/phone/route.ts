@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient as createPlainClient } from "@supabase/supabase-js";
+import { isPlaceholderEmail, PLACEHOLDER_DOMAIN } from "@/lib/auth/identity";
+import { fail, getAccount, signedOut } from "@/lib/patient/portal";
+import { numberTaken, TAKEN } from "@/lib/patient/signup";
+import { has014 } from "@/lib/schema";
+import { queueSms } from "@/lib/sms";
+import { bdMobile } from "@/lib/staff";
+import { digits, phoneText } from "@/lib/i18n";
+
+// POST /api/auth/phone  body: { phone, password } → { phone }
+// A patient changes the number they sign in with. Bookings, visits and the
+// Patient ID stay the same. The password is asked again, and the old number is
+// told, so a phone left unlocked can't quietly lose its account.
+export async function POST(req: NextRequest) {
+  const acc = await getAccount();
+  if (!acc) return signedOut();
+  if (!acc.me || !acc.user.email) return fail("Finish your profile first.", 404);
+  const body = await req.json().catch(() => ({}));
+  const phone = bdMobile(body?.phone);
+  if (!phone) return fail("Enter a mobile number, like 01712-345678.");
+  const old = String(acc.me.phone ?? "");
+  if (bdMobile(old) === phone) return fail("That's already your number.");
+
+  // Check the password on a throwaway client, so the session is untouched.
+  const probe = createPlainClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error: wrong } = await probe.auth.signInWithPassword({ email: acc.user.email, password: typeof body?.password === "string" ? body.password : "" });
+  if (wrong) return fail("Your password isn't right.");
+  await probe.auth.signOut();
+
+  const taken = () => NextResponse.json({ error: TAKEN, code: "taken" }, { status: 409 });
+  try {
+    if (await numberTaken(acc.svc, phone, acc.me.id)) return taken();
+  } catch {
+    return fail("Couldn't change the number. Try again.", 500);
+  }
+
+  const { error } = await acc.svc.from("patients").update({ phone }).eq("id", acc.me.id).eq("user_id", acc.user.id);
+  if (error) return error.code === "23505" ? taken() : fail("Couldn't change the number. Try again.", 500);
+
+  // Accounts without an email sign in through an address made from the number.
+  if (isPlaceholderEmail(acc.user.email)) {
+    const { error: authError } = await acc.svc.auth.admin.updateUserById(acc.user.id, { email: `${phone}${PLACEHOLDER_DOMAIN}`, email_confirm: true });
+    if (authError) {
+      await acc.svc.from("patients").update({ phone: old }).eq("id", acc.me.id).eq("user_id", acc.user.id);
+      return /already|exists|registered/i.test(authError.message) ? taken() : fail("Couldn't change the number. Try again.", 500);
+    }
+  }
+
+  const own = (await has014(acc.svc)) ? (await acc.svc.from("patients").select("sms_language").eq("id", acc.me.id).maybeSingle()).data?.sms_language : null;
+  const bn = (own ?? body?.lang) === "bn";
+  await queueSms(acc.svc, {
+    to: old,
+    kind: "number-changed",
+    body: bn
+      ? `আপনার BookMyDoc নম্বর বদলে ${digits("bn", phoneText(phone))} করা হয়েছে। আপনি না করে থাকলে চেম্বারে জানান।`
+      : `Your BookMyDoc number was changed to ${phoneText(phone)}. If this wasn't you, tell the chamber.`,
+  });
+  return NextResponse.json({ phone });
+}

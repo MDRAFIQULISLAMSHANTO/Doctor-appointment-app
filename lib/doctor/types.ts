@@ -11,6 +11,8 @@ export type Patient = {
   gender: Gender | null;
   allergies?: string | null;
   blood_group?: string | null;
+  /** What the patient wrote in their own account; the clinic can't change it. */
+  told?: { allergies: string | null; conditions: string | null; no_conditions: boolean } | null;
   /** Printed on prescriptions so the patient can add this record online. */
   portal_code?: string | null;
 };

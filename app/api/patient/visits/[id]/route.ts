@@ -6,8 +6,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { freeSlot } from "@/lib/booking/desk";
 import { CHANGE_CUTOFF_MINUTES, minutesUntil } from "@/lib/booking/manage";
 import { fail, getAccount, signedOut } from "@/lib/patient/portal";
-import { has012 } from "@/lib/schema";
+import { has012, has014 } from "@/lib/schema";
 import { notifyCancelled } from "@/lib/sms";
+
+// PATCH /api/patient/visits/:id { hidden: true } → take a cancelled booking off
+// this account's list. The chamber's own record isn't touched.
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const acc = await getAccount();
+  if (!acc) return signedOut();
+  const { id } = await params;
+  const body = await req.json().catch(() => ({}));
+  const ids = acc.people.map((p) => p.id);
+  if (body?.hidden !== true || !ids.length || !/^[0-9a-f-]{36}$/i.test(id)) return fail("That booking wasn't found.", 404);
+  if (!(await has014(acc.svc))) return fail("This opens after the next update.", 503);
+  const { data, error } = await acc.svc.from("appointments").update({ hidden_by_patient: true }).eq("id", id).in("patient_id", ids).eq("status", "cancelled").select("id");
+  if (error) return fail("Couldn't remove it. Try again.", 500);
+  if (!data?.length) return fail("Only cancelled bookings can be removed from the list.", 409);
+  return NextResponse.json({ ok: true });
+}
 
 const REASONS = new Set(["better", "cant-make-it", "mistake", "other-doctor", "other"]);
 

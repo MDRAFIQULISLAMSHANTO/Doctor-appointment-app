@@ -7,7 +7,7 @@
 import "server-only";
 import type { createServiceClient } from "@/lib/supabase/server";
 import { has012 } from "@/lib/schema";
-import { longDate, pick, time, digits, type Lang } from "@/lib/i18n";
+import { isLang, longDate, pick, time, digits, type Lang } from "@/lib/i18n";
 
 type Db = ReturnType<typeof createServiceClient>;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -66,22 +66,25 @@ export async function queueSms(db: Db, m: { doctor_id?: string | null; appointme
 }
 
 async function load(db: Db, appointmentId: string) {
-  const { data } = await db.from("appointments").select("*, doctors(*), patients(name, phone)").eq("id", appointmentId).maybeSingle();
+  const { data } = await db.from("appointments").select("*, doctors(*), patients(*)").eq("id", appointmentId).maybeSingle();
   if (!data) return null;
   const a = data as Row;
   const d = (Array.isArray(a.doctors) ? a.doctors[0] : a.doctors) as Row | null;
   const p = (Array.isArray(a.patients) ? a.patients[0] : a.patients) as Row | null;
   const phone = String(a.guest_phone || p?.phone || "");
-  return { a, d, phone };
+  // The language the patient chose for messages wins over the screen it came from.
+  const own: Lang | null = isLang(p?.sms_language) ? p.sms_language : null;
+  return { a, d, phone, own };
 }
 
 const linkOf = (a: Row) => (a.manage_token ? `${SITE}/b/${a.manage_token}` : `${SITE}/patient`);
 
 /** "Booked with Dr. X, Monday 28 December, serial 4. Come at 6:00 PM. <link>" */
-export async function notifyBooked(db: Db, appointmentId: string, lang: Lang) {
+export async function notifyBooked(db: Db, appointmentId: string, asked: Lang) {
   const x = await load(db, appointmentId);
   if (!x) return;
   const { a, d, phone } = x;
+  const lang = x.own ?? asked;
   const when = `${longDate(lang, a.date)}, ${time(lang, a.time_slot)}`;
   const body =
     a.visit_type === "online"
@@ -91,10 +94,11 @@ export async function notifyBooked(db: Db, appointmentId: string, lang: Lang) {
 }
 
 /** Moved by the patient or the chamber. */
-export async function notifyMoved(db: Db, appointmentId: string, lang: Lang, byChamber: boolean) {
+export async function notifyMoved(db: Db, appointmentId: string, asked: Lang, byChamber: boolean) {
   const x = await load(db, appointmentId);
   if (!x) return;
   const { a, d, phone } = x;
+  const lang = x.own ?? asked;
   const when = `${longDate(lang, a.date)}, ${time(lang, a.time_slot)}`;
   const body = byChamber
     ? pick(lang, `${d?.name}'s chamber moved your booking to ${when}, serial ${a.serial_number}. To change it: ${linkOf(a)}`, `${d?.name}-এর চেম্বার আপনার বুকিং ${when}-এ সরিয়েছে, সিরিয়াল ${digits(lang, a.serial_number)}। বদলাতে: ${linkOf(a)}`)
@@ -103,10 +107,11 @@ export async function notifyMoved(db: Db, appointmentId: string, lang: Lang, byC
 }
 
 /** Cancelled; when the chamber cancelled, the patient can choose a new day. */
-export async function notifyCancelled(db: Db, appointmentId: string, lang: Lang, byChamber: boolean, reason?: string | null) {
+export async function notifyCancelled(db: Db, appointmentId: string, asked: Lang, byChamber: boolean, reason?: string | null) {
   const x = await load(db, appointmentId);
   if (!x) return;
   const { a, d, phone } = x;
+  const lang = x.own ?? asked;
   const when = longDate(lang, a.date);
   const body = byChamber
     ? pick(lang, `${d?.name} can't see patients on ${when}${reason ? ` (${reason})` : ""}. Your booking is cancelled. Choose a new day: ${linkOf(a)}`, `${d?.name} ${when} রোগী দেখতে পারবেন না${reason ? ` (${reason})` : ""}। আপনার বুকিং বাতিল হয়েছে। নতুন দিন বেছে নিন: ${linkOf(a)}`)

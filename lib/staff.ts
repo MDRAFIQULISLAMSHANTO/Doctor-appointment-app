@@ -20,7 +20,7 @@ export function newInvite() {
 
 /** 01XXXXXXXXX, or "" if it isn't a Bangladeshi mobile number. */
 export function bdMobile(v: unknown) {
-  const d = String(v ?? "").replace(/\D/g, "").replace(/^880/, "0").replace(/^88(?=01)/, "");
+  const d = String(v ?? "").replace(/\D/g, "").replace(/^880/, "0").replace(/^88(?=01)/, "").replace(/^(?=1\d{9}$)/, "0");
   return /^01[3-9]\d{8}$/.test(d) ? d : "";
 }
 

@@ -12,10 +12,16 @@ import { normaliseMedicines } from "@/lib/doctor/types";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 
-export const DOCTOR_COLS = "id, name, specialty, slug, hospital, address, city, phone, theme_color";
+export const DOCTOR_COLS = "id, name, specialty, slug, hospital, address, city, phone, theme_color, active";
+/** With migration 012: the chamber's own details, and whether the page is open. */
+export const DOCTOR_COLS_12 = `${DOCTOR_COLS}, chamber_name, landmark, area, district, chamber_phone, map_url, published, bookings_paused, left_at`;
 const PERSON_COLS = "id, patient_code, name, phone, age, gender, user_id";
 
-export type PortalDoctor = { id: string; name: string; specialty: string | null; slug: string; hospital: string | null; address: string | null; city: string | null; phone: string | null; theme_color: string | null };
+export type PortalDoctor = {
+  id: string; name: string; specialty: string | null; slug: string; theme_color: string | null;
+  hospital: string | null; address: string | null; city: string | null; phone: string | null;
+  chamber: string | null; landmark: string | null; map_url: string | null; bookable: boolean;
+};
 export type PortalPerson = { id: string; patient_code: string | null; name: string; phone: string; age: number | null; gender: "male" | "female" | "other" | null; self: boolean };
 
 export async function getAccount() {
@@ -55,7 +61,14 @@ function toPerson(p: Row, self: boolean): PortalPerson {
 }
 
 export const toDoctor = (d: Row | null | undefined): PortalDoctor | null =>
-  d ? { id: d.id, name: d.name, specialty: d.specialty ?? null, slug: d.slug, hospital: d.hospital ?? null, address: d.address ?? null, city: d.city ?? null, phone: d.phone ?? null, theme_color: d.theme_color ?? null } : null;
+  d
+    ? {
+        id: d.id, name: d.name, specialty: d.specialty ?? null, slug: d.slug, theme_color: d.theme_color ?? null,
+        hospital: d.hospital ?? null, address: d.address ?? null, city: d.city ?? null, phone: d.chamber_phone || d.phone || null,
+        chamber: d.chamber_name || d.hospital || null, landmark: d.landmark ?? null, map_url: d.map_url ?? null,
+        bookable: d.active !== false && d.published !== false && d.bookings_paused !== true && !d.left_at,
+      }
+    : null;
 
 export function toPortalVisit(a: Row) {
   return {
@@ -67,6 +80,17 @@ export function toPortalVisit(a: Row) {
     serial_number: (a.serial_number ?? null) as number | null,
     service: (a.service ?? null) as string | null,
     visit_type: (a.visit_type ?? null) as string | null,
+    fee: (a.fee ?? null) as number | null,
+    session: (a.session ?? 1) as number,
+    by_chamber: a.is_manual === true,
+    token: (a.manage_token ?? null) as string | null,
+    moved_from: (a.moved_from ?? null) as string | null,
+    cancelled_by: (a.cancelled_by ?? null) as string | null,
+    cancel_reason: (a.cancel_reason ?? null) as string | null,
+    called: !!a.called_at || a.status === "in-consultation",
+    /** Today only: the last serial called in, and how many are waiting ahead. */
+    last_called: null as number | null,
+    ahead: null as number | null,
     doctor: toDoctor(a.doctors),
   };
 }
@@ -85,6 +109,7 @@ export function toPortalRx(r: Row) {
     medicines: normaliseMedicines(r.medicines),
     vitals: (r.vitals ?? null) as Record<string, string> | null,
     next_appointment_date: (r.next_appointment_date ?? null) as string | null,
+    edited: !!r.edited_at,
     file_url: (r.file_url ?? null) as string | null,
     doctor: toDoctor(r.doctors),
   };
@@ -92,3 +117,36 @@ export function toPortalRx(r: Row) {
 
 export type PortalVisit = ReturnType<typeof toPortalVisit>;
 export type PortalRx = ReturnType<typeof toPortalRx>;
+
+/** What the account holder told us, and what their doctors recorded. */
+export type PortalHealth = {
+  allergies: string | null;
+  conditions: string | null;
+  no_conditions: boolean;
+  recorded: { allergies: string; doctor: string }[];
+};
+
+/**
+ * The line at the chamber today: the last serial called in, and how many
+ * people are waiting ahead. Only numbers, never who they are.
+ */
+export async function addTodaysLine(svc: Account["svc"], visits: PortalVisit[], today: string) {
+  const mine = visits.filter((v) => v.date === today && v.doctor && ["scheduled", "checked-in", "in-consultation"].includes(v.status));
+  if (!mine.length) return;
+  const { data } = await svc
+    .from("appointments")
+    .select("id, doctor_id, session, serial_number, status, called_at, emergency")
+    .in("doctor_id", [...new Set(mine.map((v) => v.doctor!.id))])
+    .eq("date", today)
+    .limit(1000);
+  const rows = (data ?? []) as Row[];
+  for (const v of mine) {
+    const line = rows.filter((r) => r.doctor_id === v.doctor!.id && (r.session ?? 1) === v.session);
+    const called = line.filter((r) => r.called_at && r.serial_number !== null).sort((a, b) => String(b.called_at).localeCompare(String(a.called_at)));
+    v.last_called = (called[0]?.serial_number ?? null) as number | null;
+    const self = line.find((r) => r.id === v.id);
+    if (v.status === "checked-in" && self && !self.emergency) {
+      v.ahead = line.filter((r) => r.id !== v.id && r.status === "checked-in" && (r.emergency || (r.serial_number ?? 1e9) < (v.serial_number ?? 1e9))).length;
+    }
+  }
+}

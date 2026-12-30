@@ -93,6 +93,13 @@ export function PatientHeader({
               </button>
             )
           )}
+          {patient.told?.allergies && (
+            <span className="inline-flex items-center gap-1 rounded-6 bg-status-error-lighter px-2 py-0.5 text-label-4 font-medium text-status-error-dark">
+              <AlertTriangle size={12} aria-hidden /> {t("Patient says allergic to", "রোগী বলেছেন অ্যালার্জি")}: {patient.told.allergies}
+            </span>
+          )}
+          {patient.told?.conditions && <span className="rounded-6 bg-background-tertiary px-2 py-0.5 text-label-4 font-medium text-text-primary">{t("Long-term", "দীর্ঘদিনের রোগ")}: {patient.told.conditions}</span>}
+          {patient.told?.no_conditions && <span className="text-body-3 text-text-secondary">{t("Says no long-term conditions", "রোগী বলেছেন দীর্ঘদিনের রোগ নেই")}</span>}
           {visit?.status === "cancelled" && visit.cancel_reason && <span className="text-body-3 text-text-secondary">{reasonText(lang, visit.cancel_reason, true)}</span>}
           {visit?.problem_text && <span className="min-w-0 text-body-3 text-text-secondary sm:truncate">“{visit.problem_text}”</span>}
         </div>
@@ -140,6 +147,7 @@ export function PatientHeader({
 
 function EditPatient({ open, onClose, patient, onSaved }: { open: boolean; onClose: () => void; patient: Patient; onSaved: (p: Patient) => void }) {
   const { show } = useToast();
+  const { t } = useLang();
   // Mounted only while open, so it starts from the current details.
   const [f, setF] = useState({ name: patient.name, age: patient.age?.toString() ?? "", gender: patient.gender ?? "", blood_group: patient.blood_group ?? "", allergies: patient.allergies ?? "" });
   const [saving, setSaving] = useState(false);
@@ -154,9 +162,9 @@ function EditPatient({ open, onClose, patient, onSaved }: { open: boolean; onClo
     });
     const json = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!res.ok) return show({ status: "error", title: "Couldn't save", description: json.error });
+    if (!res.ok) return show({ status: "error", title: t("Couldn't save. Try again.", "রাখা যায়নি। আবার চেষ্টা করুন।") });
     onSaved(json.patient);
-    show({ status: "success", title: "Patient details saved" });
+    show({ status: "success", title: t("Patient details saved", "রোগীর তথ্য রাখা হয়েছে") });
     onClose();
   }
 
@@ -165,24 +173,24 @@ function EditPatient({ open, onClose, patient, onSaved }: { open: boolean; onClo
       open={open}
       onClose={onClose}
       size="md"
-      title="Patient details"
-      description={patient.patient_code ? `Patient ID ${patient.patient_code}` : undefined}
+      title={t("Patient details", "রোগীর তথ্য")}
+      description={patient.patient_code ? t(`Patient ID ${patient.patient_code}`, `রোগী আইডি ${patient.patient_code}`) : undefined}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} loading={saving}>{saving ? "Saving…" : "Save"}</Button>
+          <Button variant="secondary" onClick={onClose}>{t("Back", "ফিরে যান")}</Button>
+          <Button onClick={save} loading={saving}>{t("Save", "রাখুন")}</Button>
         </>
       }
     >
       <div className="mt-2 flex flex-col gap-3">
-        <TextInput label="Full name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <TextInput label={t("Full name", "পুরো নাম")} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <div className="grid grid-cols-[110px_1fr] items-center gap-3">
-          <TextInput label="Age" inputMode="numeric" value={f.age} onChange={(e) => setF({ ...f, age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
-          <SegmentedControl label="Sex" fullWidth value={f.gender} onChange={(v) => setF({ ...f, gender: v })} segments={[{ value: "male", label: "Male" }, { value: "female", label: "Female" }, { value: "other", label: "Other" }]} />
+          <TextInput label={t("Age", "বয়স")} inputMode="numeric" value={f.age} onChange={(e) => setF({ ...f, age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
+          <SegmentedControl label={t("Sex", "লিঙ্গ")} fullWidth value={f.gender} onChange={(v) => setF({ ...f, gender: v })} segments={[{ value: "male", label: t("Male", "পুরুষ") }, { value: "female", label: t("Female", "নারী") }, { value: "other", label: t("Other", "অন্যান্য") }]} />
         </div>
-        <Select label="Blood group" value={f.blood_group} onChange={(e) => setF({ ...f, blood_group: e.target.value })} placeholder="Not known" options={BLOOD.map((b) => ({ value: b, label: b }))} />
-        <TextInput label="Allergies" value={f.allergies} onChange={(e) => setF({ ...f, allergies: e.target.value })} placeholder="e.g. Penicillin, sulfa drugs" optional />
-        <p className="text-body-3 text-text-secondary">Phone: {phoneLabel(patient.phone)}. To change the phone, ask the patient to update it in their account.</p>
+        <Select label={t("Blood group", "রক্তের গ্রুপ")} value={f.blood_group} onChange={(e) => setF({ ...f, blood_group: e.target.value })} placeholder={t("Not known", "জানা নেই")} options={BLOOD.map((b) => ({ value: b, label: b }))} />
+        <TextInput label={t("Allergies", "অ্যালার্জি")} value={f.allergies} onChange={(e) => setF({ ...f, allergies: e.target.value })} placeholder="e.g. Penicillin, sulfa drugs" optional />
+        <p className="text-body-3 text-text-secondary">{t(`Phone: ${phoneLabel(patient.phone)}. To change it, ask the patient to update it in their account.`, `ফোন: ${phoneLabel(patient.phone)}। বদলাতে রোগীকে নিজের অ্যাকাউন্ট থেকে বদলাতে বলুন।`)}</p>
       </div>
     </Modal>
   );

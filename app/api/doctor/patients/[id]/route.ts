@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { has014 } from "@/lib/schema";
 import { bad, doctorHasPatient, getDoctor, profilesFor, toPatient, toRx, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 
 // GET /api/doctor/patients/:id → the patient, their visits and prescriptions with this doctor.
@@ -26,12 +27,17 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const remarks = new Map(((priv ?? []) as { prescription_id: string; remarks: string | null }[]).map((r) => [r.prescription_id, r.remarks]));
 
   const profile = (await profilesFor(ctx, [id])).get(id);
+  // What the patient wrote about their own health, only for a patient who booked
+  // this doctor themselves (the link shares their profile).
+  const told = profile?.shares_profile === true && (await has014(ctx.svc))
+    ? (await ctx.svc.from("patient_health").select("allergies, conditions, no_conditions").eq("patient_id", id).maybeSingle()).data
+    : null;
   // The portal code lets the patient add this record to their online account.
   // Only the clinic that created the record prints it, and only while nobody
   // has the record yet.
   const portal_code = p.created_by_doctor_id === ctx.doctor.id && !p.user_id && !p.managed_by ? (p.claim_code ?? null) : null;
   return NextResponse.json({
-    patient: { ...toPatient(p, profile)!, portal_code },
+    patient: { ...toPatient(p, profile)!, told, portal_code },
     visits: (visits.data ?? []).map((v: Parameters<typeof toVisit>[0]) => toVisit(v, profile)),
     prescriptions: (rx.data ?? []).map((r: Parameters<typeof toRx>[0]) => ({ ...toRx(r), private_remarks: remarks.get(r.id) ?? null })),
     linked: true,

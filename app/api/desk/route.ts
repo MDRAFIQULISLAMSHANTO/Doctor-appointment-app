@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
   const full = await has012(db);
   const now = clinicNow();
   const sp = req.nextUrl.searchParams;
-  const cols = full ? COLS : BASIC;
+  const cols: string = full ? COLS : BASIC;
 
   const phone = sp.get("phone");
   if (phone !== null) {

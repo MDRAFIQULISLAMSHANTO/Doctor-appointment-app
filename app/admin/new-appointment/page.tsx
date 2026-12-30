@@ -32,7 +32,7 @@ type Medication = { name: string; dose: string; frequency: string; duration: str
 
 export default function NewAppointmentPage() {
   const router = useRouter();
-  const supabase = createClient();
+  const [supabase] = useState(createClient);
 
   const [doctor, setDoctor] = useState<Doctor | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
@@ -83,7 +83,7 @@ export default function NewAppointmentPage() {
       setAuthChecked(true);
     };
     init();
-  }, []);
+  }, [router, supabase]);
 
   const cur = currencySymbol(doctor?.currency);
 
