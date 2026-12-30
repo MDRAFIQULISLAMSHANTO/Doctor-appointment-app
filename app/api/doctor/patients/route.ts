@@ -18,20 +18,21 @@ export async function GET(req: NextRequest) {
     .not("patient_id", "is", null)
     .order("date", { ascending: false })
     .limit(5000);
-  const stats = new Map<string, { visits: number; last: string | null }>();
+  const stats = new Map<string, { visits: number; missed: number; last: string | null }>();
   for (const a of (apts ?? []) as { patient_id: string; date: string; status: string }[]) {
-    const s = stats.get(a.patient_id) ?? { visits: 0, last: null };
+    const s = stats.get(a.patient_id) ?? { visits: 0, missed: 0, last: null };
     if (a.status === "checked-out") {
       s.visits++;
       if (!s.last) s.last = a.date;
     }
+    if (a.status === "no-show") s.missed++;
     stats.set(a.patient_id, s);
   }
 
   const patients = links
     .map(({ patient: p, first_visit }) => {
       const s = stats.get(p.id);
-      return { ...p, first_visit, visits: s?.visits ?? 0, last_visit: s?.last ?? null };
+      return { ...p, first_visit, visits: s?.visits ?? 0, missed: s?.missed ?? 0, last_visit: s?.last ?? null };
     })
     .sort((a, b) => (b.last_visit ?? b.first_visit ?? "").localeCompare(a.last_visit ?? a.first_visit ?? ""))
     .slice(0, 300);

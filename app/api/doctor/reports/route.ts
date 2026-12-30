@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
   ]);
 
   type V = { id: string; date: string; time_slot: string; status: string; fee: number | null; paid_amount?: number | null; paid_method?: string | null; patient_id: string | null; is_manual: boolean | null; guest_name: string | null; patients: unknown };
-  const rows = (visits.data ?? []) as V[];
+  const rows = (visits.data ?? []) as unknown as V[];
   const profiles = await profilesFor(ctx, rows.map((v) => v.patient_id));
   return NextResponse.json({
     visits: rows.map((v) => {

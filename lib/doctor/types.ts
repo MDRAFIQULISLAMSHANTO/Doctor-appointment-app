@@ -68,7 +68,14 @@ export type Prescription = {
   next_appointment_date: string | null;
   vitals: Vitals | null;
   created_at: string;
+  /** Changed after it was first saved; the earlier version is kept. */
+  edited_at?: string | null;
+  /** For the doctor only: never printed or shown to the patient. */
+  private_remarks?: string | null;
 };
+
+/** A prescription the doctor saved to use again. */
+export type RxSet = { id: string; name: string; medicines: Medicine[]; investigations: string | null; advice: string | null };
 
 export type PatientHistory = {
   patient: Patient;

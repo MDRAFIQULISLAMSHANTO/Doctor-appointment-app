@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { BarChart3, CalendarDays, ExternalLink, Globe, LifeBuoy, LogOut, Menu, Plus, Settings, Stethoscope, UserPlus, Users, Wallet } from "lucide-react";
 import { Button, MobileTabBar, isActive, type NavItem } from "@/components/ds";
+import { LangToggle, useLang } from "@/components/i18n/LangProvider";
 import { Logo } from "@/components/Logo";
 import { cx } from "@/lib/cx";
 import { createClient } from "@/lib/supabase/client";
@@ -14,23 +15,25 @@ import { NewVisitModal } from "./NewVisitModal";
 import { PatientSearch } from "./PatientSearch";
 import { MORE_PATHS } from "./pages/More";
 
-const NAV: NavItem[] = [
-  { href: "/doctor", label: "Today", icon: <Stethoscope />, exact: true },
-  { href: "/doctor/appointments", label: "Bookings", icon: <CalendarDays /> },
-  { href: "/doctor/patients", label: "Patients", icon: <Users /> },
-  { href: "/doctor/reports", label: "Reports", icon: <BarChart3 /> },
-  { href: "/doctor/page", label: "My page", icon: <Globe /> },
-  { href: "/doctor/team", label: "Assistant", icon: <UserPlus /> },
-  { href: "/doctor/plan", label: "Plan", icon: <Wallet /> },
-  { href: "/doctor/settings", label: "Settings", icon: <Settings /> },
+type Item = NavItem & { bn: string };
+const NAV: Item[] = [
+  { href: "/doctor", label: "Today", bn: "আজ", icon: <Stethoscope />, exact: true },
+  { href: "/doctor/appointments", label: "Bookings", bn: "বুকিং", icon: <CalendarDays /> },
+  { href: "/doctor/patients", label: "Patients", bn: "রোগী", icon: <Users /> },
+  { href: "/doctor/reports", label: "Reports", bn: "রিপোর্ট", icon: <BarChart3 /> },
+  { href: "/doctor/page", label: "My page", bn: "আমার পেজ", icon: <Globe /> },
+  { href: "/doctor/team", label: "Assistant", bn: "সহকারী", icon: <UserPlus /> },
+  { href: "/doctor/plan", label: "Plan", bn: "প্ল্যান", icon: <Wallet /> },
+  { href: "/doctor/settings", label: "Settings", bn: "সেটিংস", icon: <Settings /> },
 ];
 
 /** Phones: four tabs and "More" (which lists the rest). */
-const PHONE_NAV: NavItem[] = [...NAV.slice(0, 4), { href: "/doctor/more", label: "More", icon: <Menu /> }];
+const PHONE_NAV: Item[] = [...NAV.slice(0, 4), { href: "/doctor/more", label: "More", bn: "আরও", icon: <Menu /> }];
 
 export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { t } = useLang();
   const params = useSearchParams();
   const [opened, setNewOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -40,8 +43,8 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
   // "N" anywhere (not while typing) starts a walk-in.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
       if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
         setNewOpen(true);
@@ -78,19 +81,19 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
                   )}
                 >
                   <span className="flex [&>svg]:size-5" aria-hidden>{item.icon}</span>
-                  {item.label}
+                  {t(item.label, item.bn)}
                 </Link>
               );
             })}
           </nav>
           <div className="flex flex-col items-center gap-1">
-            <Link href="/doctor/help" className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" title="Help" aria-label="Help">
+            <Link href="/doctor/help" className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" title={t("Help", "সাহায্য")} aria-label={t("Help", "সাহায্য")}>
               <LifeBuoy size={18} aria-hidden />
             </Link>
-            <a href={`/${doctor.slug}`} target="_blank" rel="noreferrer" className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" title="Your public page" aria-label="Open your public booking page">
+            <a href={`/${doctor.slug}`} target="_blank" rel="noreferrer" className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" title={t("Your public page", "আপনার পাবলিক পেজ")} aria-label={t("Open your public booking page", "আপনার পাবলিক বুকিং পেজ খুলুন")}>
               <ExternalLink size={18} aria-hidden />
             </a>
-            <button type="button" onClick={signOut} className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover hover:text-status-error-dark" title="Sign out" aria-label="Sign out">
+            <button type="button" onClick={signOut} className="grid size-10 place-items-center rounded-control text-icon-secondary hover:bg-background-hover hover:text-status-error-dark" title={t("Sign out", "সাইন আউট")} aria-label={t("Sign out", "সাইন আউট")}>
               <LogOut size={18} aria-hidden />
             </button>
             <span className="mt-1 grid size-9 place-items-center rounded-control bg-brand-subtle text-label-4 font-semibold text-text-brand" title={doctor.name} aria-hidden>
@@ -107,10 +110,11 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
             </Link>
             <PatientSearch className="min-w-0 flex-1 md:max-w-xl" />
             <div className="ml-auto flex items-center gap-2">
+              <LangToggle className="max-sm:hidden" />
               <Button size="sm" leftIcon={<Plus size={18} aria-hidden />} onClick={() => setNewOpen(true)} className="max-sm:hidden" title="New visit (N)">
-                New visit
+                {t("New visit", "নতুন ভিজিট")}
               </Button>
-              <Button size="sm" iconOnly label="New visit" leftIcon={<Plus size={18} aria-hidden />} onClick={() => setNewOpen(true)} className="sm:hidden" />
+              <Button size="sm" iconOnly label={t("New visit", "নতুন ভিজিট")} leftIcon={<Plus size={18} aria-hidden />} onClick={() => setNewOpen(true)} className="sm:hidden" />
             </div>
           </header>
 
@@ -118,7 +122,7 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
         </div>
 
         <div className="md:hidden">
-          <MobileTabBar items={PHONE_NAV} pathname={MORE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? "/doctor/more" : pathname} />
+          <MobileTabBar items={PHONE_NAV.map((i) => ({ ...i, label: t(i.label, i.bn) }))} pathname={MORE_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ? "/doctor/more" : pathname} />
         </div>
       </div>
       <NewVisitModal

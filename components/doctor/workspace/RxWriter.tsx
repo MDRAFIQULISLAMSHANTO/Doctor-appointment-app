@@ -3,15 +3,18 @@
 // vitals → complaints / diagnosis → ℞ (one line per medicine, chips for dose,
 // duration and timing) → tests / advice → follow-up and fee → Save & print.
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
-import { GripVertical, Printer, Save, SkipForward, Trash2 } from "lucide-react";
+import { GripVertical, Lock, Printer, Save, SkipForward, Trash2 } from "lucide-react";
 import { Button } from "@/components/ds";
 import { cx } from "@/lib/cx";
-import { addDays, fullDate, isoDate } from "@/lib/doctor/format";
+import { useLang } from "@/components/i18n/LangProvider";
+import { addDays, isoDate } from "@/lib/doctor/format";
+import { dateOnly, digits } from "@/lib/i18n";
 import type { Medicine, Patient, Vitals } from "@/lib/doctor/types";
 import { useDoctor } from "../DoctorContext";
 import { AiBar, type AiContext } from "./AiAssist";
 import { Chip, ChipRow, hasPhrase, togglePhrase } from "./Chips";
 import { MedicinePicker } from "./MedicinePicker";
+import { SavedSets } from "./SavedSets";
 
 export type RxForm = {
   vitals: Vitals;
@@ -20,15 +23,18 @@ export type RxForm = {
   medicines: Medicine[];
   investigations: string;
   advice: string;
+  /** Printed under the advice. */
   notes: string;
+  /** The doctor's own remarks, never printed or shown to the patient. */
+  remarks: string;
   fee: string;
   next: string;
 };
 export type SaveMode = "save" | "print" | "next";
 
-export const emptyForm = (complaints = ""): RxForm => ({ vitals: {}, complaints, diagnosis: "", medicines: [], investigations: "", advice: "", notes: "", fee: "", next: "" });
+export const emptyForm = (complaints = ""): RxForm => ({ vitals: {}, complaints, diagnosis: "", medicines: [], investigations: "", advice: "", notes: "", remarks: "", fee: "", next: "" });
 export const formHasContent = (f: RxForm) =>
-  !!(f.complaints.trim() || f.diagnosis.trim() || f.medicines.length || f.investigations.trim() || f.advice.trim());
+  !!(f.complaints.trim() || f.diagnosis.trim() || f.medicines.length || f.investigations.trim() || f.advice.trim() || f.remarks.trim());
 
 const FREQ = ["1+0+1", "1+0+0", "0+0+1", "1+1+1", "0+1+0", "1+1+1+1", "When needed"];
 const DURATION = ["3 days", "5 days", "7 days", "10 days", "14 days", "1 month", "3 months", "Continue"];
@@ -79,7 +85,8 @@ export function RxWriter({
   patient?: Patient;
   past?: AiContext["past"];
 }) {
-  const { symbol } = useDoctor();
+  const { symbol, doctor } = useDoctor();
+  const { t, lang } = useLang();
   const [openRow, setOpenRow] = useState<number | null>(null);
   const today = isoDate();
   const set = <K extends keyof RxForm>(k: K, v: RxForm[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -137,7 +144,7 @@ export function RxWriter({
       <div className="space-y-6 p-4 md:p-5">
         {/* Vitals */}
         <section aria-labelledby="rx-vitals">
-          <Heading><span id="rx-vitals">On examination</span></Heading>
+          <Heading><span id="rx-vitals">{t("On examination", "পরীক্ষায় পাওয়া")}</span></Heading>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1.35fr_1fr_1fr_1fr_1fr]">
             {VITALS.map((v) => (
               <label key={v.key} className={cx(box, "flex h-10 items-center gap-1.5 px-2.5", within)}>
@@ -158,11 +165,11 @@ export function RxWriter({
         {/* Complaints + diagnosis */}
         <div className="grid gap-4 md:grid-cols-2">
           <section>
-            <Heading>Chief complaints</Heading>
+            <Heading>{t("Chief complaints", "প্রধান সমস্যা")}</Heading>
             <textarea value={form.complaints} onChange={(e) => set("complaints", e.target.value)} rows={3} placeholder="e.g. Low back pain for 2 weeks, worse on bending" className={area} />
           </section>
           <section>
-            <Heading>Diagnosis</Heading>
+            <Heading>{t("Diagnosis", "রোগ নির্ণয়")}</Heading>
             <textarea value={form.diagnosis} onChange={(e) => set("diagnosis", e.target.value)} rows={3} placeholder="e.g. Mechanical low back pain" className={area} />
           </section>
         </div>
@@ -187,8 +194,8 @@ export function RxWriter({
 
         {/* Medicines */}
         <section aria-labelledby="rx-meds">
-          <Heading aside={form.medicines.length > 0 && <span className="text-tiny text-text-tertiary">{form.medicines.length} medicine{form.medicines.length > 1 ? "s" : ""}</span>}>
-            <span id="rx-meds" className="flex items-center gap-2"><span className="font-serif text-h6 normal-case text-text-brand">℞</span> Medicines</span>
+          <Heading aside={form.medicines.length > 0 && <span className="text-tiny text-text-tertiary">{t(`${form.medicines.length} medicine${form.medicines.length > 1 ? "s" : ""}`, `${digits(lang, form.medicines.length)}টি ওষুধ`)}</span>}>
+            <span id="rx-meds" className="flex items-center gap-2"><span className="font-serif text-h6 normal-case text-text-brand">℞</span> {t("Medicines", "ওষুধ")}</span>
           </Heading>
           <ol className="mb-2 flex flex-col gap-1.5">
             {form.medicines.map((m, i) => {
@@ -217,7 +224,7 @@ export function RxWriter({
                         <span className="text-label-3 font-medium text-text-primary">{m.name}</span>
                         {m.dosage && <span className="text-body-2 text-text-secondary"> {m.dosage}</span>}
                         <span className="block truncate text-body-3 text-text-secondary">
-                          {[m.frequency, m.duration, m.instructions].filter(Boolean).join("  ·  ") || <span className="text-status-warning-dark">Tap to set dose</span>}
+                          {[m.frequency, m.duration, m.instructions].filter(Boolean).join("  ·  ") || <span className="text-status-warning-dark">{t("Tap to set dose", "মাত্রা দিতে চাপুন")}</span>}
                         </span>
                       </button>
                     )}
@@ -225,20 +232,20 @@ export function RxWriter({
                   </div>
                   {open && (
                     <div className="space-y-2 border-t border-border-tertiary px-3 py-2.5 sm:pl-[60px]">
-                      <ChipRow label="Dose">
+                      <ChipRow label={t("Dose", "মাত্রা")}>
                         {FREQ.map((f) => <Chip key={f} active={m.frequency === f} onClick={() => setMed(i, { frequency: m.frequency === f ? "" : f })}>{f}</Chip>)}
                         <input value={FREQ.includes(m.frequency) ? "" : m.frequency} onChange={(e) => setMed(i, { frequency: e.target.value })} placeholder="Other" className={cx(box, "h-7 w-24 px-2 text-label-4")} aria-label="Other dose" />
                       </ChipRow>
-                      <ChipRow label="For">
+                      <ChipRow label={t("For", "কত দিন")}>
                         {DURATION.map((d) => <Chip key={d} active={m.duration === d} onClick={() => setMed(i, { duration: m.duration === d ? "" : d })}>{d}</Chip>)}
                         <input value={DURATION.includes(m.duration) ? "" : m.duration} onChange={(e) => setMed(i, { duration: e.target.value })} placeholder="Other" className={cx(box, "h-7 w-24 px-2 text-label-4")} aria-label="Other duration" />
                       </ChipRow>
-                      <ChipRow label="When">
+                      <ChipRow label={t("When", "কখন")}>
                         {TIMING.map((t) => <Chip key={t} active={m.instructions === t} onClick={() => setMed(i, { instructions: m.instructions === t ? "" : t })}>{t}</Chip>)}
                         <input value={TIMING.includes(m.instructions) ? "" : m.instructions} onChange={(e) => setMed(i, { instructions: e.target.value })} placeholder="Other" className={cx(box, "h-7 w-28 px-2 text-label-4")} aria-label="Other instruction" />
                       </ChipRow>
                       <div className="flex justify-end">
-                        <Button size="xs" variant="tertiary" onClick={() => setOpenRow(null)}>Done</Button>
+                        <Button size="xs" variant="tertiary" onClick={() => setOpenRow(null)}>{t("Done", "ঠিক আছে")}</Button>
                       </div>
                     </div>
                   )}
@@ -247,19 +254,32 @@ export function RxWriter({
             })}
           </ol>
           <MedicinePicker onAdd={addMed} />
+          {doctor.full && (
+            <div className="mt-2">
+              <SavedSets
+                current={form}
+                allergies={patient?.allergies}
+                onUse={(s) => setForm((f) => {
+                  const have = new Set(f.medicines.map((m) => m.name.toLowerCase()));
+                  const join = (a: string, b: string | null) => (b ?? "").split("\n").map((x) => x.trim()).filter(Boolean).reduce((all, x) => (hasPhrase(all, x) ? all : togglePhrase(all, x)), a);
+                  return { ...f, medicines: [...f.medicines, ...s.medicines.filter((m) => !have.has(m.name.toLowerCase()))], investigations: join(f.investigations, s.investigations), advice: join(f.advice, s.advice) };
+                })}
+              />
+            </div>
+          )}
         </section>
 
         {/* Tests + advice */}
         <div className="grid gap-4 md:grid-cols-2">
           <section>
-            <Heading>Investigations</Heading>
+            <Heading>{t("Investigations", "পরীক্ষা")}</Heading>
             <textarea value={form.investigations} onChange={(e) => set("investigations", e.target.value)} rows={3} placeholder="Tests to do" className={area} />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {TESTS.map((t) => <Chip key={t} active={hasPhrase(form.investigations, t)} onClick={() => set("investigations", togglePhrase(form.investigations, t))}>{t}</Chip>)}
             </div>
           </section>
           <section>
-            <Heading>Advice</Heading>
+            <Heading>{t("Advice", "পরামর্শ")}</Heading>
             <textarea value={form.advice} onChange={(e) => set("advice", e.target.value)} rows={3} placeholder="Advice for the patient" className={area} />
             <div className="mt-2 flex flex-wrap gap-1.5">
               {ADVICE.map((t) => <Chip key={t} active={hasPhrase(form.advice, t)} onClick={() => set("advice", togglePhrase(form.advice, t))}>{t}</Chip>)}
@@ -270,9 +290,9 @@ export function RxWriter({
         {/* Follow-up + fee */}
         <div className="grid gap-4 md:grid-cols-[1fr_200px]">
           <section>
-            <Heading aside={form.next && <span className="text-label-4 text-text-brand">{fullDate(form.next)}</span>}>Next visit</Heading>
+            <Heading aside={form.next && <span className="text-label-4 text-text-brand">{dateOnly(lang, form.next)}</span>}>{t("Next visit", "আবার আসবেন")}</Heading>
             <div className="flex flex-wrap items-center gap-1.5">
-              <Chip active={!form.next} onClick={() => set("next", "")}>None</Chip>
+              <Chip active={!form.next} onClick={() => set("next", "")}>{t("None", "না")}</Chip>
               {FOLLOW.map(([label, days]) => {
                 const d = addDays(today, days);
                 return <Chip key={label} active={form.next === d} onClick={() => set("next", form.next === d ? "" : d)}>{label}</Chip>;
@@ -281,7 +301,7 @@ export function RxWriter({
             </div>
           </section>
           <section>
-            <Heading>Fee</Heading>
+            <Heading>{t("Fee", "ফি")}</Heading>
             <label className={cx(box, "flex h-10 items-center gap-2", within)}>
               <span className="text-body-2 text-text-secondary">{symbol}</span>
               <input value={form.fee} onChange={(e) => set("fee", e.target.value.replace(/[^\d]/g, "").slice(0, 7))} inputMode="numeric" placeholder="0" className="w-full min-w-0 bg-transparent text-body-1 font-medium tabular-nums outline-none placeholder:text-text-tertiary focus-visible:shadow-none" aria-label="Fee" />
@@ -291,27 +311,32 @@ export function RxWriter({
 
         <details className="group">
           <summary className="cursor-pointer list-none text-label-4 text-text-secondary hover:text-text-primary">
-            <span className="group-open:hidden">+ Add a private note</span>
-            <span className="hidden group-open:inline">Private note (printed under advice)</span>
+            <span className="group-open:hidden">{form.notes ? t("Printed note", "ছাপা নোট") : t("+ Add a note to print", "+ ছাপার জন্য নোট লিখুন")}</span>
+            <span className="hidden group-open:inline">{t("Note, printed under the advice", "নোট, পরামর্শের নিচে ছাপা হবে")}</span>
           </summary>
           <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} className={cx(area, "mt-2")} aria-label="Note" />
         </details>
+
+        <section>
+          <Heading><span className="inline-flex items-center gap-1.5"><Lock size={12} aria-hidden />{t("Private remarks", "নিজের মন্তব্য")}</span></Heading>
+          <textarea value={form.remarks} onChange={(e) => set("remarks", e.target.value.slice(0, 2000))} rows={2} className={area} aria-label={t("Private remarks", "নিজের মন্তব্য")} placeholder={t("Only you see this. Never printed, never shown to the patient.", "শুধু আপনি দেখবেন। ছাপা হয় না, রোগীও দেখেন না।")} />
+        </section>
       </div>
 
       {/* Sticky actions */}
       <div className="sticky bottom-[calc(56px+env(safe-area-inset-bottom))] z-10 flex items-center justify-end gap-2 border-t border-border-tertiary bg-background-primary/95 px-4 py-3 backdrop-blur md:bottom-0 md:px-5">
         <span className="mr-auto text-body-3 text-text-tertiary max-sm:sr-only" aria-live="polite">{draftNote}</span>
         <Button size="sm" variant="secondary" leftIcon={<Save size={16} aria-hidden />} loading={saving === "save"} disabled={!!saving} onClick={() => onSave("save")} title="Save (Ctrl+S)" className="max-sm:hidden">
-          Save
+          {t("Save", "রাখুন")}
         </Button>
         <Button size="sm" variant="secondary" iconOnly label="Save" leftIcon={<Save size={16} />} loading={saving === "save"} disabled={!!saving} onClick={() => onSave("save")} className="sm:hidden" />
         {canNext && (
           <Button size="sm" variant="secondary" leftIcon={<SkipForward size={16} aria-hidden />} loading={saving === "next"} disabled={!!saving} onClick={() => onSave("next")}>
-            Save & next
+            {t("Save & next", "রেখে পরের জন")}
           </Button>
         )}
         <Button size="sm" leftIcon={<Printer size={16} aria-hidden />} loading={saving === "print"} disabled={!!saving} onClick={() => onSave("print")} title="Save and print (Ctrl+Enter)">
-          Save & print
+          {t("Save & print", "রেখে প্রিন্ট")}
         </Button>
       </div>
     </div>

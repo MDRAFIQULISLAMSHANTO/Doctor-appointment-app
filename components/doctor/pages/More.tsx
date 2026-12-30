@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChevronRight, ExternalLink, Globe, LifeBuoy, LogOut, Settings, UserPlus, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { LangToggle, useLang } from "@/components/i18n/LangProvider";
 import { useDoctor } from "../DoctorContext";
 
 export const MORE_PATHS = ["/doctor/more", "/doctor/page", "/doctor/plan", "/doctor/team", "/doctor/settings", "/doctor/help"];
@@ -12,6 +13,7 @@ export const MORE_PATHS = ["/doctor/more", "/doctor/page", "/doctor/plan", "/doc
 export function More() {
   const { doctor } = useDoctor();
   const router = useRouter();
+  const { t } = useLang();
 
   async function signOut() {
     await createClient().auth.signOut();
@@ -20,17 +22,20 @@ export function More() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-5">
-      <h1 className="text-h3 font-semibold text-text-primary">More</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-h3 font-semibold text-text-primary">{t("More", "আরও")}</h1>
+        <LangToggle />
+      </div>
       <ul className="overflow-hidden rounded-16 border border-border-tertiary bg-background-primary">
-        <Row href="/doctor/page" icon={<Globe />} label="My page" hint="What patients see when they book" />
-        <Row href="/doctor/plan" icon={<Wallet />} label="Plan" hint="This month's use and paying" />
-        <Row href="/doctor/team" icon={<UserPlus />} label="Assistant" hint="Let someone run the desk" />
-        <Row href="/doctor/settings" icon={<Settings />} label="Settings" hint="Hours, days off, profile, password" />
-        <Row href="/doctor/help" icon={<LifeBuoy />} label="Help" hint="Call us or ask for a setup call" />
-        <Row href={`/${doctor.slug}`} external icon={<ExternalLink />} label="Open my page" hint={`bookmydoc.online/${doctor.slug}`} />
+        <Row href="/doctor/page" icon={<Globe />} label={t("My page", "আমার পেজ")} hint={t("What patients see when they book", "বুকিংয়ের সময় রোগীরা যা দেখেন")} />
+        <Row href="/doctor/plan" icon={<Wallet />} label={t("Plan", "প্ল্যান")} hint={t("This month's use and paying", "এই মাসের ব্যবহার ও পেমেন্ট")} />
+        <Row href="/doctor/team" icon={<UserPlus />} label={t("Assistant", "সহকারী")} hint={t("Let someone run the desk", "অন্য কাউকে ডেস্ক চালাতে দিন")} />
+        <Row href="/doctor/settings" icon={<Settings />} label={t("Settings", "সেটিংস")} hint={t("Hours, days off, profile, password", "সময়, ছুটি, প্রোফাইল, পাসওয়ার্ড")} />
+        <Row href="/doctor/help" icon={<LifeBuoy />} label={t("Help", "সাহায্য")} hint={t("Call us or ask for a setup call", "ফোন করুন বা সেটআপে সাহায্য নিন")} />
+        <Row href={`/${doctor.slug}`} external icon={<ExternalLink />} label={t("Open my page", "আমার পেজ খুলুন")} hint={`bookmydoc.online/${doctor.slug}`} />
       </ul>
       <button type="button" onClick={signOut} className="flex items-center gap-3 rounded-16 border border-border-tertiary bg-background-primary px-4 py-3.5 text-left text-label-2 font-medium text-status-error-dark hover:bg-background-hover">
-        <LogOut size={20} aria-hidden /> Sign out
+        <LogOut size={20} aria-hidden /> {t("Sign out", "সাইন আউট")}
       </button>
     </div>
   );

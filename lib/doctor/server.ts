@@ -167,6 +167,7 @@ export function toRx(r: Row): Prescription {
     next_appointment_date: r.next_appointment_date ?? null,
     vitals: r.vitals ?? null,
     created_at: r.created_at,
+    edited_at: r.edited_at ?? null,
   };
 }
 

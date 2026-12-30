@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { roleOf } from "@/lib/auth/identity";
+import { feesOf } from "@/lib/fees";
+import { has012 } from "@/lib/schema";
 import { getDoctor, schemaReady } from "@/lib/doctor/server";
 import { DoctorShell } from "@/components/doctor/DoctorShell";
 import type { DoctorInfo } from "@/components/doctor/DoctorContext";
@@ -35,6 +37,9 @@ export default async function DoctorLayout({ children }: { children: ReactNode }
     theme_color: d.theme_color ?? null,
     photo_url: d.photo_url ?? null,
     plan: d.plan ?? null,
+    sms_language: d.sms_language === "bn" ? "bn" : "en",
+    fees: feesOf(d as Record<string, unknown>),
+    full: await has012(ctx.svc),
   };
   return (
     <Suspense>

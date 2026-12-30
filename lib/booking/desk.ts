@@ -260,7 +260,10 @@ async function nextFree(db: Db, doctorId: string, after: string) {
   return null;
 }
 
-const visitCols = "*";
+/** The reason kept when a fee was given back. */
+const MONEY_BACK = "money-back";
+/** After money went back, only the doctor can open the visit or take a fee again. */
+const REOPENS = new Set(["paid", "restore", "check-in", "undo-no-show", "undo-left-early", "change-fee"]);
 
 /** Simple changes of status: from which statuses, and what is written. */
 function simple(action: string, now: string): { from: string[]; patch: Row; v12?: boolean } | null {
@@ -312,8 +315,16 @@ export async function runAction(a: Actor, body: Body | null): Promise<Done> {
   }
 
   if (!isId(body.id)) return no("Choose a patient.");
-  const { data: v } = await db.from("appointments").select(visitCols).eq("id", body.id).eq("doctor_id", doctorId).maybeSingle();
+  const { data: v } = await db.from("appointments").select("*").eq("id", body.id).eq("doctor_id", doctorId).maybeSingle();
   if (!v) return no("That booking wasn't found.", 404);
+
+  if (v12 && !a.isDoctor && REOPENS.has(action)) {
+    const { count, error } = await db.from("fee_changes").select("id", { count: "exact", head: true }).eq("appointment_id", v.id).eq("reason", MONEY_BACK)
+      // A booking since moved to a new day starts afresh.
+      .gte("created_at", `${v.date}T00:00:00+06:00`);
+    if (error) return no("Couldn't save. Try again.", 500);
+    if (count) return no("Money was given back for this visit. Ask the doctor, or add the patient again.", 409);
+  }
 
   if (action === "move") return move(a, v, body.date, body.time_slot);
   if (action === "cancel") return cancel(a, v, body);
@@ -336,13 +347,17 @@ export async function runAction(a: Actor, body: Body | null): Promise<Done> {
   }
   if (action === "money-back") {
     if (!v12) return later();
-    if (!v.paid_at || v.paid_amount === 0) return no("No fee was taken for this visit.", 409);
+    if (!v.paid_at || !v.paid_amount) return no("No fee was taken for this visit.", 409);
     if (!["cancelled", "left-early", "no-show"].includes(v.status) && !a.isDoctor) return no("Only the doctor can give money back for a finished visit.", 409);
+    // Written down first: money never leaves the record without who and how much.
+    const log = await db.from("fee_changes").insert({ doctor_id: doctorId, appointment_id: v.id, from_service: v.service ?? null, from_fee: v.paid_amount, to_service: v.service ?? null, to_fee: 0, reason: MONEY_BACK, changed_by: a.name }).select("id").single();
+    if (log.error) return no("Couldn't save. Try again.", 500);
     const { data, error } = await db.from("appointments").update({ paid_amount: null, paid_method: null, paid_at: null, paid_by: null })
-      .eq("id", v.id).eq("doctor_id", doctorId).eq("paid_at", v.paid_at).select("id");
-    if (error) return no("Couldn't save. Try again.", 500);
-    if (!data?.length) return no("Someone already changed this fee.", 409);
-    await db.from("fee_changes").insert({ doctor_id: doctorId, appointment_id: v.id, from_service: v.service ?? null, from_fee: v.paid_amount, to_service: v.service ?? null, to_fee: 0, reason: "money-back", changed_by: a.name });
+      .eq("id", v.id).eq("doctor_id", doctorId).eq("status", v.status).eq("paid_at", v.paid_at).select("id");
+    if (error || !data?.length) {
+      await db.from("fee_changes").delete().eq("id", log.data.id);
+      return error ? no("Couldn't save. Try again.", 500) : no("Someone already changed this fee. The list is up to date now.", 409);
+    }
     return { ok: true, id: v.id };
   }
 
@@ -374,7 +389,7 @@ export async function needNewDay(ctx: DoctorCtx): Promise<Row[]> {
 
 export type CloseSummary = {
   date: string; session: number; seen: number; no_shows: number; cancelled: number; unseen: number; not_arrived: number;
-  fees: number; collected: number; by_method: Record<string, number>; unpaid: { id: string; name: string; serial: number | null; fee: number }[];
+  fees: number; collected: number; given_back: number; by_method: Record<string, number>; unpaid: { id: string; name: string; serial: number | null; fee: number }[];
 };
 
 /** Who came and what was taken in one session. */
@@ -386,6 +401,9 @@ export async function closeSummary(ctx: DoctorCtx, date: string, session: number
   const rows = (data ?? []) as Row[];
   const profiles = await profilesFor(ctx, rows.map((r) => r.patient_id));
   const nameOf = (r: Row) => toPatient(Array.isArray(r.patients) ? r.patients[0] : r.patients, profiles.get(r.patient_id))?.name ?? r.guest_name ?? "Patient";
+  const { data: back, error: backError } = await ctx.svc.from("fee_changes").select("appointment_id, from_fee").eq("doctor_id", ctx.doctor.id).eq("reason", MONEY_BACK).gte("created_at", `${plusDays(date, -1)}T00:00:00Z`).limit(1000);
+  if (backError) throw new Error("Couldn't read the session.");
+  const ids = new Set(rows.map((r) => r.id));
   const by: Record<string, number> = {};
   for (const r of rows) if (r.paid_method && r.paid_method !== "free") by[r.paid_method] = (by[r.paid_method] ?? 0) + (r.paid_amount ?? 0);
   const n = (s: string) => rows.filter((r) => r.status === s).length;
@@ -394,6 +412,7 @@ export async function closeSummary(ctx: DoctorCtx, date: string, session: number
     date, session, seen: done.length, no_shows: n("no-show"), cancelled: n("cancelled"), unseen: n("checked-in") + n("in-consultation"), not_arrived: n("scheduled"),
     fees: done.reduce((t, r) => t + (r.paid_method ? r.paid_amount ?? 0 : r.fee ?? 0), 0),
     collected: Object.values(by).reduce((t, x) => t + x, 0), by_method: by,
+    given_back: ((back ?? []) as Row[]).filter((r) => ids.has(r.appointment_id)).reduce((t, r) => t + (r.from_fee ?? 0), 0),
     unpaid: done.filter((r) => !r.paid_method && (r.fee ?? 0) > 0).map((r) => ({ id: r.id, name: nameOf(r), serial: r.serial_number ?? null, fee: r.fee })),
   };
 }

@@ -223,7 +223,7 @@ export function Desk() {
                         <li key={c.id} className="flex items-start justify-between gap-3 py-2.5">
                           <span className="min-w-0">
                             <a href={`tel:${c.to_phone}`} className="inline-flex items-center gap-1.5 text-label-2 font-medium text-text-brand"><PhoneCall size={14} aria-hidden />{phoneText(c.to_phone)}</a>
-                            <span className="block text-body-3 text-text-secondary">{c.body.replace(/\s*(To change it|Choose a new day|বদলাতে|নতুন দিন বেছে নিন):\s*\S+$/, "").replace(/\s*https?:\/\/\S+$/, "")}</span>
+                            <span className="block text-body-3 text-text-secondary">{c.body}</span>
                           </span>
                           <Button size="xs" variant="secondary" loading={busy === c.id} onClick={() => act({ action: "called-patient", id: c.id })}>{t("Told them", "জানিয়েছি")}</Button>
                         </li>

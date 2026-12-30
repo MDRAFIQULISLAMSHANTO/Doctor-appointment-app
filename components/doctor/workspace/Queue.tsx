@@ -5,15 +5,18 @@ import { useMemo, useRef, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, PhoneCall } from "lucide-react";
 import { Button, SegmentedControl, Skeleton, StatusBadge } from "@/components/ds";
 import { cx } from "@/lib/cx";
-import { addDays, ageSex, dayLabel, isoDate, money, STATUS_TYPE } from "@/lib/doctor/format";
-import { STATUS_LABEL, type Visit } from "@/lib/doctor/types";
-import { useDoctor } from "../DoctorContext";
+import { statusOf } from "@/components/desk/shared";
+import { useLang } from "@/components/i18n/LangProvider";
+import { addDays, isoDate, STATUS_TYPE } from "@/lib/doctor/format";
+import { ageSexLabel, digits, longDate, taka, time } from "@/lib/i18n";
+import type { Visit } from "@/lib/doctor/types";
+import { TodayMenu } from "./TodayMenu";
 
-const ORDER: Record<string, number> = { "in-consultation": 0, "checked-in": 1, scheduled: 2, "checked-out": 3, "no-show": 4, cancelled: 5 };
+const ORDER: Record<string, number> = { "in-consultation": 0, "checked-in": 1, scheduled: 2, "checked-out": 3, "left-early": 4, "no-show": 5, cancelled: 6 };
 export const isOpen = (v: Visit) => v.status === "scheduled" || v.status === "checked-in" || v.status === "in-consultation";
 
 export function sortVisits(list: Visit[]) {
-  return [...list].sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.serial_number ?? 999) - (b.serial_number ?? 999) || a.created_at.localeCompare(b.created_at));
+  return [...list].sort((a, b) => (ORDER[a.status] ?? 9) - (ORDER[b.status] ?? 9) || Number(!!b.emergency) - Number(!!a.emergency) || (a.session ?? 1) - (b.session ?? 1) || (a.serial_number ?? 999) - (b.serial_number ?? 999) || a.created_at.localeCompare(b.created_at));
 }
 
 export function nextUp(list: Visit[]) {
@@ -29,6 +32,7 @@ export function Queue({
   onOpen,
   onCallNext,
   onCheckIn,
+  onChanged,
 }: {
   date: string;
   onDate: (d: string) => void;
@@ -37,8 +41,9 @@ export function Queue({
   onOpen: (v: Visit) => void;
   onCallNext: () => void;
   onCheckIn: (v: Visit) => void;
+  onChanged: () => void;
 }) {
-  const { symbol } = useDoctor();
+  const { t, lang } = useLang();
   const [filter, setFilter] = useState("open");
   const dateRef = useRef<HTMLInputElement>(null);
   const today = isoDate();
@@ -49,7 +54,7 @@ export function Queue({
       waiting: list.filter((v) => v.status === "checked-in" || v.status === "in-consultation").length,
       booked: list.filter((v) => v.status === "scheduled").length,
       done: list.filter((v) => v.status === "checked-out").length,
-      collected: list.filter((v) => v.status === "checked-out").reduce((s, v) => s + (v.fee ?? 0), 0),
+      collected: list.reduce((s, v) => s + (v.paid_method ? v.paid_amount ?? 0 : 0), 0),
     };
   }, [visits]);
 
@@ -65,28 +70,29 @@ export function Queue({
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center gap-1 px-4 pt-4">
-        <Button size="xs" variant="ghost" iconOnly label="Previous day" leftIcon={<ChevronLeft size={18} />} onClick={() => onDate(addDays(date, -1))} />
+        <Button size="xs" variant="ghost" iconOnly label={t("Previous day", "আগের দিন")} leftIcon={<ChevronLeft size={18} />} onClick={() => onDate(addDays(date, -1))} />
         <button
           type="button"
           onClick={() => dateRef.current?.showPicker?.()}
           className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-control px-2 py-1 text-label-2 font-semibold text-text-primary hover:bg-background-hover"
         >
           <CalendarDays size={16} className="text-icon-secondary" aria-hidden />
-          {dayLabel(date, today)}
+          {date === today ? t("Today", "আজ") : date === addDays(today, 1) ? t("Tomorrow", "আগামীকাল") : date === addDays(today, -1) ? t("Yesterday", "গতকাল") : longDate(lang, date)}
         </button>
         <input ref={dateRef} type="date" value={date} onChange={(e) => e.target.value && onDate(e.target.value)} className="sr-only" tabIndex={-1} aria-label="Pick a date" />
-        <Button size="xs" variant="ghost" iconOnly label="Next day" leftIcon={<ChevronRight size={18} />} onClick={() => onDate(addDays(date, 1))} />
+        <Button size="xs" variant="ghost" iconOnly label={t("Next day", "পরের দিন")} leftIcon={<ChevronRight size={18} />} onClick={() => onDate(addDays(date, 1))} />
         {date !== today && (
-          <Button size="xs" variant="tertiary" onClick={() => onDate(today)}>Today</Button>
+          <Button size="xs" variant="tertiary" onClick={() => onDate(today)}>{t("Today", "আজ")}</Button>
         )}
+        {date === today && <TodayMenu onChanged={onChanged} />}
       </div>
 
       <dl className="mx-4 mt-3 grid grid-cols-4 divide-x divide-border-tertiary rounded-12 border border-border-tertiary bg-background-primary py-2 text-center">
         {[
-          ["Waiting", stats.waiting],
-          ["Booked", stats.booked],
-          ["Done", stats.done],
-          ["Collected", money(stats.collected, symbol)],
+          [t("Waiting", "অপেক্ষায়"), digits(lang, stats.waiting)],
+          [t("Booked", "বুক করা"), digits(lang, stats.booked)],
+          [t("Done", "দেখা শেষ"), digits(lang, stats.done)],
+          [t("Collected", "ফি পাওয়া"), taka(lang, stats.collected)],
         ].map(([label, value]) => (
           <div key={label as string} className="px-1">
             <dd className="truncate text-label-1 font-semibold text-text-primary tabular-nums">{value}</dd>
@@ -104,9 +110,9 @@ export function Queue({
             value={filter}
             onChange={setFilter}
             segments={[
-              { value: "open", label: "Queue", count: stats.waiting + stats.booked },
-              { value: "done", label: "Done" },
-              { value: "all", label: "All" },
+              { value: "open", label: t("Queue", "তালিকা"), count: stats.waiting + stats.booked },
+              { value: "done", label: t("Done", "শেষ") },
+              { value: "all", label: t("All", "সব") },
             ]}
           />
         </div>
@@ -115,7 +121,7 @@ export function Queue({
       {date === today && next && (
         <div className="mx-4 mt-3">
           <Button fullWidth size="sm" leftIcon={<PhoneCall size={16} aria-hidden />} onClick={onCallNext}>
-            Call next{next.serial_number ? ` · #${next.serial_number}` : ""} {next.patient?.name ? `· ${next.patient.name.split(" ")[0]}` : ""}
+            {t("Call next", "পরের জনকে ডাকুন")}{next.serial_number ? ` · ${digits(lang, next.serial_number)}` : ""} {next.patient?.name ? `· ${next.patient.name.split(" ")[0]}` : ""}
           </Button>
         </div>
       )}
@@ -130,7 +136,7 @@ export function Queue({
           ))}
         {visits !== null && shown.length === 0 && (
           <li className="px-4 py-10 text-center text-body-2 text-text-secondary">
-            {filter === "open" ? (visits.length ? "Everyone has been seen." : "No one booked yet. Add a walk-in with New visit.") : "Nothing here yet."}
+            {filter === "open" ? (visits.length ? t("Everyone has been seen.", "সবাইকে দেখা হয়েছে।") : t("No one booked yet. Add a walk-in with New visit.", "এখনও কেউ নেই। নতুন ভিজিট দিয়ে রোগী যোগ করুন।")) : t("Nothing here yet.", "এখানে কিছু নেই।")}
           </li>
         )}
         {shown.map((v) => {
@@ -156,12 +162,12 @@ export function Queue({
                   )}
                   aria-label={v.serial_number ? `Serial ${v.serial_number}` : undefined}
                 >
-                  {v.status === "checked-out" ? <Check size={16} aria-hidden /> : v.serial_number ?? "–"}
+                  {v.status === "checked-out" ? <Check size={16} aria-hidden /> : v.serial_number ? digits(lang, v.serial_number) : "–"}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-label-3 font-medium text-text-primary">{v.patient?.name ?? "Patient"}</span>
+                  <span className="block truncate text-label-3 font-medium text-text-primary">{v.patient?.name ?? t("Patient", "রোগী")}{v.emergency && <span className="ml-1.5 text-label-4 text-status-error-dark">{t("Emergency", "জরুরি")}</span>}</span>
                   <span className="block truncate text-body-3 text-text-secondary">
-                    {[v.time_slot, ageSex(v.patient), v.problem_text].filter(Boolean).join(" · ")}
+                    {[time(lang, v.time_slot), ageSexLabel(lang, v.patient?.age, v.patient?.gender), v.problem_text].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {v.status === "scheduled" && date === today ? (
@@ -173,10 +179,10 @@ export function Queue({
                       onCheckIn(v);
                     }}
                   >
-                    Check in
+                    {t("Arrived", "এসেছেন")}
                   </Button>
                 ) : (
-                  <StatusBadge type={STATUS_TYPE[v.status]} size="sm">{STATUS_LABEL[v.status]}</StatusBadge>
+                  <StatusBadge type={STATUS_TYPE[v.status]} size="sm">{statusOf(lang, v.status).label}</StatusBadge>
                 )}
               </div>
             </li>

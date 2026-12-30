@@ -8,7 +8,9 @@ import { useRouter } from "next/navigation";
 import { UserCheck, UserPlus } from "lucide-react";
 import { Button, Modal, PhoneInput, SegmentedControl, TextInput, useToast } from "@/components/ds";
 import { cx } from "@/lib/cx";
-import { ageSex, isoDate, nowSlot } from "@/lib/doctor/format";
+import { deskError } from "@/components/desk/shared";
+import { useLang } from "@/components/i18n/LangProvider";
+import { ageSexLabel } from "@/lib/i18n";
 import type { Patient } from "@/lib/doctor/types";
 
 export const VISITS_CHANGED = "doctor:visits-changed";
@@ -16,6 +18,7 @@ export const VISITS_CHANGED = "doctor:visits-changed";
 export function NewVisitModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const router = useRouter();
   const { show } = useToast();
+  const { t, lang } = useLang();
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
@@ -51,21 +54,21 @@ export function NewVisitModal({ open, onClose }: { open: boolean; onClose: () =>
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     setError("");
-    const body: Record<string, unknown> = { date: isoDate(), time_slot: nowSlot(), problem };
+    const body: Record<string, unknown> = { problem };
     if (existing) body.patient_id = existing.id;
     else {
-      if (digits.length < 10) return setError("Enter the patient's phone number.");
-      if (!addingNew) return setError("Pick who is visiting, or add someone new on this number.");
-      if (!name.trim()) return setError("Enter the patient's name.");
+      if (!/^(88)?01[3-9]\d{8}$/.test(digits)) return setError(t("Enter the patient's mobile number, like 01XXXXXXXXX.", "রোগীর মোবাইল নম্বর লিখুন, যেমন 01XXXXXXXXX।"));
+      if (!addingNew) return setError(t("Pick who is visiting, or add someone new on this number.", "কে এসেছেন বেছে নিন, বা এই নম্বরে নতুন কাউকে যোগ করুন।"));
+      if (!name.trim()) return setError(t("Enter the patient's name.", "রোগীর নাম লিখুন।"));
       Object.assign(body, { phone, name, age: age || null, gender: gender || null });
     }
     setSaving(true);
     const res = await fetch("/api/doctor/visits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const json = await res.json().catch(() => ({}));
     setSaving(false);
-    if (!res.ok) return setError(json.error ?? "Couldn't add the visit. Try again.");
+    if (!res.ok) return setError(deskError(lang, json.error));
     window.dispatchEvent(new Event(VISITS_CHANGED));
-    show({ status: "success", title: json.existing ? "Already in today's queue" : "Added to today's queue", description: json.visit?.patient?.name });
+    show({ status: "success", title: json.existing ? t("Already in today's queue", "আগে থেকেই আজকের তালিকায় আছেন") : t("Added to today's queue", "আজকের তালিকায় যোগ হয়েছে"), description: json.visit?.patient?.name });
     onClose();
     router.push(`/doctor?visit=${json.visit.id}`);
   }
@@ -75,44 +78,44 @@ export function NewVisitModal({ open, onClose }: { open: boolean; onClose: () =>
       open={open}
       onClose={onClose}
       size="md"
-      title="New visit"
-      description="Walk-in patient. They join today's queue and open for consultation."
+      title={t("New visit", "নতুন ভিজিট")}
+      description={t("Walk-in patient. They join today's queue and open for consultation.", "সরাসরি আসা রোগী। তালিকায় যোগ হয়ে সাথে সাথে খুলবে।")}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={() => submit()} loading={saving}>{saving ? "Adding…" : existing ? "Start visit" : "Add and open"}</Button>
+          <Button variant="secondary" onClick={onClose}>{t("Back", "ফিরে যান")}</Button>
+          <Button onClick={() => submit()} loading={saving}>{existing ? t("Start visit", "ভিজিট শুরু করুন") : t("Add and open", "যোগ করে খুলুন")}</Button>
         </>
       }
     >
       <form onSubmit={submit} className="mt-2 flex flex-col gap-3">
-        <PhoneInput label="Phone" value={phone} onChange={setPhone} autoFocus required />
+        <PhoneInput label={t("Phone", "ফোন")} value={phone} onChange={setPhone} autoFocus required />
         {matches.length > 0 && (
-          <fieldset role="radiogroup" aria-label="Who is visiting" className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-label-4 text-text-secondary">On this number</legend>
+          <fieldset role="radiogroup" aria-label={t("Who is visiting", "কে এসেছেন")} className="flex flex-col gap-1.5">
+            <legend className="mb-1.5 text-label-4 text-text-secondary">{t("On this number", "এই নম্বরে")}</legend>
             {matches.map((m) => (
-              <PersonOption key={m.id} selected={picked === m.id} onClick={() => pick(m.id)} title={m.name} detail={[m.patient_code, ageSex(m)].filter(Boolean).join(" · ")} />
+              <PersonOption key={m.id} selected={picked === m.id} onClick={() => pick(m.id)} title={m.name} detail={[m.patient_code, ageSexLabel(lang, m.age, m.gender)].filter(Boolean).join(" · ")} />
             ))}
-            <PersonOption selected={addingNew} onClick={() => pick("new")} title="Someone new on this number" detail="A family member sharing this phone" isNew />
+            <PersonOption selected={addingNew} onClick={() => pick("new")} title={t("Someone new on this number", "এই নম্বরে নতুন কেউ")} detail={t("A family member sharing this phone", "একই ফোন ব্যবহার করা পরিবারের কেউ")} isNew />
           </fieldset>
         )}
         {addingNew && (
           <>
-            <TextInput label="Full name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="off" />
+            <TextInput label={t("Full name", "পুরো নাম")} value={name} onChange={(e) => setName(e.target.value)} required autoComplete="off" />
             <div className="grid grid-cols-[96px_1fr] items-center gap-3">
-              <TextInput label="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+              <TextInput label={t("Age", "বয়স")} inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 3))} />
               <div>
                 <SegmentedControl
-                  label="Sex"
+                  label={t("Sex", "লিঙ্গ")}
                   fullWidth
                   value={gender}
                   onChange={setGender}
-                  segments={[{ value: "male", label: "Male" }, { value: "female", label: "Female" }, { value: "other", label: "Other" }]}
+                  segments={[{ value: "male", label: t("Male", "পুরুষ") }, { value: "female", label: t("Female", "নারী") }, { value: "other", label: t("Other", "অন্যান্য") }]}
                 />
               </div>
             </div>
           </>
         )}
-        <TextInput label="Problem" value={problem} onChange={(e) => setProblem(e.target.value)} optional placeholder="e.g. Low back pain for 2 weeks" />
+        <TextInput label={t("Problem", "সমস্যা")} value={problem} onChange={(e) => setProblem(e.target.value)} optional placeholder={t("e.g. Low back pain for 2 weeks", "যেমন ২ সপ্তাহ ধরে কোমর ব্যথা")} />
         {error && <p className="text-body-2 text-status-error-dark" role="alert">{error}</p>}
         <button type="submit" hidden />
       </form>
@@ -138,7 +141,7 @@ function PersonOption({ selected, onClick, title, detail, isNew }: { selected: b
         <span className="block truncate text-label-3 font-medium text-text-primary">{title}</span>
         <span className="block truncate text-body-3 text-text-secondary">{detail}</span>
       </span>
-      {selected && <span className="text-label-4 text-text-brand">Selected</span>}
+      {selected && <span className="text-label-4 text-text-brand">✓</span>}
     </button>
   );
 }

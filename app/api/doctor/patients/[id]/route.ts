@@ -18,6 +18,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     ctx.svc.from("prescriptions").select("*").eq("doctor_id", ctx.doctor.id).eq("patient_id", id).order("created_at", { ascending: false }).limit(100),
   ]);
 
+  // The doctor's own remarks, kept apart from the prescription (migration 013).
+  const rxIds = ((rx.data ?? []) as { id: string }[]).map((r) => r.id);
+  const { data: priv } = rxIds.length
+    ? await ctx.svc.from("prescription_private").select("prescription_id, remarks").eq("doctor_id", ctx.doctor.id).in("prescription_id", rxIds)
+    : { data: [] };
+  const remarks = new Map(((priv ?? []) as { prescription_id: string; remarks: string | null }[]).map((r) => [r.prescription_id, r.remarks]));
+
   const profile = (await profilesFor(ctx, [id])).get(id);
   // The portal code lets the patient add this record to their online account.
   // Only the clinic that created the record prints it, and only while nobody
@@ -26,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return NextResponse.json({
     patient: { ...toPatient(p, profile)!, portal_code },
     visits: (visits.data ?? []).map((v: Parameters<typeof toVisit>[0]) => toVisit(v, profile)),
-    prescriptions: (rx.data ?? []).map(toRx),
+    prescriptions: (rx.data ?? []).map((r: Parameters<typeof toRx>[0]) => ({ ...toRx(r), private_remarks: remarks.get(r.id) ?? null })),
     linked: true,
   });
 }

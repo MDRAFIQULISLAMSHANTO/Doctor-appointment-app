@@ -4,12 +4,15 @@
 // away; the visit is created on save.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SegmentedControl, Skeleton, useToast } from "@/components/ds";
+import { useLang } from "@/components/i18n/LangProvider";
 import { isoDate, nowSlot } from "@/lib/doctor/format";
+import { dateOnly, digits } from "@/lib/i18n";
 import { printPrescription, type PrintDoctor } from "@/lib/doctor/printRx";
 import type { Medicine, Patient, PatientHistory, Prescription, Visit, VisitStatus } from "@/lib/doctor/types";
 import { useDoctor } from "../DoctorContext";
 import { History } from "./History";
 import { PatientHeader } from "./PatientHeader";
+import { VisitMoney } from "./VisitMoney";
 import { emptyForm, formHasContent, RxWriter, type RxForm, type SaveMode } from "./RxWriter";
 
 type Loaded = PatientHistory & { linked: boolean };
@@ -21,6 +24,8 @@ export function Consultation({
   onBack,
   onSaved,
   onStatus,
+  onAction,
+  onRefresh,
 }: {
   visit: Visit | null;
   patientId: string | null;
@@ -28,6 +33,8 @@ export function Consultation({
   onBack: () => void;
   onSaved: (visit: Visit, mode: SaveMode) => void;
   onStatus: (visit: Visit, status: VisitStatus) => void;
+  onAction: (visit: Visit, action: string) => void;
+  onRefresh: (visit: Visit) => void;
 }) {
   const pid = visit?.patient?.id || patientId || "";
   const [history, setHistory] = useState<Loaded | null>(null);
@@ -57,11 +64,12 @@ export function Consultation({
     };
   }, [pid, tick]);
 
+  const { t } = useLang();
   const patient: Patient | null = history?.patient ?? visit?.patient ?? null;
   const draftKey = visit ? `rx:${visit.id}` : `rx:p:${pid}`;
 
   if (failed && !visit) {
-    return <p className="p-8 text-center text-body-2 text-text-secondary">That patient couldn&apos;t be opened. Search again.</p>;
+    return <p className="p-8 text-center text-body-2 text-text-secondary">{t("That patient couldn't be opened. Search again.", "রোগীকে খোলা যায়নি। আবার খুঁজুন।")}</p>;
   }
   if (!patient) {
     return (
@@ -80,8 +88,18 @@ export function Consultation({
         isNew={history ? !history.linked : false}
         onBack={onBack}
         onStatus={(s) => visit && onStatus(visit, s)}
+        onAction={(a) => visit && onAction(visit, a)}
+        onRefresh={() => visit && onRefresh(visit)}
         onPatient={(p) => setHistory((h) => (h ? { ...h, patient: { ...h.patient, ...p } } : h))}
       />
+      {visit && !loading && (
+        <VisitMoney
+          visit={visit}
+          next={history?.prescriptions.find((r) => r.appointment_id === visit.id)?.next_appointment_date ?? null}
+          booked={history?.visits.find((v) => v.id !== visit.id && v.status === "scheduled" && v.date >= isoDate()) ?? null}
+          onChanged={() => { onRefresh(visit); setTick((x) => x + 1); }}
+        />
+      )}
       {loading ? (
         <div className="space-y-4 p-5">
           <Skeleton className="h-10" /><Skeleton className="h-24" /><Skeleton className="h-24" />
@@ -125,6 +143,7 @@ function initialForm(visit: Visit | null, history: Loaded | null, draftKey: stri
         investigations: existing.investigations ?? "",
         advice: existing.advice ?? "",
         notes: existing.notes ?? "",
+        remarks: existing.private_remarks ?? "",
         fee: existing.fee != null ? String(existing.fee) : "",
         next: existing.next_appointment_date ?? "",
       },
@@ -150,28 +169,29 @@ function Body({
   onSaved: (v: Visit, mode: SaveMode) => Promise<void>;
 }) {
   const { doctor } = useDoctor();
+  const { t, lang } = useLang();
   const { show } = useToast();
   const init = useMemo(() => initialForm(visit, history, draftKey), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [form, setForm] = useState<RxForm>(init.form);
   const [saving, setSaving] = useState<SaveMode | null>(null);
-  const [draftNote, setDraftNote] = useState(init.existing ? "Saved prescription. Changes update it." : "");
+  const [draftNote, setDraftNote] = useState(init.existing ? t("Already saved. If you change it, the earlier version is kept.", "আগেই রাখা হয়েছে। বদলালে আগের সংস্করণও থাকবে।") : "");
   const [tab, setTab] = useState("rx");
   const initialJson = useRef(JSON.stringify(init.form));
 
   // Draft autosave: nothing is lost when the doctor jumps to another patient.
   useEffect(() => {
     if (JSON.stringify(form) === initialJson.current) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       try {
         if (formHasContent(form)) localStorage.setItem(draftKey, JSON.stringify(form));
         else localStorage.removeItem(draftKey);
-        setDraftNote("Draft saved on this device");
+        setDraftNote(t("Draft saved on this device", "খসড়া এই ডিভাইসে রাখা আছে"));
       } catch {
         /* storage full or blocked */
       }
     }, 500);
-    return () => clearTimeout(t);
-  }, [form, draftKey]);
+    return () => clearTimeout(timer);
+  }, [form, draftKey, t]);
 
   const printDoctor: PrintDoctor = doctor;
 
@@ -181,14 +201,14 @@ function Body({
       const fresh = meds.filter((m) => !have.has(m.name.toLowerCase()));
       return { ...f, medicines: [...f.medicines, ...fresh] };
     });
-    show({ status: "success", title: meds.length === 1 ? `${meds[0].name} added` : `${meds.length} medicines added` });
+    show({ status: "success", title: meds.length === 1 ? t(`${meds[0].name} added`, `${meds[0].name} যোগ হয়েছে`) : t(`${meds.length} medicines added`, `${digits(lang, meds.length)}টি ওষুধ যোগ হয়েছে`) });
   };
 
   const save = useCallback(
     async (mode: SaveMode) => {
       if (saving) return;
       if (!formHasContent(form)) {
-        show({ status: "warning", title: "Nothing to save yet", description: "Add a complaint, diagnosis, medicine or advice." });
+        show({ status: "warning", title: t("Nothing to save yet", "রাখার মতো কিছু নেই"), description: t("Add a complaint, diagnosis, medicine or advice.", "সমস্যা, রোগ, ওষুধ বা পরামর্শ লিখুন।") });
         return;
       }
       setSaving(mode);
@@ -214,6 +234,7 @@ function Body({
             investigations: form.investigations,
             advice: form.advice,
             notes: form.notes,
+            private_remarks: form.remarks,
             medicines: form.medicines,
             vitals: form.vitals,
             fee: form.fee,
@@ -223,7 +244,9 @@ function Body({
         });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(j.error ?? "Couldn't save the prescription.");
-        try {
+        // Keep the draft if the private remarks didn't reach the database.
+        if (j.remarksSaved === false) show({ status: "warning", title: t("Prescription saved, private remarks not", "প্রেসক্রিপশন রাখা হয়েছে, নিজের মন্তব্য রাখা যায়নি"), description: t("They stay as a draft on this device. Save again in a minute.", "এগুলো এই ডিভাইসে খসড়া হিসেবে আছে। একটু পরে আবার রাখুন।") });
+        else try {
           localStorage.removeItem(draftKey);
         } catch {
           /* ignore */
@@ -237,16 +260,16 @@ function Body({
             next_appointment_date: form.next || null,
           });
         }
-        setDraftNote("Saved");
-        show({ status: "success", title: "Prescription saved", description: [who.name, who.patient_code].filter(Boolean).join(" · ") });
+        setDraftNote(t("Saved", "রাখা হয়েছে"));
+        show({ status: "success", title: t("Prescription saved", "প্রেসক্রিপশন রাখা হয়েছে"), description: [who.name, who.patient_code].filter(Boolean).join(" · ") });
         await onSaved(savedVisit, mode);
       } catch (e) {
-        show({ status: "error", title: "Not saved", description: e instanceof Error ? e.message : "Try again." });
+        show({ status: "error", title: t("Not saved", "রাখা হয়নি"), description: lang === "en" && e instanceof Error ? e.message : t("Try again.", "আবার চেষ্টা করুন।") });
       } finally {
         setSaving(null);
       }
     },
-    [saving, form, visit, patient, draftKey, printDoctor, show, onSaved],
+    [saving, form, visit, patient, draftKey, printDoctor, show, onSaved, t, lang],
   );
 
   const prescriptions = history?.prescriptions ?? [];
@@ -277,7 +300,7 @@ function Body({
           advice: rx.advice || f.advice,
           medicines: rx.medicines.length ? rx.medicines : f.medicines,
         }));
-        show({ status: "success", title: "Copied from " + new Date(rx.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) });
+        show({ status: "success", title: t(`Copied from ${dateOnly(lang, rx.created_at)}`, `${dateOnly(lang, rx.created_at)} থেকে নেওয়া হয়েছে`) });
         setTab("rx");
       }}
       onPrint={(rx) =>
@@ -304,7 +327,7 @@ function Body({
           size="sm"
           value={tab}
           onChange={setTab}
-          segments={[{ value: "rx", label: "Prescription" }, { value: "history", label: "History", count: pastCount }]}
+          segments={[{ value: "rx", label: t("Prescription", "প্রেসক্রিপশন") }, { value: "history", label: t("History", "আগের রেকর্ড"), count: pastCount }]}
         />
       </div>
       <div className={tab === "rx" ? "min-w-0 flex-1 bg-background-primary" : "hidden min-w-0 flex-1 bg-background-primary xl:block"}>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bad, getDoctor, unauthorised } from "@/lib/doctor/server";
+import { has012 } from "@/lib/schema";
 import { CURRENCIES } from "@/lib/currency";
 
 const TEXT_FIELDS = { name: 120, specialty: 160, phone: 30, hospital: 160, address: 240, city: 80, bio: 2000 } as const;
@@ -18,6 +19,10 @@ export async function PATCH(req: NextRequest) {
   if (patch.name === null) return bad("Your name can't be empty.");
   if (patch.specialty === null) return bad("Your specialty can't be empty.");
   if (typeof body.currency === "string" && CURRENCIES.some((c) => c.code === body.currency)) patch.currency = body.currency;
+  if (body.sms_language === "en" || body.sms_language === "bn") {
+    if (!(await has012(ctx.svc))) return bad("This opens after the database update.", 503);
+    patch.sms_language = body.sms_language;
+  }
   if (Object.keys(patch).length === 0) return bad("Nothing to change.");
 
   const { data, error } = await ctx.svc.from("doctors").update(patch).eq("id", ctx.doctor.id).select("id, name, specialty, phone, hospital, address, city, bio, currency").single();

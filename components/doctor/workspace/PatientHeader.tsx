@@ -4,9 +4,15 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, ChevronLeft, MoreHorizontal, Pencil } from "lucide-react";
 import { Badge, Button, Modal, Select, SegmentedControl, StatusBadge, TextInput, useToast } from "@/components/ds";
-import { ageSex, initials, phoneLabel, STATUS_TYPE } from "@/lib/doctor/format";
-import { STATUS_LABEL, type Patient, type Visit, type VisitStatus } from "@/lib/doctor/types";
+import { ChangeBooking } from "@/components/desk/ChangeBooking";
+import { statusOf } from "@/components/desk/shared";
+import { useLang } from "@/components/i18n/LangProvider";
+import { reasonText } from "@/lib/booking/reasons";
+import { ageSexLabel } from "@/lib/i18n";
+import { isoDate, initials, phoneLabel, STATUS_TYPE } from "@/lib/doctor/format";
+import { type Patient, type Visit, type VisitStatus } from "@/lib/doctor/types";
 import { Barcode } from "../Barcode";
+import { useDoctor } from "../DoctorContext";
 
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
@@ -16,6 +22,8 @@ export function PatientHeader({
   isNew,
   onBack,
   onStatus,
+  onAction,
+  onRefresh,
   onPatient,
 }: {
   patient: Patient;
@@ -23,10 +31,15 @@ export function PatientHeader({
   isNew: boolean;
   onBack: () => void;
   onStatus: (s: VisitStatus) => void;
+  onAction: (action: string) => void;
+  onRefresh: () => void;
   onPatient: (p: Patient) => void;
 }) {
   const [edit, setEdit] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const { t, lang } = useLang();
+  const { doctor } = useDoctor();
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,14 +49,21 @@ export function PatientHeader({
     return () => document.removeEventListener("mousedown", close);
   }, [menu]);
 
-  const actions: [string, VisitStatus][] = [];
+  const actions: [string, () => void][] = [];
   if (visit) {
-    if (visit.status === "scheduled") actions.push(["Check in", "checked-in"]);
-    if (visit.status === "checked-in") actions.push(["Call in (In room)", "in-consultation"]);
-    if (visit.status === "in-consultation" || visit.status === "checked-out") actions.push(["Back to waiting", "checked-in"]);
-    if (visit.status !== "no-show" && visit.status !== "checked-out") actions.push(["Mark no-show", "no-show"]);
-    if (visit.status !== "cancelled" && visit.status !== "checked-out") actions.push(["Cancel visit", "cancelled"]);
-    if (visit.status === "cancelled" || visit.status === "no-show") actions.push(["Restore to booked", "scheduled"]);
+    const st = visit.status;
+    const today = visit.date === isoDate();
+    const here = st === "checked-in" || st === "in-consultation";
+    if (st === "scheduled" && today) actions.push([t("Arrived", "এসেছেন"), () => onStatus("checked-in")]);
+    if (st === "checked-in") actions.push([t("Call in", "ভেতরে ডাকুন"), () => onStatus("in-consultation")]);
+    if (st === "in-consultation") actions.push([t("Back to waiting", "অপেক্ষায় ফেরত"), () => onStatus("checked-in")]);
+    if (doctor.full && today && (st === "scheduled" || st === "checked-in")) actions.push(visit.emergency ? [t("Not an emergency", "জরুরি নয়"), () => onAction("not-emergency")] : [t("Emergency, see next", "জরুরি, এর পরেই দেখব"), () => onAction("emergency")]);
+    if (doctor.full && today && here) actions.push([t("Patient left early", "রোগী চলে গেছেন"), () => onStatus("left-early")]);
+    if (st === "left-early" && today) actions.push([t("They came back", "ফিরে এসেছেন"), () => onStatus("checked-in")]);
+    if (today && (st === "scheduled" || st === "checked-in")) actions.push([t("Didn't come", "আসেননি"), () => onStatus("no-show")]);
+    if (st === "scheduled" || here) actions.push([t("Move or cancel", "সরান বা বাতিল করুন"), () => setChanging(true)]);
+    if (st === "cancelled" && visit.date >= isoDate()) actions.push([t("Bring booking back", "বুকিং ফিরিয়ে আনুন"), () => onStatus("scheduled")]);
+    if (st === "no-show" && today) actions.push([t("Not a no-show", "আসবেন, তালিকায় রাখুন"), () => onStatus("scheduled")]);
   }
 
   return (
@@ -56,23 +76,24 @@ export function PatientHeader({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="text-h6 font-semibold text-text-primary sm:truncate">{patient.name}</h2>
           {patient.patient_code && <span className="rounded-6 bg-background-tertiary px-1.5 py-0.5 font-mono text-label-4 text-text-secondary">{patient.patient_code}</span>}
-          {isNew && <Badge color="sky" size="sm">New to you</Badge>}
+          {isNew && <Badge color="sky" size="sm">{t("New to you", "নতুন রোগী")}</Badge>}
         </div>
         <p className="mt-0.5 text-body-3 text-text-secondary sm:truncate">
-          {[ageSex(patient), phoneLabel(patient.phone), patient.blood_group && `Blood ${patient.blood_group}`].filter(Boolean).join(" · ")}
+          {[ageSexLabel(lang, patient.age, patient.gender), phoneLabel(patient.phone), patient.blood_group && t(`Blood ${patient.blood_group}`, `রক্ত ${patient.blood_group}`)].filter(Boolean).join(" · ")}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           {patient.allergies ? (
             <span className="inline-flex items-center gap-1 rounded-6 bg-status-error-lighter px-2 py-0.5 text-label-4 font-medium text-status-error-dark">
-              <AlertTriangle size={12} aria-hidden /> Allergy: {patient.allergies}
+              <AlertTriangle size={12} aria-hidden /> {t("Allergy", "অ্যালার্জি")}: {patient.allergies}
             </span>
           ) : (
             patient.id && (
               <button type="button" onClick={() => setEdit(true)} className="text-label-4 text-text-tertiary hover:text-text-brand">
-                + Allergies, blood group
+                {t("+ Allergies, blood group", "+ অ্যালার্জি, রক্তের গ্রুপ")}
               </button>
             )
           )}
+          {visit?.status === "cancelled" && visit.cancel_reason && <span className="text-body-3 text-text-secondary">{reasonText(lang, visit.cancel_reason, true)}</span>}
           {visit?.problem_text && <span className="min-w-0 text-body-3 text-text-secondary sm:truncate">“{visit.problem_text}”</span>}
         </div>
       </div>
@@ -83,7 +104,7 @@ export function PatientHeader({
       )}
       <div className="flex items-center gap-1">
         <span className="max-sm:hidden">
-          {visit ? <StatusBadge type={STATUS_TYPE[visit.status]}>{STATUS_LABEL[visit.status]}</StatusBadge> : <Badge color="gray">Not in today&apos;s queue</Badge>}
+          {visit ? <StatusBadge type={STATUS_TYPE[visit.status]}>{statusOf(lang, visit.status).label}</StatusBadge> : <Badge color="gray">{t("Not in today's queue", "আজকের তালিকায় নেই")}</Badge>}
         </span>
         {patient.id && <Button size="xs" variant="ghost" iconOnly label="Edit patient details" leftIcon={<Pencil size={16} />} onClick={() => setEdit(true)} />}
         {actions.length > 0 && (
@@ -91,14 +112,14 @@ export function PatientHeader({
             <Button size="xs" variant="ghost" iconOnly label="Visit actions" leftIcon={<MoreHorizontal size={18} />} onClick={() => setMenu((m) => !m)} aria-expanded={menu} />
             {menu && (
               <ul role="menu" className="absolute right-0 top-9 z-[var(--z-index-dropdown)] w-52 rounded-12 border border-border-tertiary bg-background-primary p-1 shadow-layered-md">
-                {actions.map(([label, s]) => (
+                {actions.map(([label, run]) => (
                   <li key={label}>
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => {
                         setMenu(false);
-                        onStatus(s);
+                        run();
                       }}
                       className="w-full rounded-8 px-3 py-2 text-left text-label-3 text-text-primary hover:bg-background-hover"
                     >
@@ -111,6 +132,7 @@ export function PatientHeader({
           </div>
         )}
       </div>
+      {visit && changing && <ChangeBooking visit={{ id: visit.id, name: patient.name, date: visit.date, time: visit.time_slot }} canMove={visit.status === "scheduled"} onClose={() => setChanging(false)} onDone={() => { setChanging(false); onRefresh(); }} />}
       {patient.id && edit && <EditPatient open onClose={() => setEdit(false)} patient={patient} onSaved={onPatient} />}
     </div>
   );

@@ -31,6 +31,8 @@ async function getActor(): Promise<Actor | null> {
   return d ? { ctx: d, name: d.doctor.name, isDoctor: true } : null;
 }
 
+const withoutLink = (body: string) => body.replace(/\s*(To change it|Choose a new day|বদলাতে|নতুন দিন বেছে নিন):\s*(?=https?:)/g, " ").replace(/https?:\/\/\S+/g, "").trim();
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 async function shapeAll(ctx: DoctorCtx, rows: Row[]) {
@@ -101,6 +103,8 @@ export async function GET(req: NextRequest) {
   const to = sp.get("to");
   if (from !== null || to !== null) {
     if (!isIsoDate(from) || !isIsoDate(to) || to < from) return bad("Choose the days.");
+    // The assistant sees the past week and what's coming, not the whole history.
+    if (!a.isDoctor && (from < plusDays(now.date, -7) || to > plusDays(now.date, DESK_AHEAD_DAYS))) return bad(`Choose days from last week to ${DESK_AHEAD_DAYS} days ahead.`);
     const { data, error } = await db.from("appointments").select(cols).eq("doctor_id", ctx.doctor.id).gte("date", from).lte("date", to)
       .order("date").order("serial_number", { ascending: true, nullsFirst: false }).limit(1000);
     if (error) return bad("Couldn't load the bookings.", 500);
@@ -129,7 +133,8 @@ export async function GET(req: NextRequest) {
     closed: closes?.data ?? [],
     visits: await shapeAll(ctx, (data ?? []) as unknown as Row[]),
     need_new_day: await shapeAll(ctx, waiting),
-    calls: calls?.data ?? [],
+    // The booking link in the message is the patient's own key, so it stays out.
+    calls: ((calls?.data ?? []) as { body: string }[]).map((c) => ({ ...c, body: withoutLink(c.body) })),
   });
 }
 

@@ -66,6 +66,7 @@ export function CloseSession({ session, leave = false, onClose, onDone }: { sess
               {leave && !done && <Line label={t("Still to come", "এখনও আসেননি")} value={n(s.not_arrived)} />}
               <Line label={t("Fees", "মোট ফি")} value={taka(lang, s.fees)} />
               {Object.entries(s.by_method).map(([m, v]) => <Line key={m} label={t(`Collected, ${methodName(lang, m)}`, `পাওয়া গেছে, ${methodName(lang, m)}`)} value={taka(lang, v)} />)}
+              {s.given_back > 0 && <Line label={t("Given back", "ফেরত দেওয়া হয়েছে")} value={taka(lang, s.given_back)} />}
               <Line label={t("Collected in all", "মোট পাওয়া গেছে")} value={taka(lang, s.collected)} strong />
             </dl>
             {s.unpaid.length > 0 && (

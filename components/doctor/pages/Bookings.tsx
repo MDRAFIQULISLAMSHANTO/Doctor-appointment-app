@@ -3,19 +3,25 @@
 // slot, or cancel it, without leaving the list.
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, Search, X } from "lucide-react";
-import { Button, EmptyState, FeaturedIcon, Modal, PageHeader, SegmentedControl, SkeletonPattern, StatusBadge, useToast } from "@/components/ds";
+import { Plus, Search, X } from "lucide-react";
+import { Badge, Button, EmptyState, PageHeader, SegmentedControl, SkeletonPattern, StatusBadge } from "@/components/ds";
+import { AddPatient } from "@/components/desk/AddPatient";
+import { ChangeBooking } from "@/components/desk/ChangeBooking";
+import { statusOf } from "@/components/desk/shared";
+import { useLang } from "@/components/i18n/LangProvider";
+import { reasonText } from "@/lib/booking/reasons";
 import { cx } from "@/lib/cx";
-import { addDays, ageSex, dayLabel, fullDate, isoDate, phoneLabel, STATUS_TYPE } from "@/lib/doctor/format";
-import { STATUS_LABEL, type Visit } from "@/lib/doctor/types";
+import { addDays, isoDate, phoneLabel, STATUS_TYPE } from "@/lib/doctor/format";
+import { ageSexLabel, digits, relativeDay, time } from "@/lib/i18n";
+import type { Visit } from "@/lib/doctor/types";
 import { useDoctor } from "../DoctorContext";
 
 const RANGES = [
-  { value: "today", label: "Today", days: 0, back: 0 },
-  { value: "tomorrow", label: "Tomorrow", days: 1, back: -1 },
-  { value: "week", label: "Next 7 days", days: 7, back: 0 },
-  { value: "month", label: "Next 30 days", days: 30, back: 0 },
-  { value: "past", label: "Past 30 days", days: -1, back: -30 },
+  { value: "today", label: "Today", bn: "আজ", days: 0, back: 0 },
+  { value: "tomorrow", label: "Tomorrow", bn: "আগামীকাল", days: 1, back: -1 },
+  { value: "week", label: "Next 7 days", bn: "আগামী ৭ দিন", days: 7, back: 0 },
+  { value: "month", label: "Next 30 days", bn: "আগামী ৩০ দিন", days: 30, back: 0 },
+  { value: "past", label: "Past 30 days", bn: "গত ৩০ দিন", days: -1, back: -30 },
 ];
 
 function rangeOf(value: string) {
@@ -27,14 +33,14 @@ function rangeOf(value: string) {
 }
 
 export function Bookings() {
-  const { show } = useToast();
+  const { t, lang } = useLang();
+  const { doctor } = useDoctor();
   const [range, setRange] = useState("week");
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
-  const [moving, setMoving] = useState<Visit | null>(null);
-  const [cancelling, setCancelling] = useState<Visit | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [changing, setChanging] = useState<Visit | null>(null);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => {
     const { from, to } = rangeOf(range);
@@ -51,7 +57,7 @@ export function Bookings() {
   const groups = useMemo(() => {
     const term = q.trim().toLowerCase();
     const list = (visits ?? []).filter((v) => {
-      if (range !== "past" && (v.status === "cancelled")) return false;
+      if (range !== "past" && v.status === "cancelled" && !v.needs_new_day) return false;
       if (!term) return true;
       const p = v.patient;
       return [p?.name, p?.phone, p?.patient_code, v.problem_text].some((x) => x?.toLowerCase().includes(term));
@@ -62,64 +68,56 @@ export function Bookings() {
     return days;
   }, [visits, q, range]);
 
-  async function cancel(v: Visit) {
-    setBusy(true);
-    const res = await fetch(`/api/doctor/visits/${v.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: "cancelled" }) });
-    setBusy(false);
-    setCancelling(null);
-    if (!res.ok) return show({ status: "error", title: "Couldn't cancel", description: (await res.json().catch(() => ({}))).error });
-    show({ status: "success", title: "Booking cancelled", description: "The slot is free again on your booking page." });
-    setTick((t) => t + 1);
-  }
-
   const total = groups.reduce((s, [, l]) => s + l.length, 0);
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 py-5 md:px-8 md:py-8">
-      <PageHeader title="Bookings" description="Everyone booked through your page, plus walk-ins. Open a booking to write the prescription." hideTitleOnMobile={false} />
+      <PageHeader title={t("Bookings", "বুকিং")} description={t("Everyone booked, plus walk-ins. Open a booking to write the prescription.", "সব বুকিং ও সরাসরি আসা রোগী। প্রেসক্রিপশন লিখতে একটি খুলুন।")} actions={<Button size="sm" leftIcon={<Plus size={18} aria-hidden />} onClick={() => setAdding(true)}>{t("Book for a caller", "ফোনে বুকিং নিন")}</Button>} hideTitleOnMobile={false} />
 
       <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
         <div className="overflow-x-auto">
-          <SegmentedControl label="Period" size="sm" value={range} onChange={(v) => { setVisits(null); setRange(v); }} segments={RANGES.map((r) => ({ value: r.value, label: r.label }))} />
+          <SegmentedControl label={t("Period", "সময়")} size="sm" value={range} onChange={(v) => { setVisits(null); setRange(v); }} segments={RANGES.map((r) => ({ value: r.value, label: t(r.label, r.bn) }))} />
         </div>
         <label className="flex h-10 min-w-0 items-center gap-2 rounded-control md:flex-1 border border-border-secondary bg-background-primary px-3 focus-within:border-border-brand focus-within:shadow-focus-brand md:max-w-xs md:ml-auto">
           <Search size={16} className="text-icon-secondary" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter by name, phone or ID" className="min-w-0 flex-1 bg-transparent text-body-2 outline-none placeholder:text-text-tertiary focus-visible:shadow-none" aria-label="Filter bookings" />
-          {q && <button type="button" onClick={() => setQ("")} aria-label="Clear filter" className="text-icon-secondary"><X size={16} aria-hidden /></button>}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Filter by name, phone or ID", "নাম, ফোন বা আইডি দিয়ে খুঁজুন")} className="min-w-0 flex-1 bg-transparent text-body-2 outline-none placeholder:text-text-tertiary focus-visible:shadow-none" aria-label={t("Filter bookings", "বুকিং খুঁজুন")} />
+          {q && <button type="button" onClick={() => setQ("")} aria-label={t("Clear", "মুছুন")} className="text-icon-secondary"><X size={16} aria-hidden /></button>}
         </label>
       </div>
 
       {visits === null ? (
         <SkeletonPattern type="table-row" count={6} />
       ) : total === 0 ? (
-        <EmptyState type="no-data" title={q ? "No match" : "No bookings in this period"} description={q ? "Try another name, phone or Patient ID." : "Share your booking page so patients can book a slot."} />
+        <EmptyState type="no-data" title={q ? t("No match", "পাওয়া যায়নি") : t("No bookings in this period", "এই সময়ে কোনো বুকিং নেই")} description={q ? t("Try another name, phone or Patient ID.", "অন্য নাম, ফোন বা আইডি দিয়ে দেখুন।") : t("Share your booking page so patients can book a slot.", "বুকিং পেজের লিংক দিন, রোগীরা সময় বুক করতে পারবেন।")} />
       ) : (
         <div className="flex flex-col gap-5">
           {groups.map(([date, list]) => (
             <section key={date} className="overflow-hidden rounded-card border border-border-tertiary bg-background-primary">
               <header className="flex items-center justify-between border-b border-border-tertiary bg-background-secondary px-4 py-2.5">
-                <h2 className="text-label-2 font-semibold text-text-primary">{dayLabel(date)} <span className="font-normal text-text-secondary">· {fullDate(date)}</span></h2>
-                <span className="text-body-3 text-text-secondary">{list.length} booking{list.length > 1 ? "s" : ""}</span>
+                <h2 className="text-label-2 font-semibold text-text-primary">{relativeDay(lang, date, isoDate())}</h2>
+                <span className="text-body-3 text-text-secondary">{t(`${list.length} booking${list.length > 1 ? "s" : ""}`, `${digits(lang, list.length)}টি বুকিং`)}</span>
               </header>
               <ul>
                 {list.map((v) => {
-                  const live = v.status === "scheduled" || v.status === "checked-in" || v.status === "in-consultation";
+                  const live = v.status === "scheduled" || v.status === "checked-in";
+                  const owed = v.needs_new_day || v.status === "no-show" || v.status === "left-early";
                   return (
                     <li key={v.id} className="flex flex-wrap items-center gap-3 border-b border-border-tertiary px-4 py-3 last:border-b-0">
-                      <span className="w-[76px] shrink-0 whitespace-nowrap text-label-3 font-medium tabular-nums text-text-primary">{v.time_slot}</span>
+                      <span className="w-[76px] shrink-0 whitespace-nowrap text-label-3 font-medium tabular-nums text-text-primary">{time(lang, v.time_slot)}</span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-label-3 font-medium text-text-primary">
-                          {v.patient?.name ?? "Patient"}
+                          {v.patient?.name ?? t("Patient", "রোগী")}
                           {v.patient?.patient_code && <span className="ml-2 font-mono text-label-4 font-normal text-text-tertiary">{v.patient.patient_code}</span>}
                         </p>
-                        <p className="truncate text-body-3 text-text-secondary">{[phoneLabel(v.patient?.phone), ageSex(v.patient), v.problem_text].filter(Boolean).join(" · ")}</p>
+                        <p className="truncate text-body-3 text-text-secondary">{[phoneLabel(v.patient?.phone), ageSexLabel(lang, v.patient?.age, v.patient?.gender), v.status === "cancelled" ? reasonText(lang, v.cancel_reason, true) : v.problem_text].filter(Boolean).join(" · ")}</p>
                       </div>
-                      <StatusBadge type={STATUS_TYPE[v.status]} size="sm">{STATUS_LABEL[v.status]}</StatusBadge>
+                      {v.needs_new_day && <Badge color="orange" size="sm">{t("Needs a new day", "নতুন দিন লাগবে")}</Badge>}
+                      <StatusBadge type={STATUS_TYPE[v.status]} size="sm">{statusOf(lang, v.status).label}</StatusBadge>
                       <div className="ml-auto flex items-center gap-1.5">
-                        {live && <Button size="xs" variant="ghost" onClick={() => setMoving(v)}>Move</Button>}
-                        {live && <Button size="xs" variant="ghost" onClick={() => setCancelling(v)}>Cancel</Button>}
+                        {live && <Button size="xs" variant="ghost" onClick={() => setChanging(v)}>{t("Move or cancel", "সরান বা বাতিল")}</Button>}
+                        {owed && <Button size="xs" variant="ghost" onClick={() => setChanging(v)}>{t("Give a new day", "নতুন দিন দিন")}</Button>}
                         <Link href={`/doctor?visit=${v.id}`} className={cx("btn btn-xs", v.has_rx ? "btn-secondary" : "btn-primary")}>
-                          {v.has_rx ? "View Rx" : "Open"}
+                          {v.has_rx ? t("View Rx", "প্রেসক্রিপশন") : t("Open", "খুলুন")}
                         </Link>
                       </div>
                     </li>
@@ -131,113 +129,16 @@ export function Bookings() {
         </div>
       )}
 
-      {moving && <MoveVisit visit={moving} onClose={() => setMoving(null)} onMoved={() => { setMoving(null); setTick((t) => t + 1); }} />}
-      <Modal
-        open={!!cancelling}
-        onClose={() => setCancelling(null)}
-        type="destructive"
-        title="Cancel this booking?"
-        description={cancelling ? `${cancelling.patient?.name ?? "Patient"} · ${dayLabel(cancelling.date)} at ${cancelling.time_slot}. The slot opens up for others.` : undefined}
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setCancelling(null)}>Keep booking</Button>
-            <Button variant="destructive" loading={busy} onClick={() => cancelling && cancel(cancelling)}>Cancel booking</Button>
-          </>
-        }
-      />
-    </div>
-  );
-}
-
-function MoveVisit({ visit, onClose, onMoved }: { visit: Visit; onClose: () => void; onMoved: () => void }) {
-  const { doctor } = useDoctor();
-  const { show } = useToast();
-  const [date, setDate] = useState(visit.date < isoDate() ? isoDate() : visit.date);
-  const [slots, setSlots] = useState<{ slot: string; available: boolean }[] | null>(null);
-  const [closed, setClosed] = useState(false);
-  const [pick, setPick] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    fetch(`/api/slots?doctor_id=${doctor.id}&date=${date}`)
-      .then((r) => r.json())
-      .then((j) => {
-        if (!live) return;
-        setSlots(j.slots ?? []);
-        setClosed(!!j.closed);
-      })
-      .catch(() => live && setSlots([]));
-    return () => {
-      live = false;
-    };
-  }, [date, doctor.id]);
-
-  async function save() {
-    if (!pick) return;
-    setSaving(true);
-    const res = await fetch(`/api/doctor/visits/${visit.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ date, time_slot: pick }) });
-    const j = await res.json().catch(() => ({}));
-    setSaving(false);
-    if (!res.ok) return show({ status: "error", title: "Couldn't move", description: j.error });
-    show({ status: "success", title: "Booking moved", description: `${dayLabel(date)} at ${pick}` });
-    onMoved();
-  }
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      size="md"
-      title="Move booking"
-      description={`${visit.patient?.name ?? "Patient"} · now ${dayLabel(visit.date)} at ${visit.time_slot}`}
-      icon={<FeaturedIcon icon={<CalendarClock aria-hidden />} color="brand" />}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} disabled={!pick} loading={saving}>Move</Button>
-        </>
-      }
-    >
-      <div className="mt-2 flex flex-col gap-3">
-        <input
-          type="date"
-          value={date}
-          min={isoDate()}
-          onChange={(e) => {
-            if (!e.target.value) return;
-            setSlots(null);
-            setPick("");
-            setDate(e.target.value);
-          }}
-          className="h-11 rounded-control border border-border-secondary px-4 text-body-1 outline-none focus:border-border-brand focus:shadow-focus-brand"
-          aria-label="New date"
+      {changing && (
+        <ChangeBooking
+          visit={{ id: changing.id, name: changing.patient?.name ?? t("Patient", "রোগী"), date: changing.date, time: changing.time_slot }}
+          start={changing.status === "scheduled" || changing.status === "checked-in" ? "ask" : "move"}
+          canMove={changing.status !== "checked-in"}
+          onClose={() => setChanging(null)}
+          onDone={() => { setChanging(null); setTick((x) => x + 1); }}
         />
-        {slots === null ? (
-          <p className="text-body-2 text-text-secondary">Loading times…</p>
-        ) : closed || slots.length === 0 ? (
-          <p className="text-body-2 text-text-secondary">You&apos;re closed on this day. Pick another date.</p>
-        ) : (
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {slots.map((s) => (
-              <button
-                key={s.slot}
-                type="button"
-                disabled={!s.available && !(date === visit.date && s.slot === visit.time_slot)}
-                onClick={() => setPick(s.slot)}
-                aria-pressed={pick === s.slot}
-                className={cx(
-                  "h-10 rounded-control border text-label-3 tabular-nums transition-colors",
-                  pick === s.slot ? "border-border-brand bg-brand-subtle text-text-brand" : "border-border-secondary text-text-primary hover:bg-background-hover",
-                  "disabled:cursor-not-allowed disabled:border-border-disabled disabled:text-text-disabled disabled:line-through",
-                )}
-              >
-                {s.slot}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </Modal>
+      )}
+      {adding && <AddPatient mode="book" fees={doctor.fees} onClose={() => setAdding(false)} onDone={() => { setAdding(false); setTick((x) => x + 1); }} />}
+    </div>
   );
 }

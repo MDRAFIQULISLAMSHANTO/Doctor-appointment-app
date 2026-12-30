@@ -63,6 +63,7 @@ const BN: Record<string, string> = {
   "Only a booking that hasn't started can be moved.": "শুরু হয়নি এমন বুকিংই সরানো যায়।",
   "This booking can't be cancelled now.": "এই বুকিং এখন বাতিল করা যাবে না।",
   "Your access to this desk has ended. Ask the doctor for a new link.": "এই ডেস্কে আপনার প্রবেশ শেষ। চিকিৎসকের কাছে নতুন লিংক চান।",
+  "Money was given back for this visit. Ask the doctor, or add the patient again.": "এই ভিজিটের টাকা ফেরত দেওয়া হয়েছে। চিকিৎসককে বলুন, বা রোগীকে আবার যোগ করুন।",
   "Only the doctor can give money back for a finished visit.": "শেষ হওয়া ভিজিটের টাকা শুধু চিকিৎসক ফেরত দিতে পারেন।",
 };
 export function deskError(lang: Lang, error: unknown) {

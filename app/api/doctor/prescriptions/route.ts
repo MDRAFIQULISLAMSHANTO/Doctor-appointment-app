@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bad, ensurePatient, getDoctor, toRx, toVisits, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 import { normaliseMedicines } from "@/lib/doctor/types";
+import { has012 } from "@/lib/schema";
 
 const text = (v: unknown, max = 4000) => (typeof v === "string" ? v.trim().slice(0, max) || null : null);
 
 // POST /api/doctor/prescriptions
 // body: { appointment_id, complaints, diagnosis, investigations, advice, medicines[],
-//         notes, fee, next_appointment_date, vitals, complete }
+//         notes, private_remarks, fee, next_appointment_date, vitals, complete }
+// private_remarks are kept apart, for the doctor only: never printed, never
+// shown to the patient. Changing a saved prescription keeps the old version.
 // Saves the visit's prescription (one per visit; saving again updates it),
 // always linked to the patient, and by default marks the visit Done.
 export async function POST(req: NextRequest) {
@@ -56,19 +59,42 @@ export async function POST(req: NextRequest) {
     return bad("Add a complaint, diagnosis, medicine or advice before saving.");
   }
 
-  const { data: existing } = await ctx.svc.from("prescriptions").select("id").eq("appointment_id", apt.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  const full = await has012(ctx.svc);
+  const { data: existing } = await ctx.svc.from("prescriptions").select("*").eq("appointment_id", apt.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (existing && full) {
+    const changed = (["complaints", "diagnosis", "investigations", "advice", "notes", "next_appointment_date"] as const).some((k) => (existing[k] ?? null) !== row[k])
+      || JSON.stringify(normaliseMedicines(existing.medicines)) !== JSON.stringify(medicines)
+      || JSON.stringify(Object.entries(existing.vitals ?? {}).sort()) !== JSON.stringify(Object.entries(vitals).sort());
+    if (changed) {
+      const kept = await ctx.svc.from("prescription_history").insert({ prescription_id: existing.id, doctor_id: ctx.doctor.id, snapshot: existing });
+      // Never overwrite a prescription the patient may be holding without keeping it.
+      if (kept.error) return bad("Couldn't keep the earlier version, so nothing was changed. Try again.", 500);
+      Object.assign(row, { edited_at: new Date().toISOString() });
+    }
+  }
   const saved = existing
     ? await ctx.svc.from("prescriptions").update(row).eq("id", existing.id).select("*").single()
     : await ctx.svc.from("prescriptions").insert(row).select("*").single();
   if (saved.error) return bad(saved.error.message, 500);
 
+  let remarksSaved = true;
+  if (typeof body.private_remarks === "string") {
+    const remarks = text(body.private_remarks, 2000);
+    const t = ctx.svc.from("prescription_private");
+    const { error } = remarks
+      ? await t.upsert({ prescription_id: saved.data.id, doctor_id: ctx.doctor.id, remarks, updated_at: new Date().toISOString() }, { onConflict: "prescription_id" })
+      : await t.delete().eq("prescription_id", saved.data.id).eq("doctor_id", ctx.doctor.id);
+    remarksSaved = !error || !remarks;
+  }
+
   const visitPatch: Record<string, unknown> = { patient_id: patientId };
-  if (fee !== null) visitPatch.fee = fee;
+  // Once a fee is taken, it only changes through "Change fee", with a reason.
+  if (fee !== null && !apt.paid_at) visitPatch.fee = fee;
   if (body.complete !== false) {
     visitPatch.status = "checked-out";
     visitPatch.completed_at = new Date().toISOString();
   }
   const { data: visit } = await ctx.svc.from("appointments").update(visitPatch).eq("id", apt.id).select(`*, patients(${PATIENT_COLS})`).single();
 
-  return NextResponse.json({ prescription: toRx(saved.data), visit: visit ? (await toVisits(ctx, [visit]))[0] : null });
+  return NextResponse.json({ remarksSaved, prescription: toRx(saved.data), visit: visit ? (await toVisits(ctx, [visit]))[0] : null });
 }

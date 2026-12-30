@@ -7,7 +7,9 @@ import { useRouter } from "next/navigation";
 import { ScanLine, Search, X } from "lucide-react";
 import { Modal, Spinner, useToast } from "@/components/ds";
 import { cx } from "@/lib/cx";
-import { ageSex, initials, phoneLabel } from "@/lib/doctor/format";
+import { useLang } from "@/components/i18n/LangProvider";
+import { ageSexLabel } from "@/lib/i18n";
+import { initials, phoneLabel } from "@/lib/doctor/format";
 import type { Patient } from "@/lib/doctor/types";
 
 type Hit = Patient & { linked: boolean };
@@ -25,6 +27,7 @@ async function searchPatients(q: string, signal?: AbortSignal): Promise<Hit[]> {
 export function PatientSearch({ className, autoFocus }: { className?: string; autoFocus?: boolean }) {
   const router = useRouter();
   const { show } = useToast();
+  const { t, lang } = useLang();
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -57,16 +60,16 @@ export function PatientSearch({ className, autoFocus }: { className?: string; au
       setLoading(false);
       const exact = found.find((p) => p.patient_code?.toUpperCase() === code.toUpperCase());
       if (exact) openPatient(exact);
-      else show({ status: "warning", title: `${code.toUpperCase()} isn't one of your patients`, description: "Check the number, or add them with New visit using their phone." });
+      else show({ status: "warning", title: t(`${code.toUpperCase()} isn't one of your patients`, `${code.toUpperCase()} আপনার রোগী নন`), description: t("Check the number, or add them with New visit using their phone.", "নম্বরটি দেখুন, বা ফোন নম্বর দিয়ে নতুন ভিজিটে যোগ করুন।") });
     },
-    [openPatient, show],
+    [openPatient, show, t],
   );
 
   // Focus shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      const typing = t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable);
+      const el = e.target as HTMLElement | null;
+      const typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
       if ((e.key === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing)) {
         e.preventDefault();
         inputRef.current?.focus();
@@ -139,8 +142,8 @@ export function PatientSearch({ className, autoFocus }: { className?: string; au
           onFocus={() => hits.length && setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
           onKeyDown={onKeyDown}
-          placeholder="Search patient: ID, phone or name"
-          aria-label="Search patients by ID, barcode, phone or name"
+          placeholder={t("Search patient: ID, phone or name", "রোগী খুঁজুন: আইডি, ফোন বা নাম")}
+          aria-label={t("Search patients by ID, barcode, phone or name", "আইডি, বারকোড, ফোন বা নাম দিয়ে রোগী খুঁজুন")}
           role="combobox"
           aria-expanded={showList}
           aria-controls={listId}
@@ -151,7 +154,7 @@ export function PatientSearch({ className, autoFocus }: { className?: string; au
         />
         {loading && <Spinner size={16} />}
         {q && !loading && (
-          <button type="button" onClick={() => onType("")} className="grid size-8 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" aria-label="Clear search">
+          <button type="button" onClick={() => onType("")} className="grid size-8 place-items-center rounded-control text-icon-secondary hover:bg-background-hover" aria-label={t("Clear search", "মুছুন")}>
             <X size={16} aria-hidden />
           </button>
         )}
@@ -161,7 +164,7 @@ export function PatientSearch({ className, autoFocus }: { className?: string; au
           </kbd>
         )}
         {canScan && (
-          <button type="button" onClick={() => setScanOpen(true)} className="grid size-8 place-items-center rounded-control text-icon-secondary hover:bg-background-hover hover:text-text-brand" aria-label="Scan a prescription barcode with the camera" title="Scan barcode">
+          <button type="button" onClick={() => setScanOpen(true)} className="grid size-8 place-items-center rounded-control text-icon-secondary hover:bg-background-hover hover:text-text-brand" aria-label={t("Scan a prescription barcode with the camera", "ক্যামেরা দিয়ে প্রেসক্রিপশনের বারকোড স্ক্যান করুন")} title={t("Scan barcode", "বারকোড স্ক্যান")}>
             <ScanLine size={18} aria-hidden />
           </button>
         )}
@@ -171,7 +174,7 @@ export function PatientSearch({ className, autoFocus }: { className?: string; au
         <ul id={listId} role="listbox" className="absolute inset-x-0 top-12 z-[var(--z-index-dropdown)] max-h-96 overflow-y-auto rounded-12 border border-border-tertiary bg-background-primary p-1 shadow-layered-md">
           {hits.length === 0 && !loading && (
             <li className="px-3 py-3 text-body-2 text-text-secondary">
-              No patient found. Try the phone number, or add them with <b>New visit</b>.
+              {t("No patient found. Try the phone number, or add them with New visit.", "রোগী পাওয়া যায়নি। ফোন নম্বর দিয়ে দেখুন, বা নতুন ভিজিটে যোগ করুন।")}
             </li>
           )}
           {hits.map((p, i) => (
@@ -191,7 +194,7 @@ export function PatientSearch({ className, autoFocus }: { className?: string; au
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-label-3 font-medium text-text-primary">{p.name}</span>
                 <span className="block truncate text-body-3 text-text-secondary">
-                  {[phoneLabel(p.phone), ageSex(p)].filter(Boolean).join(" · ")}
+                  {[phoneLabel(p.phone), ageSexLabel(lang, p.age, p.gender)].filter(Boolean).join(" · ")}
                 </span>
               </span>
               <span className="flex flex-col items-end gap-0.5">
@@ -213,8 +216,9 @@ type DetectorCtor = new (opts?: { formats?: string[] }) => Detector;
 
 // Mounted only while open, so it always starts fresh.
 function CameraScan({ open, onClose, onCode }: { open: boolean; onClose: () => void; onCode: (code: string) => void }) {
+  const { t } = useLang();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   // Keep the latest callback without restarting the camera on every render.
   const onCodeRef = useRef(onCode);
   useEffect(() => {
@@ -248,23 +252,23 @@ function CameraScan({ open, onClose, onCode }: { open: boolean; onClose: () => v
         };
         void tick();
       } catch {
-        setError("The camera couldn't start. Allow camera access, or type the Patient ID instead.");
+        setFailed(true);
       }
     })();
     return () => {
       stop = true;
       clearTimeout(timer);
-      stream?.getTracks().forEach((t) => t.stop());
+      stream?.getTracks().forEach((track) => track.stop());
     };
   }, [open]);
 
   return (
-    <Modal open={open} onClose={onClose} title="Scan prescription barcode" description="Hold the barcode on the prescription inside the frame.">
+    <Modal open={open} onClose={onClose} title={t("Scan prescription barcode", "প্রেসক্রিপশনের বারকোড স্ক্যান")} description={t("Hold the barcode on the prescription inside the frame.", "প্রেসক্রিপশনের বারকোডটি ফ্রেমের ভেতরে ধরুন।")}>
       <div className="relative mt-2 overflow-hidden rounded-12 bg-black">
         <video ref={videoRef} muted playsInline className="aspect-[4/3] w-full object-cover" />
         <div className="pointer-events-none absolute inset-x-8 top-1/2 h-20 -translate-y-1/2 rounded-10 border-2 border-white/80" aria-hidden />
       </div>
-      {error && <p className="mt-3 text-body-2 text-status-error-dark">{error}</p>}
+      {failed && <p className="mt-3 text-body-2 text-status-error-dark">{t("The camera couldn't start. Allow camera access, or type the Patient ID instead.", "ক্যামেরা চালু হয়নি। ক্যামেরার অনুমতি দিন, বা রোগীর আইডি লিখুন।")}</p>}
     </Modal>
   );
 }

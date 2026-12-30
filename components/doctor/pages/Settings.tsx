@@ -8,6 +8,7 @@ import { Check, Copy, ExternalLink, Trash2 } from "lucide-react";
 import { Button, Card, Modal, SegmentedControl, Select, TextArea, TextInput, Toggle, useToast } from "@/components/ds";
 import { InstallAppCard } from "@/components/pwa/InstallAppCard";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { useLang } from "@/components/i18n/LangProvider";
 import { CURRENCIES } from "@/lib/currency";
 import { cx } from "@/lib/cx";
 import { fullDate, isoDate } from "@/lib/doctor/format";
@@ -32,6 +33,7 @@ const SECTIONS = [
   ["link", "Booking link"],
   ["ai", "AI assistant"],
   ["security", "Password"],
+  ["language", "Language"],
   ["app", "App"],
 ] as const;
 
@@ -57,6 +59,7 @@ export function Settings() {
           <BookingLink />
           <AiSettings />
           <Password />
+          <Language />
           <div id="app" className="scroll-mt-20"><InstallAppCard /></div>
         </div>
       </div>
@@ -105,6 +108,49 @@ function Profile() {
           <div className="md:col-span-2">
             <TextArea label="About you" value={f.bio} onChange={set("bio")} rows={3} maxLength={2000} showCount hint="Shown on your booking page." />
           </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function Language() {
+  const { doctor } = useDoctor();
+  const router = useRouter();
+  const { t, lang, setLang } = useLang();
+  const { show } = useToast();
+  const [sms, setSms] = useState<string>(doctor.sms_language ?? "en");
+
+  async function saveSms(v: string) {
+    const before = sms;
+    setSms(v);
+    const r = await fetch("/api/doctor/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sms_language: v }) }).catch(() => null);
+    if (!r?.ok) {
+      setSms(before);
+      return show({ status: "error", title: t("Not saved. Try again.", "রাখা হয়নি। আবার চেষ্টা করুন।") });
+    }
+    show({ status: "success", title: t("Saved", "রাখা হয়েছে") });
+    router.refresh();
+  }
+
+  const segments = [{ value: "en", label: "English" }, { value: "bn", label: "বাংলা" }];
+  return (
+    <div id="language" className="scroll-mt-20">
+      <Card title={t("Language", "ভাষা")}>
+        <div className="mt-4 flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-label-3 font-medium text-text-primary">{t("Screens on this device", "এই ডিভাইসের স্ক্রিন")}</p>
+            <SegmentedControl label={t("Screens on this device", "এই ডিভাইসের স্ক্রিন")} value={lang} onChange={(v) => setLang(v === "bn" ? "bn" : "en")} segments={segments} />
+          </div>
+          {doctor.full && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-label-3 font-medium text-text-primary">{t("Text messages to patients", "রোগীদের মেসেজ")}</p>
+                <p className="text-body-3 text-text-secondary">{t("For bookings and changes your chamber makes.", "চেম্বার থেকে করা বুকিং ও বদলের জন্য।")}</p>
+              </div>
+              <SegmentedControl label={t("Text messages to patients", "রোগীদের মেসেজ")} value={sms} onChange={saveSms} segments={segments} />
+            </div>
+          )}
         </div>
       </Card>
     </div>

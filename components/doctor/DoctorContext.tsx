@@ -1,6 +1,7 @@
 "use client";
 // The signed-in doctor, shared by every screen in the doctor area.
 import { createContext, useContext, type ReactNode } from "react";
+import type { Fee } from "@/lib/fees";
 import { currencySymbol } from "@/lib/currency";
 
 export type DoctorInfo = {
@@ -18,6 +19,11 @@ export type DoctorInfo = {
   theme_color?: string | null;
   photo_url?: string | null;
   plan?: string | null;
+  sms_language?: "en" | "bn";
+  /** The services and fees on the doctor's page. */
+  fees: Fee[];
+  /** Migration 012 is in: payments, sessions and calling work. */
+  full: boolean;
 };
 
 type Ctx = { doctor: DoctorInfo; symbol: string };
