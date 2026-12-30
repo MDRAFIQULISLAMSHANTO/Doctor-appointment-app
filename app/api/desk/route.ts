@@ -1,127 +1,145 @@
-// The front desk, for the doctor's assistant. Today's list only, and only what
-// the desk needs: name, phone, serial, time, status and payment. Never
-// prescriptions, complaints, notes or history.
-// GET  /api/desk
-// POST /api/desk { action, id?, ... }
-//   check-in  { id }                     booked patient has arrived
-//   no-show   { id }                     didn't come
-//   call      { id }                     call this patient in now
-//   paid      { id, amount, method }     fee taken (cash | bkash | nagad | free)
-//   walk-in   { name, phone, age?, gender? }
+// The front desk: for the doctor's assistant, and for a doctor running the
+// desk themselves. Only what the desk needs: name, phone, serial, time, status
+// and payment. Never prescriptions, complaints, notes or history.
+// GET  /api/desk                       today: list, sessions, who needs a new day, who to phone
+// GET  /api/desk?from=…&to=…           bookings between two dates
+// GET  /api/desk?phone=01…             people this clinic knows on a number
+// GET  /api/desk?slots=YYYY-MM-DD      that day's times
+// GET  /api/desk?patient=<visit id>    visits and no-shows before, and fee changes
+// GET  /api/desk?close=1|2             what closing that session would record
+// POST /api/desk { action, id?, … }    see lib/booking/desk (runAction)
 import { NextRequest, NextResponse } from "next/server";
-import { bad, ensurePatient, profilesFor, toPatient } from "@/lib/doctor/server";
-import { has012 } from "@/lib/schema";
-import { clinicNow, minutesToLabel } from "@/lib/booking/slots";
+import { closeSummary, DESK_AHEAD_DAYS, needNewDay, onNumber, runAction, type Actor } from "@/lib/booking/desk";
+import { closures, daySlots, weekSchedule } from "@/lib/booking/server";
+import { clinicNow, isIsoDate, plusDays, sessionsOf, weekday } from "@/lib/booking/slots";
+import { bad, getDoctor, profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
 import { feesOf } from "@/lib/fees";
+import { has012 } from "@/lib/schema";
+import { smsConfigured } from "@/lib/sms";
 import { bdMobile, getStaff } from "@/lib/staff";
 
-const COLS = "id, serial_number, time_slot, status, session, emergency, called_at, paid_amount, paid_method, paid_at, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, patient_id, patients(id, name, phone, age, gender, patient_code)";
-const BASIC = "id, serial_number, time_slot, status, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, patient_id, patients(id, name, phone, age, gender, patient_code)";
-const METHODS = new Set(["cash", "bkash", "nagad", "free"]);
-const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
+const PATIENT = "patients(id, name, phone, age, gender, patient_code)";
+const BASIC = `id, date, serial_number, time_slot, status, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, guest_age, guest_gender, patient_id, ${PATIENT}`;
+const COLS = `session, emergency, called_at, paid_amount, paid_method, paid_at, cancel_reason, cancelled_by, needs_new_day, ${BASIC}`;
+const isId = (v: string | null): v is string => !!v && /^[0-9a-f-]{36}$/i.test(v);
 const noDesk = () => NextResponse.json({ error: "Your access to this desk has ended. Ask the doctor for a new link." }, { status: 401 });
 
-type Row = Record<string, unknown> & { patients?: unknown };
-function shape(r: Row, profiles: Awaited<ReturnType<typeof profilesFor>>) {
-  // The name this clinic knows them by, never another clinic's copy.
-  const raw = (Array.isArray(r.patients) ? r.patients[0] : r.patients) as Parameters<typeof toPatient>[0];
-  const p = toPatient(raw, r.patient_id ? profiles.get(r.patient_id as string) : null);
-  return {
-    id: r.id, serial: r.serial_number ?? null, time: r.time_slot, status: r.status, session: r.session ?? 1,
-    emergency: !!r.emergency, called_at: r.called_at ?? null, paid_amount: r.paid_amount ?? null, paid_method: r.paid_method ?? null,
-    fee: r.fee ?? null, visit_type: r.visit_type ?? "in-person", service: r.service ?? null, walk_in: !!r.is_manual,
-    name: p?.name ?? (r.guest_name as string | null) ?? "Patient", phone: p?.phone ?? (r.guest_phone as string | null) ?? null, code: p?.patient_code ?? null,
-  };
+async function getActor(): Promise<Actor | null> {
+  const s = await getStaff();
+  if (s) return { ctx: s.ctx, name: s.staff.name, isDoctor: false };
+  const d = await getDoctor();
+  return d ? { ctx: d, name: d.doctor.name, isDoctor: true } : null;
 }
 
-export async function GET() {
-  const s = await getStaff();
-  if (!s) return noDesk();
-  const full = await has012(s.svc);
-  const today = clinicNow().date;
-  const { data, error } = await s.svc.from("appointments").select(full ? COLS : BASIC)
-    .eq("doctor_id", s.doctor.id).eq("date", today)
-    .order("serial_number", { ascending: true, nullsFirst: false }).order("created_at").limit(400);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Row = Record<string, any>;
+async function shapeAll(ctx: DoctorCtx, rows: Row[]) {
+  const profiles = await profilesFor(ctx, rows.map((r) => r.patient_id));
+  return rows.map((r) => {
+    // The name this clinic knows them by, never another clinic's copy.
+    const p = toPatient(Array.isArray(r.patients) ? r.patients[0] : r.patients, r.patient_id ? profiles.get(r.patient_id) : null);
+    return {
+      id: r.id, date: r.date, serial: r.serial_number ?? null, time: r.time_slot, status: r.status, session: r.session ?? 1,
+      emergency: !!r.emergency, called_at: r.called_at ?? null, paid_amount: r.paid_amount ?? null, paid_method: r.paid_method ?? null,
+      fee: r.fee ?? null, online: r.visit_type === "online", service: r.service ?? null, walk_in: !!r.is_manual,
+      cancel_reason: r.cancel_reason ?? null, cancelled_by: r.cancelled_by ?? null, needs_new_day: !!r.needs_new_day,
+      name: p?.name ?? r.guest_name ?? "Patient", phone: (p?.phone ?? r.guest_phone) || null, code: p?.patient_code ?? null,
+      age: p?.age ?? r.guest_age ?? null, gender: p?.gender ?? r.guest_gender ?? null,
+    };
+  });
+}
+
+export async function GET(req: NextRequest) {
+  const a = await getActor();
+  if (!a) return noDesk();
+  const { ctx } = a;
+  const db = ctx.svc;
+  const full = await has012(db);
+  const now = clinicNow();
+  const sp = req.nextUrl.searchParams;
+  const cols = full ? COLS : BASIC;
+
+  const phone = sp.get("phone");
+  if (phone !== null) {
+    const n = bdMobile(phone);
+    const people = n ? await onNumber(ctx, n) : [];
+    return NextResponse.json({ people: people.map((p) => ({ id: p.id, name: p.name, code: p.patient_code, age: p.age, gender: p.gender })) });
+  }
+
+  const slots = sp.get("slots");
+  if (slots !== null) {
+    if (!isIsoDate(slots) || slots < now.date || slots > plusDays(now.date, DESK_AHEAD_DAYS)) return bad("Choose a day.");
+    const day = await daySlots(db, ctx.doctor.id, slots);
+    return NextResponse.json({ closed: day.closed, slots: day.slots });
+  }
+
+  const close = sp.get("close");
+  if (close !== null) {
+    if (!full) return bad("This opens after the database update.", 503);
+    try {
+      return NextResponse.json({ summary: await closeSummary(ctx, now.date, close === "2" ? 2 : 1) });
+    } catch {
+      return bad("Couldn't add up the session. Try again.", 500);
+    }
+  }
+
+  const visit = sp.get("patient");
+  if (visit !== null) {
+    if (!isId(visit)) return bad("Choose a patient.");
+    const { data: v } = await db.from("appointments").select("id, patient_id").eq("id", visit).eq("doctor_id", ctx.doctor.id).maybeSingle();
+    if (!v) return bad("That booking wasn't found.", 404);
+    const count = (status: string) => db.from("appointments").select("id", { count: "exact", head: true }).eq("doctor_id", ctx.doctor.id).eq("patient_id", v.patient_id).eq("status", status);
+    const [seen, missed, fees] = await Promise.all([
+      v.patient_id ? count("checked-out") : null,
+      v.patient_id ? count("no-show") : null,
+      full ? db.from("fee_changes").select("from_fee, to_fee, reason, changed_by, created_at").eq("appointment_id", v.id).order("created_at", { ascending: false }).limit(10) : null,
+    ]);
+    return NextResponse.json({ seen: seen?.count ?? 0, missed: missed?.count ?? 0, fee_changes: fees?.data ?? [] });
+  }
+
+  const from = sp.get("from");
+  const to = sp.get("to");
+  if (from !== null || to !== null) {
+    if (!isIsoDate(from) || !isIsoDate(to) || to < from) return bad("Choose the days.");
+    const { data, error } = await db.from("appointments").select(cols).eq("doctor_id", ctx.doctor.id).gte("date", from).lte("date", to)
+      .order("date").order("serial_number", { ascending: true, nullsFirst: false }).limit(1000);
+    if (error) return bad("Couldn't load the bookings.", 500);
+    return NextResponse.json({ visits: await shapeAll(ctx, (data ?? []) as Row[]) });
+  }
+
+  const [{ data, error }, week, off, closes, waiting, calls] = await Promise.all([
+    db.from("appointments").select(cols).eq("doctor_id", ctx.doctor.id).eq("date", now.date)
+      .order("serial_number", { ascending: true, nullsFirst: false }).order("created_at").limit(400),
+    weekSchedule(db, ctx.doctor.id),
+    closures(db, ctx.doctor.id, now.date, now.date),
+    full ? db.from("session_closes").select("session, closed_at, closed_by, summary").eq("doctor_id", ctx.doctor.id).eq("date", now.date) : null,
+    needNewDay(ctx),
+    // Without an SMS gateway these people still have to be told by phone.
+    full ? db.from("sms_outbox").select("id, appointment_id, to_phone, kind, body, status, created_at").eq("doctor_id", ctx.doctor.id)
+      .in("status", ["queued", "failed"]).in("kind", ["moved", "cancelled"]).gte("created_at", `${plusDays(now.date, -3)}T00:00:00Z`).order("created_at", { ascending: false }).limit(100) : null,
+  ]);
   if (error) return bad("Couldn't load today's list.", 500);
-  const rows = (data ?? []) as unknown as Row[];
-  const profiles = await profilesFor(s.ctx, rows.map((r) => r.patient_id as string | null));
+  const shut = new Set(off.map((c) => c.session));
   return NextResponse.json({
-    full, date: today,
-    me: { name: s.staff.name },
-    doctor: { name: s.doctor.name, slug: s.doctor.slug, currency: s.doctor.currency ?? "৳" },
-    fees: feesOf(s.doctor),
-    visits: rows.map((r) => shape(r, profiles)),
+    full, date: now.date, minutes: now.minutes, sms: smsConfigured(),
+    me: { name: a.name, doctor: a.isDoctor },
+    doctor: { name: ctx.doctor.name, slug: ctx.doctor.slug, currency: ctx.doctor.currency ?? "৳" },
+    fees: feesOf(ctx.doctor as Row),
+    sessions: sessionsOf(week[weekday(now.date)]).map((s) => ({ ...s, off: shut.has(null) || shut.has(s.n) })),
+    closed: closes?.data ?? [],
+    visits: await shapeAll(ctx, (data ?? []) as unknown as Row[]),
+    need_new_day: await shapeAll(ctx, waiting),
+    calls: calls?.data ?? [],
   });
 }
 
 export async function POST(req: NextRequest) {
-  const s = await getStaff();
-  if (!s) return noDesk();
-  const full = await has012(s.svc);
-  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
-  const action = typeof body?.action === "string" ? body.action : "";
-  const today = clinicNow().date;
-  const now = new Date().toISOString();
-
-  if (action === "walk-in") {
-    const name = typeof body?.name === "string" ? body.name.trim().slice(0, 80) : "";
-    const phone = bdMobile(body?.phone);
-    if (!name) return bad("Enter the patient's name.");
-    if (!phone) return bad("Enter the patient's mobile number, like 01XXXXXXXXX.");
-    const age = body?.age !== undefined && body.age !== "" && Number.isFinite(Number(body.age)) ? Math.max(0, Math.min(130, Math.round(Number(body.age)))) : null;
-    let patient;
-    try {
-      patient = await ensurePatient(s.ctx, { phone, name, age, gender: typeof body?.gender === "string" ? body.gender : null });
-    } catch {
-      return bad("Couldn't save the patient. Try again.", 500);
-    }
-    const { data: existing } = await s.svc.from("appointments").select("id").eq("doctor_id", s.doctor.id).eq("patient_id", patient.id)
-      .eq("date", today).not("status", "in", "(cancelled,no-show)").limit(1).maybeSingle();
-    if (existing) return bad(`${patient.name} is already on today's list.`, 409);
-    const { data: last } = await s.svc.from("appointments").select("serial_number").eq("doctor_id", s.doctor.id).eq("date", today)
-      .order("serial_number", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
-    const { error } = await s.svc.from("appointments").insert({
-      doctor_id: s.doctor.id, patient_id: patient.id, date: today, time_slot: minutesToLabel(clinicNow().minutes),
-      service: s.doctor.specialty || "Consultation", visit_type: "in-person", status: "checked-in", checked_in_at: now,
-      serial_number: (last?.serial_number ?? 0) + 1, is_manual: true, fee: 0,
-    });
-    if (error) return bad("Couldn't add the patient. Try again.", 500);
-    return NextResponse.json({ ok: true });
-  }
-
-  if (!isId(body?.id)) return bad("Choose a patient.");
-  const { data: visit } = await s.svc.from("appointments").select(full ? "id, status, date, paid_at" : "id, status, date").eq("id", body.id).eq("doctor_id", s.doctor.id).maybeSingle();
-  if (!visit || visit.date !== today) return bad("That patient isn't on today's list.", 404);
-
-  let patch: Record<string, unknown>;
-  let from: string[];
-  switch (action) {
-    case "check-in":
-      patch = { status: "checked-in", checked_in_at: now }; from = ["scheduled", "no-show"]; break;
-    case "no-show":
-      patch = { status: "no-show" }; from = ["scheduled"]; break;
-    case "call":
-      if (!full) return bad("Calling patients in opens after the database update.", 503);
-      patch = { called_at: now }; from = ["checked-in"]; break;
-    case "paid": {
-      if (!full) return bad("Taking fees opens after the database update.", 503);
-      const method = typeof body?.method === "string" && METHODS.has(body.method) ? body.method : null;
-      const amount = method === "free" ? 0 : Number(body?.amount);
-      if (!method) return bad("Choose how they paid.");
-      if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000) return bad("Enter the amount in whole taka.");
-      // Once taken, a fee is only changed by the doctor.
-      if ((visit as { paid_at?: string | null }).paid_at) return bad("This fee is already saved. Ask the doctor to change it.", 409);
-      patch = { paid_amount: amount, paid_method: method, paid_at: now, paid_by: s.staff.name, fee: amount };
-      from = ["scheduled", "checked-in", "in-consultation", "checked-out"]; break;
-    }
-    default:
-      return bad("Unknown action.");
-  }
-  if (!from.includes(visit.status)) return bad("Someone already changed this patient. The list is up to date now.", 409);
-  let q = s.svc.from("appointments").update(patch).eq("id", visit.id).eq("doctor_id", s.doctor.id).in("status", from);
-  if (action === "paid") q = q.is("paid_at", null);
-  const { data, error } = await q.select("id");
-  if (error) return bad("Couldn't save. Try again.", 500);
-  if (!data?.length) return bad("Someone already changed this patient. The list is up to date now.", 409);
-  return NextResponse.json({ ok: true });
+  const a = await getActor();
+  if (!a) return noDesk();
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+  const r = await runAction(a, body);
+  if (!r.ok) return bad(r.error, r.status);
+  // A walk-in already waiting is news to the desk, not a success.
+  if (body?.action === "walk-in" && r.existing) return bad(`${r.name} is already on today's list.`, 409);
+  return NextResponse.json(r);
 }

@@ -139,6 +139,15 @@ export function toVisit(a: Row, profile?: Profile | null): Visit {
     created_at: a.created_at,
     checked_in_at: a.checked_in_at ?? null,
     completed_at: a.completed_at ?? null,
+    session: a.session ?? 1,
+    emergency: a.emergency === true,
+    called_at: a.called_at ?? null,
+    paid_amount: a.paid_amount ?? null,
+    paid_method: a.paid_method ?? null,
+    cancel_reason: a.cancel_reason ?? null,
+    cancelled_by: a.cancelled_by ?? null,
+    needs_new_day: a.needs_new_day === true,
+    walk_in: a.is_manual === true,
     patient,
   };
 }
@@ -227,6 +236,20 @@ export async function ensurePatient(
     if (!again.data) throw new Error(ins.error.message);
     return toPatient(p, again.data)!;
   }
+  return toPatient(p, own)!;
+}
+
+/**
+ * Someone who came without a phone. Always a new person: with no number there
+ * is nothing to match them by, and two people can share a name.
+ */
+export async function noPhonePatient(ctx: DoctorCtx, input: { name: string; age?: number | null; gender?: string | null }): Promise<Patient> {
+  const gender = input.gender && ["male", "female", "other"].includes(input.gender.toLowerCase()) ? input.gender.toLowerCase() : null;
+  const own = { name: input.name.trim().replace(/\s+/g, " ") || "Patient", age: input.age ?? null, gender };
+  const { data: p, error } = await ctx.svc.from("patients").insert({ phone: "", ...own, has_portal_access: false, created_by_doctor_id: ctx.doctor.id }).select(PATIENT_COLS).single();
+  if (error) throw new Error(error.message);
+  const link = await ctx.svc.from("doctor_patients").insert({ doctor_id: ctx.doctor.id, patient_id: p.id, ...own });
+  if (link.error) throw new Error(link.error.message);
   return toPatient(p, own)!;
 }
 

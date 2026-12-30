@@ -16,7 +16,9 @@ export default async function DeskPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/desk");
   const role = await roleOf(user.id, user.email);
-  if (role === "doctor" || role === "super_admin") redirect(HOME[role]);
+  // A doctor can run the desk themselves ("Run the desk myself").
+  if (role === "doctor") return <Desk />;
+  if (role === "super_admin") redirect(HOME[role]);
   return (
     <AuthShell title="No desk on this account" subtitle="Your access ended, or this account was never invited.">
       <p className="text-body-1 text-text-secondary">Ask the doctor to send you a new link from their Assistant page, then open it on this phone.</p>

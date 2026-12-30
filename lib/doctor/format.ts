@@ -72,4 +72,5 @@ export const STATUS_TYPE: Record<VisitStatus, "completed" | "pending" | "error" 
   "checked-out": "completed",
   cancelled: "disabled",
   "no-show": "error",
+  "left-early": "error",
 };

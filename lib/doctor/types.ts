@@ -15,7 +15,7 @@ export type Patient = {
   portal_code?: string | null;
 };
 
-export type VisitStatus = "scheduled" | "checked-in" | "in-consultation" | "checked-out" | "cancelled" | "no-show";
+export type VisitStatus = "scheduled" | "checked-in" | "in-consultation" | "checked-out" | "cancelled" | "no-show" | "left-early";
 
 export type Visit = {
   id: string;
@@ -31,6 +31,15 @@ export type Visit = {
   created_at: string;
   checked_in_at?: string | null;
   completed_at?: string | null;
+  session?: number;
+  emergency?: boolean;
+  called_at?: string | null;
+  paid_amount?: number | null;
+  paid_method?: string | null;
+  cancel_reason?: string | null;
+  cancelled_by?: string | null;
+  needs_new_day?: boolean;
+  walk_in?: boolean;
   patient: Patient | null;
   has_rx?: boolean;
 };
@@ -74,6 +83,7 @@ export const STATUS_LABEL: Record<VisitStatus, string> = {
   "checked-out": "Done",
   cancelled: "Cancelled",
   "no-show": "No-show",
+  "left-early": "Left early",
 };
 
 /** Old prescriptions stored medicines under `medications` or as loose objects. */

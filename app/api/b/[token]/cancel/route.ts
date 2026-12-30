@@ -1,6 +1,7 @@
 // POST /api/b/<token>/cancel { reason, lang } — the patient cancels from the
 // booking's own link (Patient journey 5.8–5.10). Up to 1 hour before.
 import { NextRequest, NextResponse } from "next/server";
+import { freeSlot } from "@/lib/booking/desk";
 import { CHANGE_CUTOFF_MINUTES, findByToken, minutesUntil } from "@/lib/booking/manage";
 import { notifyCancelled } from "@/lib/sms";
 import { createServiceClient } from "@/lib/supabase/server";
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     .eq("status", "scheduled");
   if (error) return NextResponse.json({ error: t("Couldn't cancel it. Try again.", "বাতিল করা যায়নি। আবার চেষ্টা করুন।") }, { status: 500 });
   // Free the time for someone else.
-  await db.from("booked_slots").delete().eq("doctor_id", a.doctor_id).eq("date", a.date).eq("time_slot", a.time_slot);
+  await freeSlot(db, a.doctor_id, a.date, a.time_slot);
   await notifyCancelled(db, a.id, bn ? "bn" : "en", false, null);
   return NextResponse.json({ ok: true });
 }

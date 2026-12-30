@@ -114,7 +114,7 @@ export function landingFor(role: Role, next: string | null): string {
   const doctorArea = next.startsWith("/doctor") || next.startsWith("/admin");
   const adminArea = next.startsWith("/super-admin");
   if (role === "patient" && (doctorArea || adminArea)) return HOME[role];
-  if (role === "doctor" && (adminArea || next.startsWith("/patient") || next.startsWith("/desk"))) return HOME[role];
+  if (role === "doctor" && (adminArea || next.startsWith("/patient"))) return HOME[role];
   if (role === "staff" && (doctorArea || adminArea)) return HOME[role];
   return next;
 }

@@ -8,6 +8,7 @@ import { CalendarPlus, Check, Navigation, Phone } from "lucide-react";
 import { Alert, Badge, Button, ButtonLink, Modal, RadioGroup, TextArea, useToast } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import type { Ticket as TicketData } from "@/lib/booking/manage";
+import { reasonText } from "@/lib/booking/reasons";
 import type { PublicDoctor } from "@/lib/booking/public";
 import { ageSexLabel, digits, longDate, phoneText, taka, time } from "@/lib/i18n";
 
@@ -23,6 +24,7 @@ export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving,
   token: string; ticket: TicketData; doctor: PublicDoctor; fresh: boolean; moved: boolean; smsOn: boolean; serving: number | null; signedIn: boolean;
 }) {
   const { t, lang } = useLang();
+  const why = reasonText(lang, k.cancelReason);
   const router = useRouter();
   const toast = useToast();
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -60,7 +62,7 @@ export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving,
           <h1 className="mt-3 text-h1 font-semibold text-text-primary">{t("This booking is cancelled", "এই বুকিং বাতিল হয়েছে")}</h1>
           <p className="mt-2 text-body-1 text-text-secondary">
             {k.cancelledBy === "chamber"
-              ? t(`The chamber cancelled your visit on ${longDate(lang, k.date)}.${k.cancelReason ? ` ${k.cancelReason}` : ""} You don't pay anything.`, `চেম্বার ${longDate(lang, k.date)} তারিখের ভিজিট বাতিল করেছে।${k.cancelReason ? ` ${k.cancelReason}` : ""} আপনাকে কিছু দিতে হবে না।`)
+              ? t(`The chamber cancelled your visit on ${longDate(lang, k.date)}.${why ? ` ${why}.` : ""} You don't pay anything.`, `চেম্বার ${longDate(lang, k.date)} তারিখের ভিজিট বাতিল করেছে।${why ? ` ${why}।` : ""} আপনাকে কিছু দিতে হবে না।`)
               : t(`Your visit on ${longDate(lang, k.date)} at ${k.time} is cancelled. The time is free for someone else now.`, `${longDate(lang, k.date)} ${time(lang, k.time)}-এর ভিজিট বাতিল হয়েছে। সময়টি এখন অন্য কেউ নিতে পারবেন।`)}
           </p>
           <ButtonLink href={`/${doctor.slug}/book`} className="mt-6">{t("Book another time", "অন্য সময় বুক করুন")}</ButtonLink>

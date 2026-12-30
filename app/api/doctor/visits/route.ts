@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { bad, cleanPhone, doctorHasPatient, ensurePatient, getDoctor, profilesFor, toPatient, toVisits, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
+import { addWalkIn, bookFor } from "@/lib/booking/desk";
+import { bad, getDoctor, toVisits, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
 import type { Visit } from "@/lib/doctor/types";
 
 const VISIT_COLS = `*, patients(${PATIENT_COLS})`;
@@ -35,78 +36,18 @@ export async function GET(req: NextRequest) {
 }
 
 // POST /api/doctor/visits
-// body: { patient_id } or { name, phone, age, gender }, plus { date, time_slot, problem? }
-// A walk-in: creates (or reuses) the patient and puts them in today's queue as Waiting.
+// body: { patient_id } or { name, phone, age, gender }, plus { problem?, emergency?, service_id? }
+// A walk-in: creates (or reuses) the patient and puts them in today's queue as
+// Waiting. With { date, time_slot, booking: true } it books that time instead
+// (coming back, or someone who phoned).
 export async function POST(req: NextRequest) {
   const ctx = await getDoctor();
   if (!ctx) return unauthorised();
   const body = await req.json().catch(() => ({}));
-  const date = typeof body.date === "string" && isDate(body.date) ? body.date : null;
-  const time = typeof body.time_slot === "string" && body.time_slot.trim() ? body.time_slot.trim() : null;
-  if (!date || !time) return bad("Missing date or time.");
-
-  let patient;
-  if (typeof body.patient_id === "string" && body.patient_id) {
-    // By id only for this doctor's own patients; a new patient comes by phone.
-    if (!(await doctorHasPatient(ctx, body.patient_id))) return bad("That patient wasn't found.", 404);
-    const { data } = await ctx.svc.from("patients").select(PATIENT_COLS).eq("id", body.patient_id).maybeSingle();
-    if (!data) return bad("That patient wasn't found.", 404);
-    // No link yet means an appointment the patient booked themselves: they shared their profile.
-    await ctx.svc.from("doctor_patients").upsert({ doctor_id: ctx.doctor.id, patient_id: data.id, shares_profile: true }, { onConflict: "doctor_id,patient_id", ignoreDuplicates: true });
-    patient = toPatient(data, (await profilesFor(ctx, [data.id])).get(data.id))!;
-  } else {
-    const phone = cleanPhone(body.phone);
-    const name = typeof body.name === "string" ? body.name.trim() : "";
-    if (phone.length < 10) return bad("Enter the patient's phone number (at least 10 digits).");
-    if (!name) return bad("Enter the patient's name.");
-    const age = Number.isFinite(Number(body.age)) && body.age !== "" && body.age !== null ? Math.max(0, Math.min(130, Math.round(Number(body.age)))) : null;
-    try {
-      patient = await ensurePatient(ctx, { phone, name, age, gender: typeof body.gender === "string" ? body.gender : null });
-    } catch (e) {
-      return bad(e instanceof Error ? e.message : "Couldn't save the patient.", 500);
-    }
-  }
-
-  // Already in today's queue? Open that visit instead of adding a second one.
-  const { data: existing } = await ctx.svc
-    .from("appointments")
-    .select(VISIT_COLS)
-    .eq("doctor_id", ctx.doctor.id)
-    .eq("patient_id", patient.id)
-    .eq("date", date)
-    .not("status", "in", "(cancelled,no-show)")
-    .limit(1)
-    .maybeSingle();
-  if (existing) return NextResponse.json({ visit: (await toVisits(ctx, [existing]))[0], existing: true });
-
-  const { data: last } = await ctx.svc
-    .from("appointments")
-    .select("serial_number")
-    .eq("doctor_id", ctx.doctor.id)
-    .eq("date", date)
-    .order("serial_number", { ascending: false, nullsFirst: false })
-    .limit(1)
-    .maybeSingle();
-  const serial = (last?.serial_number ?? 0) + 1;
-
-  const { data: created, error } = await ctx.svc
-    .from("appointments")
-    .insert({
-      doctor_id: ctx.doctor.id,
-      patient_id: patient.id,
-      date,
-      time_slot: time,
-      service: ctx.doctor.specialty || "Consultation",
-      visit_type: "in-person",
-      status: "checked-in",
-      checked_in_at: new Date().toISOString(),
-      problem_text: typeof body.problem === "string" ? body.problem.trim() || null : null,
-      serial_number: serial,
-      is_manual: true,
-      fee: 0,
-    })
-    .select(VISIT_COLS)
-    .single();
-  if (error) return bad(error.message, 500);
-  return NextResponse.json({ visit: (await toVisits(ctx, [created]))[0] }, { status: 201 });
+  const actor = { ctx, name: ctx.doctor.name, isDoctor: true };
+  const r = body.booking === true ? await bookFor(actor, body) : await addWalkIn(actor, body);
+  if (!r.ok) return bad(r.error, r.status);
+  const { data } = await ctx.svc.from("appointments").select(VISIT_COLS).eq("id", r.id!).single();
+  if (!data) return bad("Saved, but it couldn't be opened. Refresh the page.", 500);
+  return NextResponse.json({ visit: (await toVisits(ctx, [data]))[0], ...(r.existing ? { existing: true } : {}) }, { status: r.existing ? 200 : 201 });
 }

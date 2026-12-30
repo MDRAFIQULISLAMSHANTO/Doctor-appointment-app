@@ -3,6 +3,7 @@
 // at most twice. The new time is held first, then the old one let go, so
 // the patient never ends up with neither.
 import { NextRequest, NextResponse } from "next/server";
+import { freeSlot } from "@/lib/booking/desk";
 import { CHANGE_CUTOFF_MINUTES, MAX_MOVES, findByToken, minutesUntil } from "@/lib/booking/manage";
 import { daySlots } from "@/lib/booking/server";
 import { BOOK_AHEAD_DAYS, clinicNow, isIsoDate, plusDays, sessionOfTime } from "@/lib/booking/slots";
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     await db.from("booked_slots").delete().eq("doctor_id", a.doctor_id).eq("date", date).eq("time_slot", slot);
     return no(t("Couldn't move it. Try again.", "সরানো যায়নি। আবার চেষ্টা করুন।"), 500);
   }
-  await db.from("booked_slots").delete().eq("doctor_id", a.doctor_id).eq("date", a.date).eq("time_slot", a.time_slot);
+  await freeSlot(db, a.doctor_id, a.date, a.time_slot);
   await notifyMoved(db, a.id, bn ? "bn" : "en", false);
   return NextResponse.json({ ok: true });
 }
