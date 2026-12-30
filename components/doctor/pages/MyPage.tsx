@@ -2,7 +2,7 @@
 // t("My page", "আমার পেজ"): the doctor fills in the template of their public page, with the
 // real page beside it as a phone would show it. One Save for everything; the
 // photo saves as soon as it is chosen.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUp, Camera, Check, Copy, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { Alert, Banner, Button, ButtonLink, Card, Checkbox, SegmentedControl, Tag, TextArea, TextInput, Toggle, useToast } from "@/components/ds";
@@ -24,6 +24,7 @@ export type PageDraft = {
   published: boolean; bookings_paused: boolean;
 };
 
+const noChange = () => () => {};
 const newId = () => Math.random().toString(36).slice(2, 10);
 const SECTIONS = [
   ["who", "Photo and name", "ছবি ও নাম"], ["colour", "Colour", "রং"], ["chamber", "Chamber", "চেম্বার"], ["fees", "Services and fees", "সেবা ও ফি"], ["about", "About", "পরিচিতি"],
@@ -41,7 +42,8 @@ export function MyPage({ initial, full }: { initial: PageDraft; full: boolean })
   const [copied, setCopied] = useState(false);
   const dirty = useMemo(() => JSON.stringify(f) !== saved, [f, saved]);
   const set = <K extends keyof PageDraft>(k: K, v: PageDraft[K]) => setF((x) => ({ ...x, [k]: v }));
-  const url = typeof window === "undefined" ? `/${f.slug}` : `${window.location.origin}/${f.slug}`;
+  const origin = useSyncExternalStore(noChange, () => window.location.origin, () => "");
+  const url = `${origin}/${f.slug}`;
 
   // Leaving with unsaved changes asks first.
   useEffect(() => {

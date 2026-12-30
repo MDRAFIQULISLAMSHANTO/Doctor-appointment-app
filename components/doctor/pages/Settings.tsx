@@ -213,23 +213,23 @@ function Hours() {
             const second = d.second_start != null || d.second_end != null;
             return (
               <li key={d.day_of_week} className={cx("flex flex-wrap items-start gap-x-4 gap-y-2 py-3", !days && "opacity-50")}>
-                <div className="w-36 pt-1.5">
+                <div className="w-full pt-1.5 sm:w-36">
                   <Toggle size="sm" checked={d.is_open} onChange={(v) => update(i, { is_open: v })} label={name} disabled={!days} className="py-0" />
                 </div>
                 {d.is_open ? (
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="w-[136px]"><Select size="sm" value={pickTime(d.start_time, "9:00 AM")} onChange={(e) => update(i, { start_time: e.target.value })} options={timeOptions} aria-label={t(`${name} opens`, `${name} শুরু`)} /></div>
+                      <div className="w-[158px]"><Select size="sm" value={pickTime(d.start_time, "9:00 AM")} onChange={(e) => update(i, { start_time: e.target.value })} options={timeOptions} aria-label={t(`${name} opens`, `${name} শুরু`)} /></div>
                       <span className="text-body-3 text-text-secondary">{t("to", "থেকে")}</span>
-                      <div className="w-[136px]"><Select size="sm" value={pickTime(d.end_time, "5:00 PM")} onChange={(e) => update(i, { end_time: e.target.value })} options={timeOptions} aria-label={t(`${name} closes`, `${name} শেষ`)} /></div>
-                      <div className="w-[160px]"><Select size="sm" value={String(d.slot_minutes)} onChange={(e) => update(i, { slot_minutes: Number(e.target.value) })} options={[10, 15, 20, 30, 45, 60].map((m) => ({ value: String(m), label: t(`${m} min each`, `${digits(lang, m)} মিনিট করে`) }))} aria-label={t(`${name} time per patient`, `${name} রোগীপ্রতি সময়`)} /></div>
+                      <div className="w-[158px]"><Select size="sm" value={pickTime(d.end_time, "5:00 PM")} onChange={(e) => update(i, { end_time: e.target.value })} options={timeOptions} aria-label={t(`${name} closes`, `${name} শেষ`)} /></div>
+                      <div className="w-[190px]"><Select size="sm" value={String(d.slot_minutes)} onChange={(e) => update(i, { slot_minutes: Number(e.target.value) })} options={[10, 15, 20, 30, 45, 60].map((m) => ({ value: String(m), label: t(`${m} min each`, `${digits(lang, m)} মিনিট করে`) }))} aria-label={t(`${name} time per patient`, `${name} রোগীপ্রতি সময়`)} /></div>
                     </div>
                     {full && second && (
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="w-[52px] text-body-3 text-text-secondary">{t("Then", "তারপর")}</span>
-                        <div className="w-[136px]"><Select size="sm" value={pickTime(d.second_start, "5:00 PM")} onChange={(e) => update(i, { second_start: e.target.value })} options={timeOptions} aria-label={t(`${name} second session starts`, `${name} দ্বিতীয় সেশন শুরু`)} /></div>
+                        <div className="w-[158px]"><Select size="sm" value={pickTime(d.second_start, "5:00 PM")} onChange={(e) => update(i, { second_start: e.target.value })} options={timeOptions} aria-label={t(`${name} second session starts`, `${name} দ্বিতীয় সেশন শুরু`)} /></div>
                         <span className="text-body-3 text-text-secondary">{t("to", "থেকে")}</span>
-                        <div className="w-[136px]"><Select size="sm" value={pickTime(d.second_end, "9:00 PM")} onChange={(e) => update(i, { second_end: e.target.value })} options={timeOptions} aria-label={t(`${name} second session ends`, `${name} দ্বিতীয় সেশন শেষ`)} /></div>
+                        <div className="w-[158px]"><Select size="sm" value={pickTime(d.second_end, "9:00 PM")} onChange={(e) => update(i, { second_end: e.target.value })} options={timeOptions} aria-label={t(`${name} second session ends`, `${name} দ্বিতীয় সেশন শেষ`)} /></div>
                         <Button size="xs" variant="ghost" onClick={() => update(i, { second_start: null, second_end: null })}>{t("Remove", "বাদ দিন")}</Button>
                       </div>
                     )}

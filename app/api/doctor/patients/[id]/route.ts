@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { has014 } from "@/lib/schema";
-import { bad, doctorHasPatient, getDoctor, profilesFor, toPatient, toRx, toVisit, unauthorised, PATIENT_COLS } from "@/lib/doctor/server";
+import { bad, doctorHasPatient, getDoctor, profilesFor, toPatient, toRx, toVisit, unauthorised, PATIENT_COLS, PROFILE_COLS } from "@/lib/doctor/server";
 
 // GET /api/doctor/patients/:id → the patient, their visits and prescriptions with this doctor.
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -68,9 +68,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (typeof body.allergies === "string") next.allergies = body.allergies.trim().slice(0, 500) || null;
   if (typeof body.blood_group === "string") next.blood_group = body.blood_group.trim().slice(0, 5) || null;
 
-  const { error } = await ctx.svc
+  // A name on the clinic's copy means staff wrote who this is (ensurePatient
+  // relies on it), so noting an allergy never copies the shared name across.
+  const who = next.name !== cur.name || next.age !== cur.age || next.gender !== cur.gender;
+  const copy = who ? next : { allergies: next.allergies, blood_group: next.blood_group };
+  const { data: saved, error } = await ctx.svc
     .from("doctor_patients")
-    .upsert({ doctor_id: ctx.doctor.id, patient_id: id, ...next }, { onConflict: "doctor_id,patient_id" });
-  if (error) return bad(error.message, 500);
-  return NextResponse.json({ patient: toPatient(p, next) });
+    .upsert({ doctor_id: ctx.doctor.id, patient_id: id, ...copy }, { onConflict: "doctor_id,patient_id" })
+    .select(PROFILE_COLS).single();
+  if (error) return bad("Couldn't save. Try again.", 500);
+  return NextResponse.json({ patient: toPatient(p, saved) });
 }

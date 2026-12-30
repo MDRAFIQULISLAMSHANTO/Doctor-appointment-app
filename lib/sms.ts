@@ -44,13 +44,14 @@ async function send(to: string, body: string): Promise<{ ok: boolean; error?: st
 }
 
 const PER_NUMBER_A_DAY = 15; // room for a family with several bookings
+const NOTICES_A_DAY = 3;
 
 /**
  * Keep the message, and send it if a gateway is set up. Numbers aren't proven,
  * so one number never gets more than a day's fair share. The message is written
  * down before counting, so several at once can't slip past; if the count fails,
- * nothing is sent. Security notices ("number-changed", one a day per account)
- * always go out. Needs migration 012.
+ * nothing is sent. Security notices ("number-changed") have a small allowance
+ * of their own, so ordinary messages can't crowd them out. Needs migration 012.
  */
 export async function queueSms(db: Db, m: { doctor_id?: string | null; appointment_id?: string | null; to: string; kind: string; body: string }) {
   try {
@@ -63,7 +64,7 @@ export async function queueSms(db: Db, m: { doctor_id?: string | null; appointme
     if (error || !row || !smsConfigured()) return;
 
     let result: { ok: boolean; error?: string };
-    if (m.kind !== "number-changed" && (await overLimit(db, to))) result = { ok: false, error: "daily-limit" };
+    if (await overLimit(db, to, m.kind === "number-changed")) result = { ok: false, error: "daily-limit" };
     else result = await send(to, m.body);
     await db.from("sms_outbox").update({
       status: result.ok ? "sent" : "failed",
@@ -75,11 +76,11 @@ export async function queueSms(db: Db, m: { doctor_id?: string | null; appointme
   }
 }
 
-async function overLimit(db: Db, to: string) {
+async function overLimit(db: Db, to: string, notice: boolean) {
   const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count, error } = await db.from("sms_outbox").select("id", { count: "exact", head: true })
-    .eq("to_phone", to).neq("kind", "number-changed").in("status", ["queued", "sent"]).gte("created_at", since);
-  return !!error || count === null || count > PER_NUMBER_A_DAY;
+  const q = db.from("sms_outbox").select("id", { count: "exact", head: true }).eq("to_phone", to).in("status", ["queued", "sent"]).gte("created_at", since);
+  const { count, error } = await (notice ? q.eq("kind", "number-changed") : q.neq("kind", "number-changed"));
+  return !!error || count === null || count > (notice ? NOTICES_A_DAY : PER_NUMBER_A_DAY);
 }
 
 async function load(db: Db, appointmentId: string) {

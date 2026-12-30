@@ -61,6 +61,9 @@ export function longDate(lang: Lang, iso: string, opts: { year?: boolean; weekda
 /** "27 December 2026". */
 export const dateOnly = (lang: Lang, iso: string) => fmt(lang, { day: "numeric", month: "long", year: "numeric" }).format(utc(iso));
 
+/** "Thursday" / "বৃহস্পতিবার". */
+export const weekday = (lang: Lang, iso: string) => fmt(lang, { weekday: "long" }).format(utc(iso));
+
 /** "27 Dec" / "২৭ ডিসেম্বর". */
 export const dayMonth = (lang: Lang, iso: string) => fmt(lang, { day: "numeric", month: lang === "bn" ? "long" : "short" }).format(utc(iso));
 

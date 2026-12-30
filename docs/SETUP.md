@@ -5,7 +5,7 @@
 ### Quickest way: one file for all three database updates
 Supabase → SQL Editor → New query → paste the whole of `supabase/RUN_THIS_ONCE.sql` → Run.
 
-It contains 010, 011, 012 and 013 (steps a, c, g and j below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g and j.
+It contains 010, 011, 012, 013 and 014 (steps a, c, g, j and k below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g, j and k.
 
 ### a. Run the database update
 Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.sql` → Run.
@@ -106,6 +106,10 @@ The app does its reads and writes through the server. This closes what the publi
 
 Run it after 010: the classic dashboard pages read the doctor's full row from the browser, and they forward to `/doctor` once 010 has run.
 
+### k. The patient account (after 013)
+
+Paste `supabase/migrations/014_patient_account.sql`. It switches on the patient's own health details, their message language, changing their sign-in number (once a day), taking cancelled bookings off their list, and "moved from" on a moved booking. A doctor sees the health details only after that patient, signed in, books them.
+
 ## 2. How the system fits together
 
 ```
@@ -155,6 +159,7 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 
 ## 5. Not done yet (next steps)
 
-- Phone-number claiming during patient sign-up.
 - The in-app video room for video visits (`/v/<room>`). Until then the doctor calls the patient at the booked time.
-- Front desk (assistant) screens, plan payments by bKash/Nagad, days off with reasons in Settings, and a second session's hours in Settings. The database parts are in migration 012.
+- An SMS provider. Messages wait in `sms_outbox`, and the front desk sees who to phone.
+- Proving a phone number with a code at sign-up (needs the SMS provider). Until then a walk-in is never matched to an online account by number and name; the patient adds the record with the portal code printed on the prescription.
+- Working without internet. Unsaved prescriptions stay on the device as drafts, but the lists need a connection.

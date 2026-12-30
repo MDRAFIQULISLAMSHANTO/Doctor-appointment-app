@@ -262,7 +262,7 @@ export function Reports() {
     } else {
       for (let i = 0; i < p.days; i++) {
         const key = addDays(p.from, i);
-        buckets.push({ key, label: dateText(lang, key), short: dayMonth(lang, key), revenue: 0, visits: 0 });
+        buckets.push({ key, label: dateText(lang, key), short: lang === "bn" ? digits(lang, `${Number(key.slice(8))}/${Number(key.slice(5, 7))}`) : dayMonth(lang, key), revenue: 0, visits: 0 });
       }
     }
     const index = new Map(buckets.map((b, i) => [b.key, i]));

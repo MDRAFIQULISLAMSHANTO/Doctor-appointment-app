@@ -5,15 +5,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { MessageCircle, Phone } from "lucide-react";
 import { Badge, Banner, Button, Card, SegmentedControl, Select, TextInput, useToast } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
-import { relativeDay, type Lang } from "@/lib/i18n";
+import { dayMonth, pick, weekday, type Lang } from "@/lib/i18n";
 
 type Call = { id: string; phone: string; slot_label: string; slot_start: string | null; status: "requested" | "done" | "cancelled"; created_at: string };
 type Data = { full: boolean; support: { phone: string; email: string }; calls: Call[]; phone: string };
 
 const WINDOWS = [
-  { value: "morning", label: "10 AM – 1 PM", bn: "সকাল ১০টা – দুপুর ১টা" },
-  { value: "afternoon", label: "3 PM – 6 PM", bn: "বিকাল ৩টা – ৬টা" },
-  { value: "evening", label: "7 PM – 9 PM", bn: "সন্ধ্যা ৭টা – রাত ৯টা" },
+  { value: "morning", label: "10 AM – 1 PM", bn: "সকাল ১০–১টা" },
+  { value: "afternoon", label: "3 PM – 6 PM", bn: "বিকাল ৩–৬টা" },
+  { value: "evening", label: "7 PM – 9 PM", bn: "রাত ৭–৯টা" },
 ];
 
 const QUESTIONS: { q: string; a: string; bq: string; ba: string }[] = [
@@ -30,10 +30,9 @@ const waLink = (phone: string) => `https://wa.me/88${phone.replace(/\D/g, "").re
 function nextDays(n: number, lang: Lang) {
   const out: { value: string; label: string }[] = [];
   const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" });
-  const today = iso.format(new Date());
   for (let i = 0; i < n; i++) {
     const d = iso.format(new Date(Date.now() + i * 86_400_000));
-    out.push({ value: d, label: relativeDay(lang, d, today) });
+    out.push({ value: d, label: `${i === 0 ? pick(lang, "Today", "আজ") : i === 1 ? pick(lang, "Tomorrow", "আগামীকাল") : weekday(lang, d)}, ${dayMonth(lang, d)}` });
   }
   return out;
 }

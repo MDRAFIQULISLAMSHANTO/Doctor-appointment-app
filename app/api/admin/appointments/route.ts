@@ -92,11 +92,14 @@ export async function POST(req: NextRequest) {
     // A record inside an online account counts only if this clinic has its own
     // copy of it (a name staff wrote). Neither the number on an account nor a
     // booking it made proves who the person is.
-    const { data: known } = sameNames.length
+    const { data: known, error: knownError } = sameNames.length
       ? await svc.from("doctor_patients").select("patient_id").eq("doctor_id", doctor.id).not("name", "is", null).in("patient_id", sameNames.map((p) => p.id))
-      : { data: [] };
+      : { data: [], error: null };
+    // Before migration 010 there are no clinic copies, and a phone number can
+    // hold only one record, so the match has to be used as it is.
+    const oldSchema = knownError?.code === "42703";
     const linked = new Set(((known ?? []) as { patient_id: string }[]).map((r) => r.patient_id));
-    const existing = sameNames.find((p) => linked.has(p.id)) ?? sameNames.find((p) => !p.user_id && !p.managed_by);
+    const existing = sameNames.find((p) => linked.has(p.id)) ?? sameNames.find((p) => oldSchema || (!p.user_id && !p.managed_by));
 
     if (existing) {
       patient_id = existing.id;
