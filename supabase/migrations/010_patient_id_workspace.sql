@@ -49,7 +49,10 @@ $$;
 
 -- ── 2. Guests become real patients, so every prescription has a patient ────
 -- One patient per phone + name: a guest joins an existing patient only when
--- both match, otherwise they are a new person on that number.
+-- both match, otherwise they are a new person on that number. Records inside an
+-- online account never match: nobody proved that number is theirs, so matching
+-- would show a clinic's visit to whoever signed up with it. (managed_by comes
+-- with 011, so it is read through to_jsonb, which is empty before then.)
 insert into patients (phone, name, age, gender, has_portal_access, created_by_doctor_id)
 select distinct on (g.clean_phone, norm_name(g.label))
   g.clean_phone,
@@ -69,6 +72,7 @@ where length(g.clean_phone) >= 6
   and not exists (
     select 1 from patients p
     where p.phone = g.clean_phone and norm_name(p.name) = norm_name(g.label)
+      and p.user_id is null and to_jsonb(p) ->> 'managed_by' is null
   )
 order by g.clean_phone, norm_name(g.label), g.created_at desc;
 
@@ -77,6 +81,7 @@ set patient_id = (
   select p.id from patients p
   where p.phone = regexp_replace(coalesce(a.guest_phone, ''), '\D', '', 'g')
     and norm_name(p.name) = norm_name(coalesce(nullif(trim(a.guest_name), ''), 'Patient'))
+    and p.user_id is null and to_jsonb(p) ->> 'managed_by' is null
   order by p.created_at
   limit 1
 )

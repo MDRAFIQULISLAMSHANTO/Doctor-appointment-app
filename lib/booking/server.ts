@@ -11,6 +11,7 @@
 // - at most three upcoming bookings on one number, and one a day per patient.
 import "server-only";
 import { randomBytes } from "node:crypto";
+import { phoneVariants } from "@/lib/auth/identity";
 import type { createServiceClient } from "@/lib/supabase/server";
 import { feesOf } from "@/lib/fees";
 import { fullMonths, monthOf, nextMonthStart } from "@/lib/plans";
@@ -138,18 +139,15 @@ export async function bookSlot(
   if (!slot.available) return refuse(t("Someone just took that time. Choose another.", "এইমাত্র কেউ সময়টি নিয়েছেন। অন্য সময় বেছে নিন।"), 409, "taken");
 
   // Three upcoming bookings on one number, one a day per patient.
-  const upcoming = await db
-    .from("appointments")
-    .select("id, date, patient_id, guest_name, guest_phone, patients(phone)")
-    .eq("doctor_id", doctor_id)
-    .gte("date", today)
-    .in("status", ["scheduled", "checked-in"])
-    .limit(200);
-  const mine = ((upcoming.data ?? []) as Row[]).filter((a) => {
-    const p = Array.isArray(a.patients) ? a.patients[0] : a.patients;
-    const ph = String(a.guest_phone ?? p?.phone ?? "").replace(/\D/g, "").replace(/^88/, "");
-    return ph && ph === person.phone.replace(/^88/, "");
-  });
+  // Asked for by number, so a busy doctor's long list can't hide any of them.
+  const forms = phoneVariants(person.phone);
+  const coming = (cols: string) => db.from("appointments").select(cols).eq("doctor_id", doctor_id).gte("date", today).in("status", ["scheduled", "checked-in"]).limit(20);
+  const found = await Promise.all([
+    ...(forms.length ? [coming("id, date, patient_id, guest_name").in("guest_phone", forms), coming("id, date, patient_id, guest_name, patients!inner(phone)").in("patients.phone", forms)] : []),
+    ...(person.patientId ? [coming("id, date, patient_id, guest_name").eq("patient_id", person.patientId)] : []),
+  ]);
+  if (found.some((r) => r.error)) return refuse(t("Couldn't book it. Try again.", "বুক করা যায়নি। আবার চেষ্টা করুন।"), 500);
+  const mine = [...new Map(found.flatMap((r) => (r.data ?? []) as unknown as Row[]).map((a) => [a.id as string, a])).values()];
   if (mine.length >= 3) return refuse(t("This number already has three bookings coming up. Come to those first, or call the chamber.", "এই নম্বরে আগে থেকেই তিনটি বুকিং আছে। সেগুলো শেষ করুন, বা চেম্বারে ফোন করুন।"), 409, "too-many");
   const sameName = (a: Row) => (person.name ?? "").trim().toLowerCase() !== "" && String(a.guest_name ?? "").trim().toLowerCase() === (person.name ?? "").trim().toLowerCase();
   if (mine.some((a) => a.date === date && ((person.patientId && a.patient_id === person.patientId) || sameName(a))))

@@ -45,14 +45,21 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const session = sessionOfTime(day.schedule, slot);
   const { data: last } = await db.from("appointments").select("serial_number").eq("doctor_id", a.doctor_id).eq("date", date).eq("session", session)
     .order("serial_number", { ascending: false, nullsFirst: false }).limit(1).maybeSingle();
-  const { error } = await db
+  // Only if nothing changed since it was read: two moves at once, or a cancel,
+  // must not leave a time held for nobody.
+  const { data: moved, error } = await db
     .from("appointments")
     .update({ date, time_slot: slot, session, serial_number: (last?.serial_number ?? 0) + 1, moved_count: Number(a.moved_count ?? 0) + 1, needs_new_day: false })
     .eq("id", a.id)
-    .eq("status", "scheduled");
-  if (error) {
+    .eq("status", "scheduled")
+    .eq("date", a.date)
+    .eq("time_slot", a.time_slot)
+    .select("id");
+  if (error || !moved?.length) {
     await db.from("booked_slots").delete().eq("doctor_id", a.doctor_id).eq("date", date).eq("time_slot", slot);
-    return no(t("Couldn't move it. Try again.", "সরানো যায়নি। আবার চেষ্টা করুন।"), 500);
+    return error
+      ? no(t("Couldn't move it. Try again.", "সরানো যায়নি। আবার চেষ্টা করুন।"), 500)
+      : no(t("This booking just changed. Refresh the page.", "বুকিংটি এইমাত্র বদলেছে। পেজটি রিফ্রেশ করুন।"));
   }
   await freeSlot(db, a.doctor_id, a.date, a.time_slot);
   await notifyMoved(db, a.id, bn ? "bn" : "en", false);

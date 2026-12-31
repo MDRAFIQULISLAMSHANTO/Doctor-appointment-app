@@ -1,5 +1,5 @@
 "use client";
-// t("Get ready for patients", "রোগীর জন্য তৈরি হোন"): the few things that make a doctor's page worth
+// "Get ready for patients": the few things that make a doctor's page worth
 // booking from. Shown on Today until done or hidden.
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,13 +8,14 @@ import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
 import { digits } from "@/lib/i18n";
 
-type Steps = { photo: boolean; hours: boolean; fees: boolean; chamber: boolean; shared: boolean };
+type Steps = { photo: boolean; hours: boolean; fees: boolean; chamber: boolean; published: boolean; shared: boolean };
 
 const STEPS: { key: keyof Steps; label: string; hint: string; bn: [string, string]; href: string }[] = [
   { key: "hours", label: "Set your chamber hours", hint: "Patients can only book the times you sit.", bn: ["চেম্বারের সময় দিন", "আপনি বসার সময়েই শুধু রোগীরা বুক করতে পারবেন।"], href: "/doctor/settings" },
   { key: "fees", label: "Add your fees", hint: "New patient, follow-up, showing reports.", bn: ["ফি যোগ করুন", "নতুন রোগী, ফলো-আপ, রিপোর্ট দেখানো।"], href: "/doctor/page" },
   { key: "chamber", label: "Add your chamber address", hint: "So patients find you on the day.", bn: ["চেম্বারের ঠিকানা দিন", "যাতে রোগীরা সেদিন খুঁজে পান।"], href: "/doctor/page" },
   { key: "photo", label: "Add your photo", hint: "Patients trust a face they can see.", bn: ["আপনার ছবি দিন", "মুখ দেখলে রোগীরা ভরসা পান।"], href: "/doctor/page" },
+  { key: "published", label: "Publish your page", hint: "Until then only you can see it and nobody can book.", bn: ["পেজ প্রকাশ করুন", "তার আগে শুধু আপনি দেখতে পাবেন, কেউ বুক করতে পারবেন না।"], href: "/doctor/page#status" },
   { key: "shared", label: "Share your page", hint: "Print the QR poster for your chamber, or send the link.", bn: ["পেজ শেয়ার করুন", "চেম্বারের জন্য QR পোস্টার প্রিন্ট করুন, বা লিংক পাঠান।"], href: "/doctor/poster" },
 ];
 

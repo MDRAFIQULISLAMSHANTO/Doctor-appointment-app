@@ -23,12 +23,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
 
   const reason = typeof body.reason === "string" && REASONS.has(body.reason) ? body.reason : "other";
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 300) : "";
-  const { error } = await db
+  const { data: done, error } = await db
     .from("appointments")
     .update({ status: "cancelled", cancel_reason: note ? `${reason}: ${note}` : reason, cancelled_by: "patient", cancelled_at: new Date().toISOString() })
     .eq("id", a.id)
-    .eq("status", "scheduled");
+    .eq("status", "scheduled")
+    .eq("date", a.date)
+    .eq("time_slot", a.time_slot)
+    .select("id");
   if (error) return NextResponse.json({ error: t("Couldn't cancel it. Try again.", "বাতিল করা যায়নি। আবার চেষ্টা করুন।") }, { status: 500 });
+  if (!done?.length) return NextResponse.json({ error: t("This booking just changed. Refresh the page.", "বুকিংটি এইমাত্র বদলেছে। পেজটি রিফ্রেশ করুন।") }, { status: 409 });
   // Free the time for someone else.
   await freeSlot(db, a.doctor_id, a.date, a.time_slot);
   await notifyCancelled(db, a.id, bn ? "bn" : "en", false, null);

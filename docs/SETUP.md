@@ -5,7 +5,7 @@
 ### Quickest way: one file for all three database updates
 Supabase → SQL Editor → New query → paste the whole of `supabase/RUN_THIS_ONCE.sql` → Run.
 
-It contains 010, 011, 012, 013 and 014 (steps a, c, g, j and k below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g, j and k.
+It contains 010 to 015 (steps a, c, g, j, k and l below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g, j, k and l.
 
 ### a. Run the database update
 Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.sql` → Run.
@@ -109,6 +109,10 @@ Run it after 010: the classic dashboard pages read the doctor's full row from th
 ### k. The patient account (after 013)
 
 Paste `supabase/migrations/014_patient_account.sql`. It switches on the patient's own health details, their message language, changing their sign-in number (once a day), taking cancelled bookings off their list, and "moved from" on a moved booking. A doctor sees the health details only after that patient, signed in, books them.
+
+### l. Audit fixes (after 014)
+
+Paste `supabase/migrations/015_audit_fixes.sql`. Two bookings at the same moment can't get the same serial, visits and prescriptions are written only through the server, and removing someone's login never deletes their medical records. New doctors start unpublished and publish from My page.
 
 ## 2. How the system fits together
 

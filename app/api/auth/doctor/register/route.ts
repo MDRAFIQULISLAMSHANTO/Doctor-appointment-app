@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isEmail, isPlaceholderEmail } from "@/lib/auth/identity";
 import { passwordProblem } from "@/lib/auth/password";
 import { createServiceClient } from "@/lib/supabase/server";
+import { has012 } from "@/lib/schema";
 import { isReservedSlug } from "@/lib/slugs";
 
 // POST /api/auth/doctor/register
@@ -69,6 +70,8 @@ export async function POST(req: NextRequest) {
     photo_url: photo_url || null,
     logo_url: logo_url || null,
     theme_color: theme_color || "#1E6FD9",
+    // Anyone can sign up, so nothing is public until the doctor publishes it.
+    ...((await has012(supabase)) ? { published: false } : {}),
   });
 
   if (doctorError) {

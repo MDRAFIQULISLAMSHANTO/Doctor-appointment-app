@@ -52,7 +52,7 @@ export async function proxy(request: NextRequest) {
   // Super admin — /super-admin/*
   if (pathname.startsWith("/super-admin") && pathname !== "/super-admin/login") {
     if (!user) return toLogin(here);
-    if (user.email !== process.env.SUPER_ADMIN_EMAIL) return NextResponse.redirect(new URL("/", origin));
+    if (!user.email || user.email !== process.env.SUPER_ADMIN_EMAIL) return NextResponse.redirect(new URL("/", origin));
   }
 
   // Doctor workspace — /doctor/* and the older /admin screens (sign-up stays open)

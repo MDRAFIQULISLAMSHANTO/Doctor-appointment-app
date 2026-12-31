@@ -21,6 +21,7 @@ export async function GET() {
       hours: (count ?? 0) > 0,
       fees: feesOf(d as { fees?: unknown; services?: unknown }).some((f) => f.fee !== null),
       chamber: !!(d.chamber_name || d.hospital || d.address),
+      published: d.published !== false,
       shared: !!setup.shared,
     },
   });

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { html } from "@/lib/html";
 import { MedicineAutocomplete } from "@/components/MedicineAutocomplete";
 import { currencySymbol } from "@/lib/currency";
 
@@ -165,7 +166,7 @@ export default function NewAppointmentPage() {
     const patName = foundPatient?.name ?? newPatient.name ?? "Patient";
     const w = window.open("", "_blank", "width=800,height=700");
     if (!w) return;
-    w.document.write(`<!DOCTYPE html><html><head><title>Prescription</title>
+    w.document.write("" + html`<!DOCTYPE html><html><head><title>Prescription</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0;}
   body{font-family:'Segoe UI',sans-serif;padding:40px;color:#191919;max-width:720px;margin:auto;}
@@ -207,8 +208,8 @@ export default function NewAppointmentPage() {
   <div class="info-grid">
     <div class="info-item"><div class="info-label">Name</div><div class="info-value">${patName}</div></div>
     <div class="info-item"><div class="info-label">Phone</div><div class="info-value">${phoneInput}</div></div>
-    ${foundPatient?.age || newPatient.age ? `<div class="info-item"><div class="info-label">Age</div><div class="info-value">${foundPatient?.age ?? newPatient.age}</div></div>` : ""}
-    ${foundPatient?.gender || newPatient.gender ? `<div class="info-item"><div class="info-label">Gender</div><div class="info-value" style="text-transform:capitalize">${foundPatient?.gender ?? newPatient.gender}</div></div>` : ""}
+    ${foundPatient?.age || newPatient.age ? html`<div class="info-item"><div class="info-label">Age</div><div class="info-value">${foundPatient?.age ?? newPatient.age}</div></div>` : ""}
+    ${foundPatient?.gender || newPatient.gender ? html`<div class="info-item"><div class="info-label">Gender</div><div class="info-value" style="text-transform:capitalize">${foundPatient?.gender ?? newPatient.gender}</div></div>` : ""}
   </div>
 </div>
 
@@ -217,7 +218,7 @@ export default function NewAppointmentPage() {
   <div class="info-grid">
     <div class="info-item"><div class="info-label">Service</div><div class="info-value">${apt.service}</div></div>
     <div class="info-item"><div class="info-label">Visit Type</div><div class="info-value" style="text-transform:capitalize">${apt.visit_type}</div></div>
-    ${apt.problem ? `<div class="info-item" style="grid-column:1/-1"><div class="info-label">Chief Complaint</div><div class="info-value" style="font-weight:400">${apt.problem}</div></div>` : ""}
+    ${apt.problem ? html`<div class="info-item" style="grid-column:1/-1"><div class="info-label">Chief Complaint</div><div class="info-value" style="font-weight:400">${apt.problem}</div></div>` : ""}
   </div>
 </div>
 
@@ -226,14 +227,14 @@ export default function NewAppointmentPage() {
   <div class="rx-box">
     <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Diagnosis</div>
     <div style="font-size:14px;margin-bottom:${rx.rx_notes ? "16px" : "0"}">${rx.diagnosis}</div>
-    ${rx.rx_notes ? `<div style="font-size:13px;font-weight:700;margin-bottom:6px;">Notes</div><div style="font-size:13px;white-space:pre-wrap">${rx.rx_notes}</div>` : ""}
+    ${rx.rx_notes ? html`<div style="font-size:13px;font-weight:700;margin-bottom:6px;">Notes</div><div style="font-size:13px;white-space:pre-wrap">${rx.rx_notes}</div>` : ""}
   </div>
-  ${medications.length > 0 ? `
+  ${medications.length > 0 ? html`
   <table class="med-table">
     <thead><tr><th>Medication</th><th>Dose</th><th>Frequency</th><th>Duration</th></tr></thead>
-    <tbody>${medications.map(m => `<tr><td><strong>${m.name}</strong></td><td>${m.dose}</td><td>${m.frequency}</td><td>${m.duration}</td></tr>`).join("")}</tbody>
+    <tbody>${medications.map(m => html`<tr><td><strong>${m.name}</strong></td><td>${m.dose}</td><td>${m.frequency}</td><td>${m.duration}</td></tr>`)}</tbody>
   </table>` : ""}
-  ${rx.bill_amount ? `<div style="margin-top:12px;text-align:right;font-size:14px;font-weight:700;">Bill: ${cur}${rx.bill_amount}</div>` : ""}
+  ${rx.bill_amount ? html`<div style="margin-top:12px;text-align:right;font-size:14px;font-weight:700;">Bill: ${cur}${rx.bill_amount}</div>` : ""}
 </div>
 
 <div class="footer">

@@ -126,9 +126,9 @@ export async function addWalkIn(a: Actor, body: Body): Promise<Done> {
     serial_number: await nextSerial(db, ctx.doctor.id, now.date, session, v12),
   };
   if (v12) Object.assign(row, { session, emergency: body.emergency === true });
-  const { data, error } = await db.from("appointments").insert(row).select("id").single();
+  const { data, error } = await db.from("appointments").insert(row).select("id, serial_number").single();
   if (error) return no("Couldn't add the patient. Try again.", 500);
-  return { ok: true, id: data.id, serial: row.serial_number, name: who.name };
+  return { ok: true, id: data.id, serial: data.serial_number, name: who.name };
 }
 
 /** A booking the chamber makes for someone, on the phone or for coming back. */
@@ -153,13 +153,13 @@ export async function bookFor(a: Actor, body: Body): Promise<Done> {
     serial_number: await nextSerial(db, ctx.doctor.id, held.date, held.session, v12),
   };
   if (v12) Object.assign(row, { session: held.session, manage_token: newToken() });
-  const { data, error } = await db.from("appointments").insert(row).select("id").single();
+  const { data, error } = await db.from("appointments").insert(row).select("id, serial_number").single();
   if (error) {
     await freeSlot(db, ctx.doctor.id, held.date, held.slot);
     return no("Couldn't book it. Try again.", 500);
   }
   await notifyBooked(db, data.id, smsLang(ctx));
-  return { ok: true, id: data.id, serial: row.serial_number, date: held.date, time: held.slot, name: who.name };
+  return { ok: true, id: data.id, serial: data.serial_number, date: held.date, time: held.slot, name: who.name };
 }
 
 /** Move a booking: the new time is held first, so nobody ends up with neither. */
