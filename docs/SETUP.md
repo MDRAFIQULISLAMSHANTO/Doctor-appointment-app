@@ -31,6 +31,12 @@ What it does:
 2. **Custom SMTP** (Authentication → Emails → SMTP settings). Supabase's built-in mailer only sends a few emails an hour. Use Resend or Brevo; both have a free tier.
 3. **Secure email change: off.** Patients who signed up by phone have no real email yet. With it on, Supabase also asks the old (placeholder) address to confirm, which can never happen.
 4. **URL configuration**: Site URL `https://bookmydoc.online`; Redirect URLs include `https://bookmydoc.online/auth/callback` and `https://www.bookmydoc.online/auth/callback`.
+5. **Confirm new doctors' email** (do steps 2 and 4 first; without working email no doctor could sign up):
+   - Authentication → Sign In / Providers → Email: keep **Confirm email** on, and **Email OTP length** at 6.
+   - Authentication → Emails → **Confirm signup** template: replace the body with `<p>Your Book My Doc code: <strong>{{ .Token }}</strong></p>`. Take the link out; doctors type the code.
+   - Vercel → Settings → Environment Variables (Production): add `DOCTOR_EMAIL_CODES` = `on`, then redeploy.
+   - Sign up once with an email you can open, to check the code arrives.
+   - To go back, remove the variable and redeploy: doctors then sign up without a code.
 
 ### c. Run the second database update (after 010)
 Supabase → SQL Editor → paste `supabase/migrations/011_medicines_ai.sql` → Run. Safe to run more than once.
