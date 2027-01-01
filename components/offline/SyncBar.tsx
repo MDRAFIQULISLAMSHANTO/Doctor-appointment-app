@@ -177,26 +177,34 @@ function Choose({ c, onClose }: { c: Conflict; onClose: () => void }) {
 function CheckHeld({ name, list, onClose }: { name: string; list: Held[]; onClose: () => void }) {
   const { t, lang } = useLang();
   const { show } = useToast();
-  const [off, setOff] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const keep = list.filter((h) => !off.has(h.id)).map((h) => h.id);
-  async function save() {
-    setBusy(true);
-    const r = await decide({ held: { keep, drop: [...off] } });
-    setBusy(false);
+  // Nothing is ticked to begin with: each one is the doctor's own yes.
+  const [on, setOn] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<"add" | "drop" | null>(null);
+  const keep = list.filter((h) => on.has(h.id)).map((h) => h.id);
+  const rest = list.filter((h) => !on.has(h.id)).map((h) => h.id);
+  async function save(what: "add" | "drop") {
+    setBusy(what);
+    const r = await decide({ held: what === "add" ? { keep, drop: [] } : { keep: [], drop: rest } });
+    setBusy(null);
     if (!r.ok) return show({ status: "error", title: deskError(lang, r.json.error) });
     const problems = (r.json.problems as { name: string; error: string }[]) ?? [];
     show(problems.length
-      ? { status: "warning", title: t("Some couldn't be added", "কিছু যোগ করা যায়নি"), description: problems.map((p) => `${p.name}: ${deskError(lang, p.error)}`).join(" ") }
-      : { status: "success", title: keep.length ? t("Changes added", "বদলগুলো যোগ হয়েছে") : t("Nothing was added", "কিছু যোগ করা হয়নি") });
-    onClose();
+      ? { status: "warning", title: t("Some couldn't be added", "কিছু যোগ করা যায়নি"), description: problems.map((p) => `${p.name || t("Patient", "রোগী")}: ${deskError(lang, p.error)}`).join(" ") }
+      : { status: "success", title: what === "add" ? t("Changes added", "বদলগুলো যোগ হয়েছে") : t("Changes removed", "বদলগুলো বাদ দেওয়া হয়েছে") });
+    if (what === "add" ? !rest.length : !keep.length) onClose();
+    else setOn(new Set());
   }
   return (
-    <Modal open onClose={onClose} size="md" title={t(`Changes from ${name}`, `${name}-এর বদল`)} description={t(`Untick anything that isn't right. ${name} still has no access.`, `যা ঠিক নয় তার টিক তুলে দিন। ${name}-এর প্রবেশ বন্ধই আছে।`)}
-      footer={<><Button variant="secondary" onClick={onClose}>{t("Decide later", "পরে ঠিক করব")}</Button><Button loading={busy} onClick={save}>{keep.length ? t(`Add ${keep.length} change${keep.length === 1 ? "" : "s"}`, `${digits(lang, keep.length)}টি বদল যোগ করুন`) : t("Remove them all", "সব বাদ দিন")}</Button></>}>
+    <Modal open onClose={onClose} size="md" title={t(`Changes from ${name}`, `${name}-এর বদল`)} description={t(`Tick what is right. ${name} still has no access. The times come from their device, so check anything that looks odd.`, `যা ঠিক তাতে টিক দিন। ${name}-এর প্রবেশ বন্ধই আছে। সময়গুলো তাঁর ডিভাইসের, তাই অদ্ভুত লাগলে যাচাই করুন।`)}
+      footer={<>
+        <Button variant="secondary" disabled={!rest.length || !!busy} loading={busy === "drop"} onClick={() => save("drop")}>{t(`Remove the ${rest.length} not ticked`, `টিক না দেওয়া ${digits(lang, rest.length)}টি বাদ দিন`)}</Button>
+        <Button disabled={!keep.length || !!busy} loading={busy === "add"} onClick={() => save("add")}>{t(`Add ${keep.length} change${keep.length === 1 ? "" : "s"}`, `${digits(lang, keep.length)}টি বদল যোগ করুন`)}</Button>
+      </>}>
       <ul className="flex flex-col gap-3">
         {list.map((h) => (
-          <li key={h.id}><Checkbox checked={!off.has(h.id)} onChange={(e) => setOff((o) => { const s = new Set(o); if (e.target.checked) s.delete(h.id); else s.add(h.id); return s; })} label={whoOf(lang, h.change)} description={`${whatOf(lang, h.change)}, ${clock(lang, h.change.at)}${h.after ? t(", after you removed them", ", আপনি সরানোর পরে") : ""}`} /></li>
+          <li key={h.id}><Checkbox checked={on.has(h.id)} disabled={!h.known} onChange={(e) => setOn((o) => { const s = new Set(o); if (e.target.checked) s.add(h.id); else s.delete(h.id); return s; })}
+            label={h.known ? whoOf(lang, h.change) : t("We can't tell who this is for", "এটি কার, বোঝা যাচ্ছে না")}
+            description={t(`${whatOf(lang, h.change)}. Their device says ${clock(lang, h.change.at)}, reached us ${clock(lang, h.got)}`, `${whatOf(lang, h.change)}। ডিভাইসের সময় ${clock(lang, h.change.at)}, পৌঁছেছে ${clock(lang, h.got)}`)} /></li>
         ))}
       </ul>
     </Modal>

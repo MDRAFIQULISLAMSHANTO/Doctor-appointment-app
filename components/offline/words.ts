@@ -1,6 +1,7 @@
 // Saved changes in plain words, for the list on the device and for the doctor
 // checking a removed assistant's work.
 import { digits, longDate, pick, taka, time, type Lang } from "@/lib/i18n";
+import { isIsoDate } from "@/lib/booking/slots";
 import { methodName } from "@/components/desk/shared";
 import type { Change } from "@/lib/offline/types";
 
@@ -26,7 +27,8 @@ export function whatOf(lang: Lang, c: Pick<Change, "kind" | "body">): string {
     case "undo-left-early": return p("Came back", "ফিরে এসেছেন");
     case "paid": return b.method === "free" ? p("Free, nothing to pay", "ফ্রি, কিছু দিতে হবে না") : p(`Paid ${taka(lang, Number(b.amount))}, ${methodName(lang, String(b.method))}`, `${taka(lang, Number(b.amount))} পেয়েছেন, ${methodName(lang, String(b.method))}`);
     case "walk-in": return p("Walk-in added", "সরাসরি রোগী যোগ");
-    case "book": return p(`Booking request, ${longDate(lang, String(b.date))}, ${time(lang, String(b.time_slot))}`, `বুকিং অনুরোধ, ${longDate(lang, String(b.date))}, ${time(lang, String(b.time_slot))}`);
+    case "book": if (!isIsoDate(b.date)) return p("Booking request", "বুকিং অনুরোধ");
+      return p(`Booking request, ${longDate(lang, String(b.date))}, ${time(lang, String(b.time_slot))}`, `বুকিং অনুরোধ, ${longDate(lang, String(b.date))}, ${time(lang, String(b.time_slot))}`);
     default: return p("Change", "বদল");
   }
 }

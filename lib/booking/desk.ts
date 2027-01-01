@@ -36,7 +36,7 @@ export const DESK_AHEAD_DAYS = 90;
 const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v);
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max) : "");
 const no = (error: string, status = 400): Done => ({ ok: false, error, status });
-const amountOf = (v: unknown) => {
+export const amountOf = (v: unknown) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   return Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : null;
 };

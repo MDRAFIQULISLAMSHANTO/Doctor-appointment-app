@@ -7,7 +7,8 @@ import { saveRx } from "@/lib/doctor/saveRx";
 import { profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
 import { CAN_WAIT, type Change, type Conflict, type Held, type Notices, type Result } from "@/lib/offline/types";
 import { has012, has016 } from "@/lib/schema";
-import { realId, runAction, type Actor, type Done } from "./desk";
+import { amountOf, PAY_METHODS, realId, runAction, type Actor, type Done } from "./desk";
+import { isIsoDate, parseTime } from "./slots";
 
 type Db = DoctorCtx["svc"];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -82,6 +83,22 @@ export async function perform(who: Actor, c: Change): Promise<Result> {
   return result;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOCAL = /^local:[A-Za-z0-9-]{16,64}$/;
+const isNew = (c: Change) => c.body.action === "walk-in" || c.body.action === "book";
+
+/** Well-formed enough for the doctor to read and decide on. */
+function holdable(c: Change) {
+  const b = c.body;
+  if (!c.late || c.kind !== "desk" || !(CAN_WAIT as readonly unknown[]).includes(b.action) || !Number.isFinite(new Date(c.at).getTime())) return false;
+  if (!isNew(c)) {
+    if (typeof b.id !== "string" || !(UUID.test(b.id) || LOCAL.test(b.id))) return false;
+    return b.action !== "paid" || ((PAY_METHODS as readonly unknown[]).includes(b.method) && (b.method === "free" || amountOf(b.amount) !== null));
+  }
+  if (b.patient_id ? typeof b.patient_id !== "string" || !UUID.test(b.patient_id) : !str(b.name, 80).trim()) return false;
+  return b.action === "walk-in" || (isIsoDate(b.date) && typeof b.time_slot === "string" && parseTime(b.time_slot) !== null);
+}
+
 /**
  * An assistant the doctor removed while they were offline: their work waits for
  * the doctor to check it. Only work saved under that very sign-in; null if it isn't theirs.
@@ -94,46 +111,69 @@ export async function holdChanges(db: Db, userId: string, owner: unknown, change
   const refused = (c: Change): Result => ({ ref: c.ref, ok: false, status: 403, error: "Your access to this desk has ended. Ask the doctor for a new link." });
   if (!(await has016(db)) || !gone.removed_at || Date.now() - new Date(gone.removed_at).getTime() > 7 * DAY_MS) return { results: changes.map(refused) };
   const now = Date.now();
-  const holdable = (c: Change) => c.late && c.kind === "desk" && (CAN_WAIT as readonly unknown[]).includes(c.body.action) && Number.isFinite(new Date(c.at).getTime());
   const late = changes.filter(holdable);
   const { count } = await db.from("held_changes").select("id", { count: "exact", head: true }).eq("doctor_id", gone.doctor_id).is("resolved_at", null);
   if (!late.length || (count ?? 0) > 300) return { results: changes.map(refused) };
-  const { error } = await db.from("held_changes").upsert(late.map((c) => {
+  // Sent before they were removed, and only the answer got lost: already settled.
+  const refs = late.map((c) => c.ref);
+  const [sent, made] = await Promise.all([
+    db.from("device_changes").select("ref").eq("doctor_id", gone.doctor_id).in("ref", refs).not("result", "is", null),
+    db.from("appointments").select("client_ref").eq("doctor_id", gone.doctor_id).in("client_ref", refs),
+  ]);
+  if (sent.error || made.error) return { results: changes.map((c) => ({ ref: c.ref, ok: false, status: 503 })) };
+  const settled = new Set([...(sent.data as Row[]).map((r) => r.ref), ...(made.data as Row[]).map((r) => r.client_ref)]);
+  const fresh = late.filter((c) => !settled.has(c.ref));
+  const { error } = !fresh.length ? { error: null } : await db.from("held_changes").upsert(fresh.map((c) => {
     const at = Math.min(new Date(c.at).getTime(), now);
-    return { doctor_id: gone.doctor_id, staff_name: gone.name, ref: c.ref, change: { ...c, at: new Date(at).toISOString(), after: at > new Date(gone.removed_at).getTime() } };
+    return { doctor_id: gone.doctor_id, staff_name: gone.name, ref: c.ref, change: { ...c, at: new Date(at).toISOString() } };
   }), { onConflict: "doctor_id,ref", ignoreDuplicates: true });
   return { results: changes.map((c) => (!holdable(c) ? refused(c) : { ref: c.ref, ok: !error, status: error ? 503 : 200 })) };
 }
 
-/** Who a held change is really about. The device's own label is never trusted for someone already on the list. */
-async function heldNames(a: Actor, rows: Row[]) {
+/**
+ * Who a held change is really about, found the same way as when it is applied;
+ * null when that can't be told, and then it can't be added either. The
+ * device's own label is never trusted for someone already on the list.
+ */
+async function heldNames(a: Actor, rows: Row[]): Promise<Map<string, { name: string; serial: number | null } | null>> {
   const db = a.ctx.svc;
-  const added = new Map(rows.filter((h) => h.change?.body?.action === "walk-in" || h.change?.body?.action === "book").map((h) => [`local:${h.change.ref}`, h]));
-  const visits = new Map<string, string>();
-  await Promise.all([...new Set(rows.map((h) => h.change?.body?.id).filter((id) => typeof id === "string" && !added.has(id)))].map(async (id) => {
-    const real = await realId(db, a.ctx.doctor.id, id);
-    if (real) visits.set(id, real);
+  const doctorId = a.ctx.doctor.id;
+  const out = new Map<string, { name: string; serial: number | null } | null>(rows.map((h) => [h.id, null]));
+  const list = rows.map((h) => ({ h, c: readChange(h.change) })).filter((x): x is { h: Row; c: Change } => !!x.c && holdable(x.c));
+  const added = new Map(list.filter((x) => isNew(x.c)).map((x) => [`local:${x.c.ref}`, x.c]));
+  const targetOf = (c: Change) => (isNew(c) ? `local:${c.ref}` : String(c.body.id));
+
+  const real = new Map<string, string>();
+  await Promise.all([...new Set(list.map((x) => targetOf(x.c)))].map(async (id) => {
+    const r = await realId(db, doctorId, id);
+    if (r) real.set(id, r);
   }));
-  const list = [...new Set(visits.values())];
-  const { data } = list.length ? await db.from("appointments").select("id, serial_number, patient_id, guest_name, patients(*)").eq("doctor_id", a.ctx.doctor.id).in("id", list) : { data: [] };
-  const seen = new Map(((data ?? []) as Row[]).map((v) => [v.id as string, v]));
-  const asked = rows.map((h) => h.change?.body?.patient_id).filter((id) => typeof id === "string");
-  const people = [...new Set([...asked, ...[...seen.values()].map((v) => v.patient_id)].filter(Boolean))] as string[];
+  const ids = [...new Set(real.values())];
+  const { data: vs, error: e1 } = ids.length ? await db.from("appointments").select("id, serial_number, patient_id, guest_name, patients(*)").eq("doctor_id", doctorId).in("id", ids) : { data: [], error: null };
+  if (e1) return out;
+  const visits = new Map(((vs ?? []) as Row[]).map((v) => [v.id as string, v]));
+
+  const asked = [...new Set([...added.values()].map((c) => c.body.patient_id).filter((x): x is string => typeof x === "string" && !!x))];
+  const people = [...new Set([...asked, ...[...visits.values()].map((v) => v.patient_id as string | null)].filter((x): x is string => !!x))];
   const profiles = people.length ? await profilesFor(a.ctx, people) : new Map();
   // Only people who are already this doctor's patients.
   const known = asked.filter((id) => profiles.has(id));
   const { data: ps } = known.length ? await db.from("patients").select("*").in("id", known) : { data: [] };
-  const byId = new Map(((ps ?? []) as Row[]).map((p) => [p.id as string, toPatient(p, profiles.get(p.id))?.name ?? ""]));
-  const ofNew = (h: Row) => (h.change.body.patient_id ? byId.get(h.change.body.patient_id) ?? "" : str(h.change.body.name, 80));
-  return (h: Row): { name: string; serial: number | null } => {
-    const id = h.change?.body?.id;
-    if (added.has(`local:${h.change?.ref}`)) return { name: ofNew(h), serial: null };
-    if (added.has(id)) return { name: ofNew(added.get(id)!), serial: null };
-    const v = seen.get(visits.get(id) ?? "");
-    if (!v) return { name: "", serial: null };
-    const p = toPatient(Array.isArray(v.patients) ? v.patients[0] : v.patients, profiles.get(v.patient_id));
-    return { name: p?.name ?? v.guest_name ?? "", serial: v.serial_number ?? null };
-  };
+  const names = new Map(((ps ?? []) as Row[]).map((p) => [p.id as string, toPatient(p, profiles.get(p.id))?.name ?? ""]));
+
+  for (const { h, c } of list) {
+    const target = targetOf(c);
+    const v = visits.get(real.get(target) ?? "");
+    if (v) {
+      const p = toPatient(Array.isArray(v.patients) ? v.patients[0] : v.patients, profiles.get(v.patient_id));
+      out.set(h.id, { name: p?.name ?? v.guest_name ?? "Patient", serial: v.serial_number ?? null });
+      continue;
+    }
+    const n = real.has(target) ? undefined : added.get(target);
+    const name = n && (n.body.patient_id ? names.get(String(n.body.patient_id)) : str(n.body.name, 80).trim());
+    if (name) out.set(h.id, { name, serial: null });
+  }
+  return out;
 }
 
 /** This device is here and has internet. */
@@ -170,7 +210,7 @@ export async function notices(a: Actor, device: string): Promise<Notices> {
   if (!a.isDoctor) q = q.eq("kind", "payment");
   const [{ data: two }, held, { lost }] = await Promise.all([
     q.order("created_at").limit(20),
-    a.isDoctor ? db.from("held_changes").select("id, staff_name, change").eq("doctor_id", a.ctx.doctor.id).is("resolved_at", null).order("created_at").limit(300) : null,
+    a.isDoctor ? db.from("held_changes").select("id, staff_name, change, created_at").eq("doctor_id", a.ctx.doctor.id).is("resolved_at", null).order("created_at").limit(300) : null,
     lostDevices(db, a.ctx.doctor.id),
   ]);
   const rows = (two ?? []) as Row[];
@@ -185,7 +225,7 @@ export async function notices(a: Actor, device: string): Promise<Notices> {
   const about = waiting.length ? await heldNames(a, waiting) : null;
   return {
     conflicts,
-    held: waiting.map((h): Held => ({ id: h.id, staff: h.staff_name, change: { ...h.change, label: about!(h) }, after: h.change?.after === true })),
+    held: waiting.map((h): Held => ({ id: h.id, staff: h.staff_name, change: { ...h.change, label: about?.get(h.id) ?? { name: "", serial: null } }, got: h.created_at, known: !!about?.get(h.id) })),
     offline: lost.filter((d) => d.device !== device).map((d) => ({ name: d.name, since: d.seen_at, doctor: d.is_doctor })),
   };
 }
@@ -237,14 +277,16 @@ export async function resolveHeld(a: Actor, keep: string[], drop: string[]): Pro
   if (error) return { ok: false, error: "Couldn't save. Try again.", status: 500 };
   const problems: { name: string; error: string }[] = [];
   let added = 0;
+  const about = await heldNames(a, (data ?? []) as Row[]);
   const rows = ((data ?? []) as Row[]).map((h) => ({ h, c: readChange(h.change) })).sort((x, y) => (x.c?.at ?? "").localeCompare(y.c?.at ?? ""));
   for (const { h, c } of rows) {
     const yes = wanted.has(h.id) && !!c;
+    if (yes && !about.get(h.id)) { problems.push({ name: "", error: "That booking wasn't found." }); continue; }
     if (yes) {
       const r = await perform({ ctx: a.ctx, name: h.staff_name, isDoctor: false }, { ...c, late: true });
-      if (!r.ok && (r.status >= 500 || r.status === 425)) { problems.push({ name: c.label.name, error: r.error ?? "" }); continue; }
+      if (!r.ok && (r.status >= 500 || r.status === 425)) { problems.push({ name: about.get(h.id)?.name ?? "", error: r.error ?? "" }); continue; }
       if (r.ok) added++;
-      else problems.push({ name: c.label.name, error: r.error ?? "" });
+      else problems.push({ name: about.get(h.id)?.name ?? "", error: r.error ?? "" });
     }
     await db.from("held_changes").update({ resolved_at: new Date().toISOString(), kept: yes }).eq("id", h.id);
   }
