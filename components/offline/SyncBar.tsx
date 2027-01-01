@@ -16,6 +16,8 @@ import { whatOf, whoOf } from "./words";
 export function SyncBar({ doctor = false, className = "" }: { doctor?: boolean; className?: string }) {
   const { t, lang } = useLang();
   const s = useOffline();
+  // Changing a fee that was taken is up to the doctor.
+  const canChoose = doctor;
   const [open, setOpen] = useState<"saved" | null>(null);
   const [choose, setChoose] = useState<Conflict | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
@@ -64,9 +66,9 @@ export function SyncBar({ doctor = false, className = "" }: { doctor?: boolean; 
         <Alert key={c.id} status="warning"
           title={c.kind === "payment" ? t(`${c.name}'s payment was recorded twice`, `${c.name}-এর ফি দুবার রাখা হয়েছে`) : t(`Two versions of ${c.name}'s medicines`, `${c.name}-এর ওষুধের দুটি সংস্করণ`)}
           description={c.kind === "payment"
-            ? t(`${money(lang, c.first)} by ${c.first.by ?? "the desk"}, and ${money(lang, c.second)} by ${c.second.by}. We count the first until you choose.`, `${c.first.by ?? "ডেস্ক"}: ${money(lang, c.first)}, আর ${c.second.by}: ${money(lang, c.second)}। আপনি না বাছা পর্যন্ত প্রথমটি ধরা হবে।`)
+            ? t(`${money(lang, c.first)} by ${c.first.by ?? "the desk"}, and ${money(lang, c.second)} by ${c.second.by}. We count the first until ${canChoose ? "you choose" : "the doctor chooses"}.`, `${c.first.by ?? "ডেস্ক"}: ${money(lang, c.first)}, আর ${c.second.by}: ${money(lang, c.second)}। ${canChoose ? "আপনি" : "চিকিৎসক"} না বাছা পর্যন্ত প্রথমটি ধরা হবে।`)
             : t("They were written on two devices while one was offline. The patient sees the first until you choose.", "একটি ডিভাইসে ইন্টারনেট না থাকার সময় দুই জায়গায় লেখা হয়েছে। আপনি না বাছা পর্যন্ত রোগী প্রথমটি দেখবেন।")}
-          action={<Button size="xs" variant="secondary" disabled={!s.online} onClick={() => setChoose(c)}>{t("Choose the right one", "সঠিকটি বেছে নিন")}</Button>} />
+          action={canChoose ? <Button size="xs" variant="secondary" disabled={!s.online} onClick={() => setChoose(c)}>{t("Choose the right one", "সঠিকটি বেছে নিন")}</Button> : undefined} />
       ))}
       {doctor && staff.map((name) => {
         const count = s.notices.held.filter((h) => h.staff === name).length;
@@ -194,7 +196,7 @@ function CheckHeld({ name, list, onClose }: { name: string; list: Held[]; onClos
       footer={<><Button variant="secondary" onClick={onClose}>{t("Decide later", "পরে ঠিক করব")}</Button><Button loading={busy} onClick={save}>{keep.length ? t(`Add ${keep.length} change${keep.length === 1 ? "" : "s"}`, `${digits(lang, keep.length)}টি বদল যোগ করুন`) : t("Remove them all", "সব বাদ দিন")}</Button></>}>
       <ul className="flex flex-col gap-3">
         {list.map((h) => (
-          <li key={h.id}><Checkbox checked={!off.has(h.id)} onChange={(e) => setOff((o) => { const s = new Set(o); if (e.target.checked) s.delete(h.id); else s.add(h.id); return s; })} label={whoOf(lang, h.change)} description={`${whatOf(lang, h.change)}, ${clock(lang, h.change.at)}`} /></li>
+          <li key={h.id}><Checkbox checked={!off.has(h.id)} onChange={(e) => setOff((o) => { const s = new Set(o); if (e.target.checked) s.delete(h.id); else s.add(h.id); return s; })} label={whoOf(lang, h.change)} description={`${whatOf(lang, h.change)}, ${clock(lang, h.change.at)}${h.after ? t(", after you removed them", ", আপনি সরানোর পরে") : ""}`} /></li>
         ))}
       </ul>
     </Modal>

@@ -7,7 +7,7 @@ import { saveRx } from "@/lib/doctor/saveRx";
 import { profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
 import { CAN_WAIT, type Change, type Conflict, type Held, type Notices, type Result } from "@/lib/offline/types";
 import { has012, has016 } from "@/lib/schema";
-import { runAction, type Actor, type Done } from "./desk";
+import { realId, runAction, type Actor, type Done } from "./desk";
 
 type Db = DoctorCtx["svc"];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -82,17 +82,58 @@ export async function perform(who: Actor, c: Change): Promise<Result> {
   return result;
 }
 
-/** An assistant the doctor removed while they were offline: their work waits for the doctor to check it. */
-export async function holdChanges(db: Db, userId: string, changes: Change[]): Promise<Result[] | null> {
-  if (!(await has016(db))) return null;
-  const { data: gone } = await db.from("clinic_staff").select("doctor_id, name, removed_at").eq("user_id", userId).eq("status", "removed").order("removed_at", { ascending: false }).limit(1).maybeSingle();
-  if (!gone?.removed_at || Date.now() - new Date(gone.removed_at).getTime() > 7 * DAY_MS) return null;
-  const late = changes.filter((c) => c.late && c.kind === "desk");
-  if (!late.length) return null;
+/**
+ * An assistant the doctor removed while they were offline: their work waits for
+ * the doctor to check it. Only work saved under that very sign-in; null if it isn't theirs.
+ */
+export async function holdChanges(db: Db, userId: string, owner: unknown, changes: Change[]): Promise<{ results: Result[] } | null> {
+  const staffId = typeof owner === "string" && /^s:[0-9a-f-]{36}$/i.test(owner) ? owner.slice(2) : null;
+  if (!staffId) return null;
+  const { data: gone } = await db.from("clinic_staff").select("doctor_id, name, removed_at").eq("id", staffId).eq("user_id", userId).eq("status", "removed").maybeSingle();
+  if (!gone) return null;
+  const refused = (c: Change): Result => ({ ref: c.ref, ok: false, status: 403, error: "Your access to this desk has ended. Ask the doctor for a new link." });
+  if (!(await has016(db)) || !gone.removed_at || Date.now() - new Date(gone.removed_at).getTime() > 7 * DAY_MS) return { results: changes.map(refused) };
+  const now = Date.now();
+  const holdable = (c: Change) => c.late && c.kind === "desk" && (CAN_WAIT as readonly unknown[]).includes(c.body.action) && Number.isFinite(new Date(c.at).getTime());
+  const late = changes.filter(holdable);
   const { count } = await db.from("held_changes").select("id", { count: "exact", head: true }).eq("doctor_id", gone.doctor_id).is("resolved_at", null);
-  if ((count ?? 0) > 300) return null;
-  const { error } = await db.from("held_changes").upsert(late.map((c) => ({ doctor_id: gone.doctor_id, staff_name: gone.name, ref: c.ref, change: c })), { onConflict: "doctor_id,ref", ignoreDuplicates: true });
-  return changes.map((c) => ({ ref: c.ref, ok: !error, status: error ? 503 : 200 }));
+  if (!late.length || (count ?? 0) > 300) return { results: changes.map(refused) };
+  const { error } = await db.from("held_changes").upsert(late.map((c) => {
+    const at = Math.min(new Date(c.at).getTime(), now);
+    return { doctor_id: gone.doctor_id, staff_name: gone.name, ref: c.ref, change: { ...c, at: new Date(at).toISOString(), after: at > new Date(gone.removed_at).getTime() } };
+  }), { onConflict: "doctor_id,ref", ignoreDuplicates: true });
+  return { results: changes.map((c) => (!holdable(c) ? refused(c) : { ref: c.ref, ok: !error, status: error ? 503 : 200 })) };
+}
+
+/** Who a held change is really about. The device's own label is never trusted for someone already on the list. */
+async function heldNames(a: Actor, rows: Row[]) {
+  const db = a.ctx.svc;
+  const added = new Map(rows.filter((h) => h.change?.body?.action === "walk-in" || h.change?.body?.action === "book").map((h) => [`local:${h.change.ref}`, h]));
+  const visits = new Map<string, string>();
+  await Promise.all([...new Set(rows.map((h) => h.change?.body?.id).filter((id) => typeof id === "string" && !added.has(id)))].map(async (id) => {
+    const real = await realId(db, a.ctx.doctor.id, id);
+    if (real) visits.set(id, real);
+  }));
+  const list = [...new Set(visits.values())];
+  const { data } = list.length ? await db.from("appointments").select("id, serial_number, patient_id, guest_name, patients(*)").eq("doctor_id", a.ctx.doctor.id).in("id", list) : { data: [] };
+  const seen = new Map(((data ?? []) as Row[]).map((v) => [v.id as string, v]));
+  const asked = rows.map((h) => h.change?.body?.patient_id).filter((id) => typeof id === "string");
+  const people = [...new Set([...asked, ...[...seen.values()].map((v) => v.patient_id)].filter(Boolean))] as string[];
+  const profiles = people.length ? await profilesFor(a.ctx, people) : new Map();
+  // Only people who are already this doctor's patients.
+  const known = asked.filter((id) => profiles.has(id));
+  const { data: ps } = known.length ? await db.from("patients").select("*").in("id", known) : { data: [] };
+  const byId = new Map(((ps ?? []) as Row[]).map((p) => [p.id as string, toPatient(p, profiles.get(p.id))?.name ?? ""]));
+  const ofNew = (h: Row) => (h.change.body.patient_id ? byId.get(h.change.body.patient_id) ?? "" : str(h.change.body.name, 80));
+  return (h: Row): { name: string; serial: number | null } => {
+    const id = h.change?.body?.id;
+    if (added.has(`local:${h.change?.ref}`)) return { name: ofNew(h), serial: null };
+    if (added.has(id)) return { name: ofNew(added.get(id)!), serial: null };
+    const v = seen.get(visits.get(id) ?? "");
+    if (!v) return { name: "", serial: null };
+    const p = toPatient(Array.isArray(v.patients) ? v.patients[0] : v.patients, profiles.get(v.patient_id));
+    return { name: p?.name ?? v.guest_name ?? "", serial: v.serial_number ?? null };
+  };
 }
 
 /** This device is here and has internet. */
@@ -140,9 +181,11 @@ export async function notices(a: Actor, device: string): Promise<Notices> {
     const p = toPatient(Array.isArray(v.patients) ? v.patients[0] : v.patients, profiles.get(v.patient_id));
     return { id: r.id, kind: r.kind, visit: r.appointment_id, name: p?.name ?? v.guest_name ?? "Patient", serial: v.serial_number ?? null, first: r.first, second: r.second };
   });
+  const waiting = (held?.data ?? []) as Row[];
+  const about = waiting.length ? await heldNames(a, waiting) : null;
   return {
     conflicts,
-    held: ((held?.data ?? []) as Row[]).map((h): Held => ({ id: h.id, staff: h.staff_name, change: h.change })),
+    held: waiting.map((h): Held => ({ id: h.id, staff: h.staff_name, change: { ...h.change, label: about!(h) }, after: h.change?.after === true })),
     offline: lost.filter((d) => d.device !== device).map((d) => ({ name: d.name, since: d.seen_at, doctor: d.is_doctor })),
   };
 }
@@ -154,7 +197,8 @@ export async function resolveConflict(a: Actor, id: string, keep: "first" | "sec
   if (!(await has016(db))) return no("This opens after the database update.", 503);
   const { data: c } = await db.from("sync_conflicts").select("*").eq("id", id).eq("doctor_id", a.ctx.doctor.id).is("resolved_at", null).maybeSingle();
   if (!c) return no("Someone already chose. The list is up to date now.", 409);
-  if (c.kind === "prescription" && !a.isDoctor) return no("Only the doctor can do this.", 403);
+  // Changing a fee that was taken is the doctor's, here as everywhere else.
+  if (!a.isDoctor) return no("Only the doctor can do this.", 403);
   // Taken first, so two people choosing at once can't both apply theirs.
   const { data: mine, error } = await db.from("sync_conflicts").update({ resolved_at: new Date().toISOString(), resolved_by: a.name, kept: keep }).eq("id", id).is("resolved_at", null).select("id");
   if (error) return no("Couldn't save. Try again.", 500);

@@ -2,10 +2,10 @@
 
 ## 1. After this release goes live (one-time steps)
 
-### Quickest way: one file for all three database updates
+### Quickest way: one file for all the database updates
 Supabase → SQL Editor → New query → paste the whole of `supabase/RUN_THIS_ONCE.sql` → Run.
 
-It contains 010 to 015 (steps a, c, g, j, k and l below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g, j, k and l.
+It contains 010 to 016 (steps a, c, g, j, k, l and m below) in order. Safe to run more than once. If you use it, skip the separate pastes in a, c, g, j, k, l and m.
 
 ### a. Run the database update
 Supabase → SQL Editor → paste `supabase/migrations/010_patient_id_workspace.sql` → Run.
@@ -120,6 +120,24 @@ Paste `supabase/migrations/014_patient_account.sql`. It switches on the patient'
 
 Paste `supabase/migrations/015_audit_fixes.sql`. Two bookings at the same moment can't get the same serial, visits and prescriptions are written only through the server, and removing someone's login never deletes their medical records. New doctors start unpublished and publish from My page.
 
+### m. Video, SMS codes and working offline (after 015)
+
+Paste the 016 file in `supabase/migrations`. It adds the video rooms, the SMS codes, and the lists that keep offline work from being saved twice. Until it has run, all three stay off and the rest works as before.
+
+### n. Video visits
+Works as soon as 016 has run. Calls go straight between the two phones. Some mobile networks block that; to get through them, make a TURN key in Cloudflare (Realtime → TURN) and add `TURN_KEY_ID` and `TURN_KEY_TOKEN` in Vercel. Without them the page tells people to phone when video can't connect.
+
+### o. SMS codes and reminders
+Needs step i (an SMS account) and 016 first. Then in Vercel:
+- `SMS_CODES=on`: a code proves the number at patient sign-up, when the number changes, and for a forgotten password;
+- `BOOKING_CODES=on` (optional): a code for booking without an account too. Each booking then costs one more SMS;
+- `CRON_SECRET`: any long random text. Reminders for tomorrow's visits go out daily at 6 PM Bangladesh time; the medicine list uses the same secret.
+
+Turn the codes on only after a test message has arrived. If sending fails, people can't finish those steps.
+
+### p. Working without internet
+Nothing to set up. The desk and the doctor's Today open without internet on any device where they were opened online before. Arrivals, walk-ins, fees, calls and prescriptions are saved there and sent by themselves later. Moving, cancelling, changing a fee and closing a session need the internet. Work older than 3 days isn't accepted. Signing out removes everything kept on the device.
+
 ## 2. How the system fits together
 
 ```
@@ -169,7 +187,4 @@ About **$45 / month** plus the domain. Pay Supabase and Vercel monthly (you can 
 
 ## 5. Not done yet (next steps)
 
-- The in-app video room for video visits (`/v/<room>`). Until then the doctor calls the patient at the booked time.
-- An SMS provider. Messages wait in `sms_outbox`, and the front desk sees who to phone.
-- Proving a phone number with a code at sign-up (needs the SMS provider). Until then a walk-in is never matched to an online account by number and name; the patient adds the record with the portal code printed on the prescription.
-- Working without internet. Unsaved prescriptions stay on the device as drafts, but the lists need a connection.
+- A limit on how many bookings one visitor can make without an account while SMS codes are off.

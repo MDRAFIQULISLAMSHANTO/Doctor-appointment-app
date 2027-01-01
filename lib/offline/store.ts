@@ -99,7 +99,9 @@ export function start(who: string) {
   let live = true;
   void (async () => {
     // Lists belong to whoever was signed in when they loaded.
-    if ((await disk.get<string>("kv", "owner")) !== who) {
+    const before = await disk.get<string>("kv", "owner");
+    if (before !== who) {
+      if (before) dropDrafts();
       for (const k of await disk.keys("kv")) if (k.startsWith("list:")) await disk.drop("kv", k);
       await disk.put("kv", "owner", who);
     }
@@ -350,8 +352,15 @@ export async function forgetLists() {
   for (const k of await disk.keys("kv")) if (k.startsWith("list:")) await disk.drop("kv", k);
 }
 
+/** Prescriptions being written and not saved (see Consultation). */
+export function drafts() {
+  try { return Object.keys(localStorage).filter((k) => k.startsWith("rx:")); } catch { return []; }
+}
+const dropDrafts = () => drafts().forEach((k) => localStorage.removeItem(k));
+
 /** At sign-out: nothing about patients stays on the device. */
 export async function wipe() {
+  dropDrafts();
   for (const c of mine(await disk.all<Saved>("queue"))) await disk.drop("queue", c.ref);
   await disk.clear("kv");
   try {

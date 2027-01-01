@@ -19,5 +19,5 @@ export type Conflict = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   first: any; second: any;
 };
-export type Held = { id: string; staff: string; change: Change };
+export type Held = { id: string; staff: string; change: Change; /** Saved after the doctor removed them. */ after: boolean };
 export type Notices = { conflicts: Conflict[]; held: Held[]; offline: { name: string; since: string; doctor: boolean }[] };

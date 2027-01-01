@@ -32,8 +32,10 @@ export async function POST(req: NextRequest) {
 
   if (!a) {
     const { data: { user } } = await (await createClient()).auth.getUser();
-    const held = user && changes.length ? await holdChanges(createServiceClient(), user.id, changes.filter((c): c is Change => !!c)) : null;
-    return held ? NextResponse.json({ results: held, ended: true }) : user ? NextResponse.json({ error: "Your access to this desk has ended. Ask the doctor for a new link.", ended: true }, { status: 401 }) : signedOut();
+    if (!user) return signedOut();
+    if (!changes.length) return NextResponse.json({ error: "Your access to this desk has ended. Ask the doctor for a new link.", ended: true }, { status: 401 });
+    const held = await holdChanges(createServiceClient(), user.id, body.owner, changes.filter((c): c is Change => !!c));
+    return held ? NextResponse.json({ ...held, ended: true }) : signedOut();
   }
   if (body.away === true) {
     await beat(a, String(body.device ?? ""), false);
