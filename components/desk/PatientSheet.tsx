@@ -7,6 +7,7 @@ import { Badge, Button, Modal } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import { ageSexLabel, digits, longDate, phoneText, taka, time } from "@/lib/i18n";
 import { reasonText } from "@/lib/booking/reasons";
+import { load, useOffline } from "@/lib/offline/store";
 import { paidText, statusOf, type DeskVisit } from "./shared";
 
 type More = { seen: number; missed: number; fee_changes: { from_fee: number | null; to_fee: number | null; reason: string; changed_by: string | null; created_at: string }[] };
@@ -19,11 +20,15 @@ export function PatientSheet({ visit: v, today, full, isDoctor, busy, act, open,
   const { t, lang } = useLang();
   const [more, setMore] = useState<More | null>(null);
   useEffect(() => {
+    if (v.id.startsWith("local:")) return;
     let live = true;
-    fetch(`/api/desk?patient=${v.id}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => live && setMore(j)).catch(() => {});
+    load<More>(`/api/desk?patient=${v.id}`).then((j) => live && setMore(j)).catch(() => {});
     return () => { live = false; };
   }, [v.id]);
 
+  // Moving, cancelling and changing a fee reach the patient or the accounts at once.
+  const { online } = useOffline();
+  const here = !online || v.id.startsWith("local:");
   const st = statusOf(lang, v.status);
   const now = v.date === today;
   const go = (action: string, done?: string) => void act({ action, id: v.id }, done);
@@ -59,9 +64,9 @@ export function PatientSheet({ visit: v, today, full, isDoctor, busy, act, open,
               <p className="text-label-1 font-semibold text-text-primary">{v.paid_method ? paidText(lang, v) : taka(lang, v.fee ?? 0, { free: true })}</p>
             </div>
             <div className="flex shrink-0 gap-2">
-              {full && (!v.paid_method || isDoctor) && !owed && v.status !== "no-show" && <Button size="xs" variant="ghost" onClick={() => open("change-fee")}>{t("Change fee", "ফি বদলান")}</Button>}
+              {full && !here && (!v.paid_method || isDoctor) && !owed && v.status !== "no-show" && <Button size="xs" variant="ghost" onClick={() => open("change-fee")}>{t("Change fee", "ফি বদলান")}</Button>}
               {full && !v.paid_method && !owed && v.status !== "no-show" && <Button size="xs" onClick={() => open("fee")}>{t("Take fee", "ফি নিন")}</Button>}
-              {full && !!v.paid_amount && (owed || v.status === "no-show") && <Button size="xs" variant="secondary" loading={busy} onClick={() => go("money-back", t("Money given back", "টাকা ফেরত রাখা হয়েছে"))}>{t("Money given back", "টাকা ফেরত দিয়েছি")}</Button>}
+              {full && !here && !!v.paid_amount && (owed || v.status === "no-show") && <Button size="xs" variant="secondary" loading={busy} onClick={() => go("money-back", t("Money given back", "টাকা ফেরত রাখা হয়েছে"))}>{t("Money given back", "টাকা ফেরত দিয়েছি")}</Button>}
             </div>
           </div>
           {more?.fee_changes.map((c) => (
@@ -88,11 +93,12 @@ export function PatientSheet({ visit: v, today, full, isDoctor, busy, act, open,
           {now && (waiting || v.status === "in-consultation") && full && <Button size="sm" variant="secondary" loading={busy} onClick={() => go("left-early")}>{t("Left before being seen", "না দেখিয়ে চলে গেছেন")}</Button>}
           {now && v.status === "left-early" && <Button size="sm" variant="secondary" loading={busy} onClick={() => go("undo-left-early")}>{t("They came back", "ফিরে এসেছেন")}</Button>}
           {now && booked && <Button size="sm" variant="secondary" loading={busy} onClick={() => go("no-show")}>{t("Didn't come", "আসেননি")}</Button>}
-          {(booked || waiting) && <Button size="sm" variant="secondary" onClick={() => open("change")}>{t("Move or cancel", "সরান বা বাতিল করুন")}</Button>}
-          {(v.status === "no-show" || v.needs_new_day || v.status === "left-early") && <Button size="sm" variant="secondary" onClick={() => open("move")}>{t("Give a new day", "নতুন দিন দিন")}</Button>}
-          {v.status === "cancelled" && v.date >= today && <Button size="sm" variant="secondary" loading={busy} onClick={() => go("restore", t("Booking is back", "বুকিং ফিরিয়ে আনা হয়েছে"))}>{t("Bring booking back", "বুকিং ফিরিয়ে আনুন")}</Button>}
-          {v.needs_new_day && <Button size="sm" variant="ghost" loading={busy} onClick={() => go("no-new-day")}>{t("No new day needed", "নতুন দিন লাগবে না")}</Button>}
+          {!here && (booked || waiting) && <Button size="sm" variant="secondary" onClick={() => open("change")}>{t("Move or cancel", "সরান বা বাতিল করুন")}</Button>}
+          {!here && (v.status === "no-show" || v.needs_new_day || v.status === "left-early") && <Button size="sm" variant="secondary" onClick={() => open("move")}>{t("Give a new day", "নতুন দিন দিন")}</Button>}
+          {!here && v.status === "cancelled" && v.date >= today && <Button size="sm" variant="secondary" loading={busy} onClick={() => go("restore", t("Booking is back", "বুকিং ফিরিয়ে আনা হয়েছে"))}>{t("Bring booking back", "বুকিং ফিরিয়ে আনুন")}</Button>}
+          {!here && v.needs_new_day && <Button size="sm" variant="ghost" loading={busy} onClick={() => go("no-new-day")}>{t("No new day needed", "নতুন দিন লাগবে না")}</Button>}
         </div>
+        {!online && <p className="text-body-3 text-text-secondary">{t("Moving, cancelling and changing a fee need the internet.", "সরানো, বাতিল ও ফি বদলাতে ইন্টারনেট লাগবে।")}</p>}
       </div>
     </Modal>
   );

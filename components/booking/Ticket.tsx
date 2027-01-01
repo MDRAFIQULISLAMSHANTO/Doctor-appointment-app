@@ -11,10 +11,11 @@ import type { Ticket as TicketData } from "@/lib/booking/manage";
 import { reasonText } from "@/lib/booking/reasons";
 import type { PublicDoctor } from "@/lib/booking/public";
 import { PATIENT_REASONS } from "./reasons";
+import { clock } from "@/components/offline/clock";
 import { ageSexLabel, digits, longDate, phoneText, taka, time } from "@/lib/i18n";
 
-export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving, signedIn, videoReady }: {
-  token: string; ticket: TicketData; doctor: PublicDoctor; fresh: boolean; moved: boolean; smsOn: boolean; serving: number | null; signedIn: boolean; videoReady: boolean;
+export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving, silentSince, signedIn, videoReady }: {
+  token: string; ticket: TicketData; doctor: PublicDoctor; fresh: boolean; moved: boolean; smsOn: boolean; serving: number | null; silentSince: string | null; signedIn: boolean; videoReady: boolean;
 }) {
   const { t, lang } = useLang();
   const why = reasonText(lang, k.cancelReason);
@@ -90,7 +91,8 @@ export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving,
             <div className="mt-6 rounded-16 bg-background-secondary px-4 py-3 text-center text-body-2 text-text-primary" aria-live="polite">
               {serving
                 ? <><span className="live-dot mr-2 inline-block size-2 rounded-full bg-status-success-base align-middle" aria-hidden />{t(`Now seeing serial ${serving}.`, `এখন সিরিয়াল ${digits(lang, serving)} দেখা হচ্ছে।`)}</>
-                : t("On the day, you'll see who is being called here.", "ভিজিটের দিন এখানে দেখা যাবে কোন সিরিয়াল চলছে।")}
+                : t("You'll see here who is being called once the doctor starts.", "চিকিৎসক দেখা শুরু করলে কোন সিরিয়াল চলছে এখানে দেখা যাবে।")}
+              {silentSince && <p className="mt-1 text-body-3 text-text-secondary">{t(`Last update from the chamber: ${clock(lang, silentSince)}. Their internet is down, so come at your time.`, `চেম্বারের শেষ খবর: ${clock(lang, silentSince)}। তাঁদের ইন্টারনেট নেই, তাই আপনার সময়েই আসুন।`)}</p>}
             </div>
           )}
           {k.state === "upcoming" && !k.online && (

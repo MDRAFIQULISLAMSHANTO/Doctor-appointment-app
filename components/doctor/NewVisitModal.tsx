@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { UserCheck, UserPlus } from "lucide-react";
 import { Button, Modal, PhoneInput, SegmentedControl, TextInput, useToast } from "@/components/ds";
 import { cx } from "@/lib/cx";
+import { change } from "@/lib/offline/store";
+import { goTo } from "./workspace/goTo";
 import { deskError } from "@/components/desk/shared";
 import { useLang } from "@/components/i18n/LangProvider";
 import { ageSexLabel } from "@/lib/i18n";
@@ -63,14 +65,15 @@ export function NewVisitModal({ open, onClose }: { open: boolean; onClose: () =>
       Object.assign(body, { phone, name, age: age || null, gender: gender || null });
     }
     setSaving(true);
-    const res = await fetch("/api/doctor/visits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const json = await res.json().catch(() => ({}));
+    const { ok, json } = await change("desk", { action: "walk-in", ...body }, { name: existing?.name ?? name.trim() });
     setSaving(false);
-    if (!res.ok) return setError(deskError(lang, json.error));
+    if (!ok) return setError(deskError(lang, json.error));
     window.dispatchEvent(new Event(VISITS_CHANGED));
-    show({ status: "success", title: json.existing ? t("Already in today's queue", "আগে থেকেই আজকের তালিকায় আছেন") : t("Added to today's queue", "আজকের তালিকায় যোগ হয়েছে"), description: json.visit?.patient?.name });
+    show({ status: "success", title: json.existing ? t("Already in today's queue", "আগে থেকেই আজকের তালিকায় আছেন") : t("Added to today's queue", "আজকের তালিকায় যোগ হয়েছে"), description: [json.name, json.queued && t("Saved on this device.", "এই ডিভাইসে রাখা হয়েছে।")].filter(Boolean).join(". ") });
     onClose();
-    router.push(`/doctor?visit=${json.visit.id}`);
+    if (window.location.pathname === "/doctor") goTo(`/doctor?visit=${json.id}`);
+    else if (json.queued) window.location.href = `/doctor?visit=${json.id}`;
+    else router.push(`/doctor?visit=${json.id}`);
   }
 
   return (

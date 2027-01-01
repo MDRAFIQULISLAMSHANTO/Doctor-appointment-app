@@ -1,10 +1,9 @@
 "use client";
 // Phones only show four tabs and "More"; everything else lives here.
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { ChevronRight, ExternalLink, Globe, LifeBuoy, LogOut, Settings, UserPlus, Wallet } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { useSignOut } from "@/components/offline/useSignOut";
 import { LangToggle, useLang } from "@/components/i18n/LangProvider";
 import { useDoctor } from "../DoctorContext";
 
@@ -12,13 +11,9 @@ export const MORE_PATHS = ["/doctor/more", "/doctor/page", "/doctor/plan", "/doc
 
 export function More() {
   const { doctor } = useDoctor();
-  const router = useRouter();
   const { t } = useLang();
 
-  async function signOut() {
-    await createClient().auth.signOut();
-    router.replace("/login");
-  }
+  const { signOut, dialog } = useSignOut();
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 py-5">
@@ -37,6 +32,7 @@ export function More() {
       <button type="button" onClick={signOut} className="flex items-center gap-3 rounded-16 border border-border-tertiary bg-background-primary px-4 py-3.5 text-left text-label-2 font-medium text-status-error-dark hover:bg-background-hover">
         <LogOut size={20} aria-hidden /> {t("Sign out", "সাইন আউট")}
       </button>
+      {dialog}
     </div>
   );
 }

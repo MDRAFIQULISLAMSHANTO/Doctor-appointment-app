@@ -74,6 +74,7 @@ export type Prescription = {
   created_at: string;
   /** Changed after it was first saved; the earlier version is kept. */
   edited_at?: string | null;
+  updated_at?: string | null;
   /** For the doctor only: never printed or shown to the patient. */
   private_remarks?: string | null;
 };

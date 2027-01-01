@@ -6,6 +6,7 @@ import { BookmarkPlus, FolderOpen, Trash2 } from "lucide-react";
 import { Alert, Button, Modal, TextInput, useToast } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import { digits } from "@/lib/i18n";
+import { load } from "@/lib/offline/store";
 import type { Medicine, RxSet } from "@/lib/doctor/types";
 
 type Current = { medicines: Medicine[]; investigations: string; advice: string; diagnosis: string };
@@ -23,8 +24,7 @@ export function SavedSets({ current, allergies, onUse }: { current: Current; all
   useEffect(() => {
     if (!open) return;
     let live = true;
-    fetch("/api/doctor/rx-sets", { cache: "no-store" })
-      .then(async (r) => { if (!r.ok) throw new Error(); return r.json(); })
+    load<{ sets?: RxSet[] }>("/api/doctor/rx-sets")
       .then((j) => { if (live) { setSets(j.sets ?? []); setFailed(false); } })
       .catch(() => live && setFailed(true));
     return () => { live = false; };

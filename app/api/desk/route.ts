@@ -5,31 +5,27 @@
 // GET  /api/desk?from=…&to=…           bookings between two dates
 // GET  /api/desk?phone=01…             people this clinic knows on a number
 // GET  /api/desk?slots=YYYY-MM-DD      that day's times
+// GET  /api/desk?ahead=1               free times of the next two weeks
 // GET  /api/desk?patient=<visit id>    visits and no-shows before, and fee changes
 // GET  /api/desk?close=1|2             what closing that session would record
 // POST /api/desk { action, id?, … }    see lib/booking/desk (runAction)
 import { NextRequest, NextResponse } from "next/server";
-import { closeSummary, DESK_AHEAD_DAYS, needNewDay, onNumber, runAction, type Actor } from "@/lib/booking/desk";
+import { getActor } from "@/lib/booking/actor";
+import { closeSummary, DESK_AHEAD_DAYS, needNewDay, onNumber, runAction } from "@/lib/booking/desk";
 import { closures, daySlots, weekSchedule } from "@/lib/booking/server";
 import { clinicNow, isIsoDate, plusDays, sessionsOf, weekday } from "@/lib/booking/slots";
-import { bad, getDoctor, profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
+import { bad, profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
 import { feesOf } from "@/lib/fees";
 import { has012 } from "@/lib/schema";
 import { smsConfigured } from "@/lib/sms";
-import { bdMobile, getStaff } from "@/lib/staff";
+import { bdMobile } from "@/lib/staff";
 
 const PATIENT = "patients(id, name, phone, age, gender, patient_code)";
 const BASIC = `id, date, serial_number, time_slot, status, fee, visit_type, service, is_manual, checked_in_at, guest_name, guest_phone, guest_age, guest_gender, patient_id, ${PATIENT}`;
 const COLS = `session, emergency, called_at, paid_amount, paid_method, paid_at, cancel_reason, cancelled_by, needs_new_day, ${BASIC}`;
+const OFFLINE_DAYS = 14;
 const isId = (v: string | null): v is string => !!v && /^[0-9a-f-]{36}$/i.test(v);
 const noDesk = () => NextResponse.json({ error: "Your access to this desk has ended. Ask the doctor for a new link." }, { status: 401 });
-
-async function getActor(): Promise<Actor | null> {
-  const s = await getStaff();
-  if (s) return { ctx: s.ctx, name: s.staff.name, isDoctor: false };
-  const d = await getDoctor();
-  return d ? { ctx: d, name: d.doctor.name, isDoctor: true } : null;
-}
 
 const withoutLink = (body: string) => body.replace(/\s*(To change it|Choose a new day|বদলাতে|নতুন দিন বেছে নিন):\s*(?=https?:)/g, " ").replace(/https?:\/\/\S+/g, "").trim();
 
@@ -73,6 +69,13 @@ export async function GET(req: NextRequest) {
     if (!isIsoDate(slots) || slots < now.date || slots > plusDays(now.date, DESK_AHEAD_DAYS)) return bad("Choose a day.");
     const day = await daySlots(db, ctx.doctor.id, slots);
     return NextResponse.json({ closed: day.closed, slots: day.slots });
+  }
+
+  // Free times of the coming days, kept on the device for booking requests without internet.
+  if (sp.get("ahead") !== null) {
+    const dates = Array.from({ length: OFFLINE_DAYS }, (_, i) => plusDays(now.date, i));
+    const days = await Promise.all(dates.map((d) => daySlots(db, ctx.doctor.id, d)));
+    return NextResponse.json({ days: Object.fromEntries(dates.map((d, i) => [d, days[i].closed ? [] : days[i].slots.filter((x) => x.available)])) });
   }
 
   const close = sp.get("close");

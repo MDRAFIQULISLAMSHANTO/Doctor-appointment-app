@@ -2,11 +2,12 @@
 // Add someone: a walk-in who is here now, or a booking for someone on the
 // phone. Number first, so people this clinic knows are picked, not typed again.
 import { useEffect, useState } from "react";
-import { Button, Checkbox, Modal, PhoneInput, SegmentedControl, Select, TextArea, TextInput, useToast } from "@/components/ds";
+import { Alert, Button, Checkbox, Modal, PhoneInput, SegmentedControl, Select, TextArea, TextInput, useToast } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
 import { addDays, isoDate } from "@/lib/doctor/format";
 import { ageSexLabel, digits as bn, longDate, taka, time } from "@/lib/i18n";
+import { useOffline } from "@/lib/offline/store";
 import { deskError, deskPost, type DeskFee } from "./shared";
 import { SlotPicker } from "./SlotPicker";
 
@@ -29,6 +30,7 @@ export function AddPatient({ mode, fees, onClose, onDone }: { mode: "walk-in" | 
   const [step, setStep] = useState(1);
   const [date, setDate] = useState(addDays(isoDate(), 1));
   const [slot, setSlot] = useState("");
+  const { online } = useOffline();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -62,9 +64,15 @@ export function AddPatient({ mode, fees, onClose, onDone }: { mode: "walk-in" | 
     if (!who) return;
     if (mode === "book" && step === 1) return setStep(2);
     setBusy(true);
-    const r = await deskPost({ action: mode, ...who, service_id: service || undefined, problem, keep_health: keep, emergency: urgent, ...(mode === "book" ? { date, time_slot: slot } : {}) });
+    const r = await deskPost({ action: mode, ...who, service_id: service || undefined, problem, keep_health: keep, emergency: urgent, ...(mode === "book" ? { date, time_slot: slot } : {}) }, { name: isNew ? name.trim() : people.find((p) => p.id === picked)?.name ?? "" });
     setBusy(false);
     if (!r.ok) { setError(deskError(lang, r.json.error)); return; }
+    if (r.json.existing) { setError(deskError(lang, `${r.json.name} is already on today's list.`)); return; }
+    if (r.json.queued) {
+      show({ status: "success", title: mode === "book" ? t("Request saved on this device", "অনুরোধ এই ডিভাইসে রাখা হয়েছে") : t(`${r.json.name} is waiting`, `${r.json.name} অপেক্ষায় আছেন`), description: mode === "book" ? t("It's booked when you're back online, if the time is still free.", "ইন্টারনেট ফিরলে সময় খালি থাকলে বুক হবে।") : t("Saved on this device.", "এই ডিভাইসে রাখা হয়েছে।") });
+      onDone();
+      return;
+    }
     const serial = r.json.serial ? bn(lang, String(r.json.serial)) : "";
     show({
       status: "success",
@@ -80,18 +88,19 @@ export function AddPatient({ mode, fees, onClose, onDone }: { mode: "walk-in" | 
       open
       onClose={onClose}
       size="md"
-      title={mode === "book" ? (timing ? t("Choose a time", "সময় বেছে নিন") : t("Book for a caller", "ফোনে বুকিং নিন")) : t("Add a walk-in", "সরাসরি আসা রোগী যোগ করুন")}
+      title={mode === "book" ? (timing ? t("Choose a time", "সময় বেছে নিন") : online ? t("Book for a caller", "ফোনে বুকিং নিন") : t("Save a booking request", "বুকিং অনুরোধ রাখুন")) : t("Add a walk-in", "সরাসরি আসা রোগী যোগ করুন")}
       description={mode === "book" ? undefined : t("They join the list as waiting.", "তারা তালিকায় অপেক্ষায় থাকবেন।")}
       footer={
         <>
           <Button variant="secondary" onClick={() => (timing ? setStep(1) : onClose())}>{t("Back", "ফিরে যান")}</Button>
           <Button loading={busy} disabled={timing && !slot} onClick={save}>
-            {mode === "book" ? (timing ? t("Book", "বুক করুন") : t("Choose a time", "সময় বেছে নিন")) : t("Add to list", "তালিকায় যোগ করুন")}
+            {mode === "book" ? (timing ? (online ? t("Book", "বুক করুন") : t("Save request", "অনুরোধ রাখুন")) : t("Choose a time", "সময় বেছে নিন")) : t("Add to list", "তালিকায় যোগ করুন")}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4 pb-1">
+        {mode === "book" && !online && <Alert status="warning" title={t("Not booked until you're back online", "ইন্টারনেট না ফেরা পর্যন্ত বুক হবে না")} description={t("Someone may take this time first. Tell the caller you'll confirm.", "আগে অন্য কেউ সময়টি নিতে পারেন। ফোনে বলুন, পরে নিশ্চিত করবেন।")} />}
         {timing ? (
           <SlotPicker date={date} onDate={setDate} value={slot} onPick={setSlot} />
         ) : (

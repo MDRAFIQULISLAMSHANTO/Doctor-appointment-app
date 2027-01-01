@@ -1,18 +1,14 @@
 "use client";
-import { useRouter } from "next/navigation";
 import { useLang } from "@/components/i18n/LangProvider";
-import { createClient } from "@/lib/supabase/client";
+import { useSignOut } from "@/components/offline/useSignOut";
 
 export function SignOut({ className }: { className?: string }) {
-  const router = useRouter();
   const { t } = useLang();
+  const { signOut, dialog } = useSignOut();
   return (
-    <button
-      type="button"
-      className={className ?? "font-medium text-text-brand hover:underline"}
-      onClick={async () => { await createClient().auth.signOut(); router.replace("/login"); router.refresh(); }}
-    >
-      {t("Sign out", "সাইন আউট")}
-    </button>
+    <>
+      <button type="button" className={className ?? "font-medium text-text-brand hover:underline"} onClick={signOut}>{t("Sign out", "সাইন আউট")}</button>
+      {dialog}
+    </>
   );
 }

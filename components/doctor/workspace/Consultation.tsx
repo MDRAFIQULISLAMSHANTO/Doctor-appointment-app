@@ -5,10 +5,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SegmentedControl, Skeleton, useToast } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
-import { isoDate, nowSlot } from "@/lib/doctor/format";
+import { isoDate } from "@/lib/doctor/format";
 import { dateOnly, digits } from "@/lib/i18n";
 import { printPrescription, type PrintDoctor } from "@/lib/doctor/printRx";
 import type { Medicine, Patient, PatientHistory, Prescription, Visit, VisitStatus } from "@/lib/doctor/types";
+import { overlayRx, walkInVisit } from "@/lib/offline/overlay";
+import { change, load, peek, SYNCED, useOffline } from "@/lib/offline/store";
 import { DoctorVideo, VideoStart } from "@/components/video/DoctorVideo";
 import { useDoctor } from "../DoctorContext";
 import { History } from "./History";
@@ -49,14 +51,11 @@ export function Consultation({
   useEffect(() => {
     if (!pid) return;
     let live = true;
-    fetch(`/api/doctor/patients/${pid}`)
-      .then(async (r) => {
+    load<Loaded>(`/api/doctor/patients/${pid}`)
+      .then((h) => {
         if (!live) return;
-        if (!r.ok) setFailed(true);
-        else {
-          setHistory(await r.json());
-          setFailed(false);
-        }
+        setHistory(h);
+        setFailed(false);
       })
       .catch(() => live && setFailed(true))
       .finally(() => live && setLoading(false));
@@ -65,9 +64,24 @@ export function Consultation({
     };
   }, [pid, tick]);
 
+  useEffect(() => {
+    const again = () => setTick((x) => x + 1);
+    window.addEventListener(SYNCED, again);
+    return () => window.removeEventListener(SYNCED, again);
+  }, []);
+
   const { t } = useLang();
+  const { online, queue } = useOffline();
   const patient: Patient | null = history?.patient ?? visit?.patient ?? null;
   const draftKey = visit ? `rx:${visit.id}` : `rx:p:${pid}`;
+
+  // With prescriptions that are still on this device.
+  const shown = useMemo((): Loaded | null => {
+    const unsent = visit && queue.some((c) => c.kind === "rx" && c.body.appointment_id === visit.id);
+    if (!unsent) return history;
+    const base = history ?? (visit.patient ? { patient: visit.patient, visits: [], prescriptions: [], linked: true } : null);
+    return base && { ...base, prescriptions: overlayRx(base.prescriptions, queue, visit.id) };
+  }, [history, queue, visit]);
 
   if (failed && !visit) {
     return <p className="p-8 text-center text-body-2 text-text-secondary">{t("That patient couldn't be opened. Search again.", "রোগীকে খোলা যায়নি। আবার খুঁজুন।")}</p>;
@@ -101,6 +115,7 @@ export function Consultation({
           onChanged={() => { onRefresh(visit); setTick((x) => x + 1); }}
         />
       )}
+      {failed && !online && <p className="border-b border-border-tertiary bg-background-secondary px-4 py-2 text-body-3 text-text-secondary md:px-5">{t("Earlier visits aren't on this device. They show when you're back online.", "আগের ভিজিট এই ডিভাইসে নেই। ইন্টারনেট ফিরলে দেখা যাবে।")}</p>}
       {visit?.video && visit.date === isoDate() && (visit.status === "scheduled" || visit.status === "checked-in") && <VideoStart visit={visit} onStart={() => onStatus(visit, "in-consultation")} />}
       {loading ? (
         <div className="space-y-4 p-5">
@@ -112,7 +127,7 @@ export function Consultation({
           draftKey={draftKey}
           visit={visit}
           patient={patient}
-          history={history}
+          history={shown}
           hasNext={hasNext}
           onStatus={onStatus}
           onSaved={async (v, mode) => {
@@ -181,6 +196,9 @@ function Body({
   const [saving, setSaving] = useState<SaveMode | null>(null);
   const [draftNote, setDraftNote] = useState(init.existing ? t("Already saved. If you change it, the earlier version is kept.", "আগেই রাখা হয়েছে। বদলালে আগের সংস্করণও থাকবে।") : "");
   const [tab, setTab] = useState("rx");
+  // Which saved version this form was written over, so a change made offline
+  // never silently replaces one the doctor hasn't seen.
+  const base = useRef<{ base: string | null; prev?: string }>({ base: init.existing?.updated_at ?? null });
   const initialJson = useRef(JSON.stringify(init.form));
 
   // Draft autosave: nothing is lost when the doctor jumps to another patient.
@@ -220,35 +238,29 @@ function Body({
       try {
         let v = visit;
         if (!v) {
-          const res = await fetch("/api/doctor/visits", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ patient_id: patient.id, date: isoDate(), time_slot: nowSlot() }),
-          });
-          const j = await res.json().catch(() => ({}));
-          if (!res.ok) throw new Error(j.error ?? "Couldn't start the visit.");
-          v = j.visit as Visit;
+          const r = await change("desk", { action: "walk-in", patient_id: patient.id }, { name: patient.name });
+          if (!r.ok) throw new Error(String(r.json.error ?? "Couldn't start the visit."));
+          const saved = r.json.queued ? peek().queue.find((c) => `local:${c.ref}` === r.json.id) : undefined;
+          v = saved ? walkInVisit(saved, doctor.fees, patient) : (await load<{ visit: Visit }>(`/api/doctor/visits/${r.json.id}`)).visit;
         }
-        const res = await fetch("/api/doctor/prescriptions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            appointment_id: v.id,
-            complaints: form.complaints,
-            diagnosis: form.diagnosis,
-            investigations: form.investigations,
-            advice: form.advice,
-            notes: form.notes,
-            private_remarks: form.remarks,
-            medicines: form.medicines,
-            vitals: form.vitals,
-            fee: form.fee,
-            next_appointment_date: form.next || null,
-            complete: true,
-          }),
-        });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(j.error ?? "Couldn't save the prescription.");
+        const r = await change("rx", {
+          appointment_id: v.id,
+          complaints: form.complaints,
+          diagnosis: form.diagnosis,
+          investigations: form.investigations,
+          advice: form.advice,
+          notes: form.notes,
+          private_remarks: form.remarks,
+          medicines: form.medicines,
+          vitals: form.vitals,
+          fee: form.fee,
+          next_appointment_date: form.next || null,
+          complete: true,
+          ...base.current,
+        }, { name: (v.patient ?? patient).name, serial: v.serial_number });
+        const j = r.json as { error?: string; queued?: boolean; ref?: string; rx_updated_at?: string; remarksSaved?: boolean; visit?: Visit };
+        if (!r.ok) throw new Error(j.error ?? "Couldn't save the prescription.");
+        base.current = j.queued ? { ...base.current, prev: j.ref } : { base: j.rx_updated_at ?? null };
         // Keep the draft if the private remarks didn't reach the database.
         if (j.remarksSaved === false) show({ status: "warning", title: t("Prescription saved, private remarks not", "প্রেসক্রিপশন রাখা হয়েছে, নিজের মন্তব্য রাখা যায়নি"), description: t("They stay as a draft on this device. Save again in a minute.", "এগুলো এই ডিভাইসে খসড়া হিসেবে আছে। একটু পরে আবার রাখুন।") });
         else try {
@@ -256,7 +268,7 @@ function Body({
         } catch {
           /* ignore */
         }
-        const savedVisit: Visit = { ...(j.visit ?? v), has_rx: true };
+        const savedVisit: Visit = { ...(j.visit ?? { ...v, status: "checked-out" as const }), has_rx: true };
         const who = savedVisit.patient ?? patient;
         if (mode === "print") {
           printPrescription(printDoctor, { ...patient, ...who, allergies: patient.allergies, blood_group: patient.blood_group }, {
@@ -266,7 +278,7 @@ function Body({
           });
         }
         setDraftNote(t("Saved", "রাখা হয়েছে"));
-        show({ status: "success", title: t("Prescription saved", "প্রেসক্রিপশন রাখা হয়েছে"), description: [who.name, who.patient_code].filter(Boolean).join(" · ") });
+        show({ status: "success", title: j.queued ? t("Saved on this device", "এই ডিভাইসে রাখা হয়েছে") : t("Prescription saved", "প্রেসক্রিপশন রাখা হয়েছে"), description: [who.name, who.patient_code].filter(Boolean).join(" · ") });
         await onSaved(savedVisit, mode);
       } catch (e) {
         show({ status: "error", title: t("Not saved", "রাখা হয়নি"), description: lang === "en" && e instanceof Error ? e.message : t("Try again.", "আবার চেষ্টা করুন।") });
@@ -274,7 +286,7 @@ function Body({
         setSaving(null);
       }
     },
-    [saving, form, visit, patient, draftKey, printDoctor, show, onSaved, t, lang],
+    [saving, form, visit, patient, draftKey, printDoctor, doctor.fees, show, onSaved, t, lang],
   );
 
   const prescriptions = history?.prescriptions ?? [];

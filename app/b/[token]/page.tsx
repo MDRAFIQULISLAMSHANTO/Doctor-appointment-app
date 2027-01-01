@@ -7,6 +7,7 @@ import { PublicFrame } from "@/components/public/PublicFrame";
 import { findByToken, ticketOf } from "@/lib/booking/manage";
 import { toPublic } from "@/lib/booking/public";
 import { weekSchedule } from "@/lib/booking/server";
+import { chamberSilentSince } from "@/lib/booking/sync";
 import { liveStatus } from "@/lib/booking/status";
 import { viewerOf } from "@/lib/booking/viewer";
 import { brandStyle } from "@/lib/brand";
@@ -27,7 +28,7 @@ export default async function BookingTicket({ params, searchParams }: Props) {
   const { a, d, p } = found;
   const ticket = ticketOf(a, d, p);
   const [lang, viewer, week] = await Promise.all([getLang(), viewerOf(d.user_id), weekSchedule(db, d.id)]);
-  const status = ticket.state === "today" ? await liveStatus(db, d.id, week) : null;
+  const [status, silent] = ticket.state === "today" ? await Promise.all([liveStatus(db, d.id, week), chamberSilentSince(db, d.id)]) : [null, null];
 
   return (
     <>
@@ -41,6 +42,7 @@ export default async function BookingTicket({ params, searchParams }: Props) {
           moved={q.moved === "1"}
           smsOn={smsConfigured()}
           serving={status?.kind === "now" ? status.serving : null}
+          silentSince={silent}
           videoReady={await has016(db)}
           signedIn={viewer.kind === "patient"}
         />

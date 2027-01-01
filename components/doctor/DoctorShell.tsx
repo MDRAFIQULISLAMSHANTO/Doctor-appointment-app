@@ -1,17 +1,20 @@
 "use client";
 // The doctor area frame. A slim icon rail (more room for the consultation),
 // a top bar with the one patient search and "New visit", and a phone tab bar.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { BarChart3, CalendarDays, ExternalLink, Globe, LifeBuoy, LogOut, Menu, Plus, Settings, Stethoscope, UserPlus, Users, Wallet } from "lucide-react";
-import { Button, MobileTabBar, isActive, type NavItem } from "@/components/ds";
+import { Button, EmptyState, MobileTabBar, isActive, type NavItem } from "@/components/ds";
 import { LangToggle, useLang } from "@/components/i18n/LangProvider";
 import { Logo } from "@/components/Logo";
 import { cx } from "@/lib/cx";
-import { createClient } from "@/lib/supabase/client";
+import { SyncBar } from "@/components/offline/SyncBar";
+import { useSignOut } from "@/components/offline/useSignOut";
+import { start, useOffline } from "@/lib/offline/store";
 import { DoctorProvider, type DoctorInfo } from "./DoctorContext";
 import { NewVisitModal } from "./NewVisitModal";
+import { goTo } from "./workspace/goTo";
 import { PatientSearch } from "./PatientSearch";
 import { MORE_PATHS } from "./pages/More";
 
@@ -32,7 +35,6 @@ const PHONE_NAV: Item[] = [...NAV.slice(0, 4), { href: "/doctor/more", label: "M
 
 export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { t } = useLang();
   const params = useSearchParams();
   const [opened, setNewOpen] = useState(false);
@@ -54,14 +56,27 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  async function signOut() {
-    await createClient().auth.signOut();
-    router.replace("/login");
+  const { online } = useOffline();
+  useEffect(() => start(`d:${doctor.id}`), [doctor.id]);
+  const { signOut, dialog } = useSignOut();
+  // Without internet only Today works; other screens say so instead of failing to open.
+  const [wanted, setWanted] = useState(false);
+  const stayed = !online && wanted;
+  function onLink(e: MouseEvent<HTMLDivElement>) {
+    const a = (e.target as HTMLElement).closest?.("a");
+    if (!a || e.ctrlKey || e.metaKey || a.target === "_blank" || !/^\/(doctor|desk)(\/|\?|$)/.test(a.getAttribute("href") ?? "")) return;
+    if (online) return setWanted(false);
+    e.preventDefault();
+    const url = new URL(a.href);
+    if (url.pathname !== "/doctor") return setWanted(true);
+    setWanted(false);
+    if (pathname === "/doctor") goTo(url.pathname + url.search);
+    else window.location.href = url.pathname + url.search;
   }
 
   return (
     <DoctorProvider doctor={doctor}>
-      <div className="flex min-h-dvh bg-background-secondary">
+      <div className="flex min-h-dvh bg-background-secondary" onClickCapture={onLink}>
         {/* Rail (tablet and up) */}
         <aside className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col items-center border-r border-border-tertiary bg-background-primary py-3 md:flex">
           <Link href="/doctor" aria-label="BookMyDoc, today" className="mb-4 grid size-11 place-items-center">
@@ -118,7 +133,16 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
             </div>
           </header>
 
-          <main className="min-w-0 flex-1">{children}</main>
+          <SyncBar doctor className="border-b border-border-tertiary bg-background-primary p-3 md:px-5" />
+          <main className="min-w-0 flex-1">
+            {stayed && (
+              <EmptyState title={t("This screen needs the internet", "এই স্ক্রিনের জন্য ইন্টারনেট লাগবে")}
+                description={t("Changes here reach patients or your team at once, so they wait until you're back online.", "এখানকার বদল সাথে সাথে রোগী বা আপনার দলের কাছে যায়, তাই ইন্টারনেট ফেরা পর্যন্ত অপেক্ষা করতে হবে।")}
+                primary={<Button onClick={() => { setWanted(false); if (pathname !== "/doctor") window.location.href = "/doctor"; }}>{t("Open Today", "আজকের তালিকা খুলুন")}</Button>} />
+            )}
+            {/* Kept, not closed: what was being written is still there. */}
+            <div hidden={stayed}>{children}</div>
+          </main>
         </div>
 
         <div className="md:hidden">
@@ -131,9 +155,10 @@ export function DoctorShell({ doctor, children }: { doctor: DoctorInfo; children
         onClose={() => {
           setNewOpen(false);
           setFormKey((k) => k + 1);
-          if (params.get("new") === "1") router.replace("/doctor");
+          if (params.get("new") === "1") goTo("/doctor", true);
         }}
       />
+      {dialog}
     </DoctorProvider>
   );
 }

@@ -12,12 +12,15 @@ import { isoDate } from "@/lib/doctor/format";
 import type { Visit } from "@/lib/doctor/types";
 import { followUpFee } from "@/lib/fees";
 import { longDate, taka, time } from "@/lib/i18n";
+import { useOffline } from "@/lib/offline/store";
 import { useDoctor } from "../DoctorContext";
 
 export function VisitMoney({ visit, next, booked, onChanged }: { visit: Visit; next: string | null; booked: Visit | null; onChanged: () => void }) {
   const { t, lang } = useLang();
   const { doctor } = useDoctor();
   const [open, setOpen] = useState<"fee" | "change" | "back" | null>(null);
+  // A changed fee reaches the accounts at once, so it waits for the internet.
+  const { online } = useOffline();
   if (!["in-consultation", "checked-out"].includes(visit.status)) return null;
   const target = { id: visit.id, name: visit.patient?.name ?? t("Patient", "রোগী"), fee: visit.fee, paid_amount: visit.paid_amount, service: visit.service };
   const v = { paid_amount: visit.paid_amount ?? null, paid_method: visit.paid_method ?? null };
@@ -31,7 +34,7 @@ export function VisitMoney({ visit, next, booked, onChanged }: { visit: Visit; n
         <span className="flex flex-wrap items-center gap-2 text-label-3 text-text-primary">
           {v.paid_method ? paidText(lang, v) : t(`Fee ${taka(lang, visit.fee ?? 0, { free: true })}, not paid yet`, `ফি ${taka(lang, visit.fee ?? 0, { free: true })}, এখনও দেননি`)}
           {!v.paid_method && <Button size="xs" variant="secondary" onClick={() => setOpen("fee")}>{t("Record payment", "ফি রাখুন")}</Button>}
-          <Button size="xs" variant="ghost" onClick={() => setOpen("change")}>{t("Change fee", "ফি বদলান")}</Button>
+          <Button size="xs" variant="ghost" disabled={!online || visit.id.startsWith("local:")} onClick={() => setOpen("change")}>{t("Change fee", "ফি বদলান")}</Button>
         </span>
       )}
       {comeBack && (booked ? (
@@ -55,10 +58,10 @@ function ComeBack({ patientId, name, date: first, onClose, onDone }: { patientId
   const [busy, setBusy] = useState(false);
   async function book() {
     setBusy(true);
-    const r = await deskPost({ action: "book", patient_id: patientId, date, time_slot: slot, service_id: followUpFee(doctor.fees)?.id });
+    const r = await deskPost({ action: "book", patient_id: patientId, date, time_slot: slot, service_id: followUpFee(doctor.fees)?.id }, { name });
     setBusy(false);
     if (!r.ok) return show({ status: "error", title: deskError(lang, r.json.error) });
-    show({ status: "success", title: t(`${name} is booked`, `${name}-এর বুকিং হয়েছে`), description: `${longDate(lang, date)}, ${time(lang, slot)}` });
+    show({ status: "success", title: r.json.queued ? t("Booking request saved. It's booked when you're back online.", "বুকিং অনুরোধ রাখা হয়েছে। ইন্টারনেট ফিরলে বুক হবে।") : t(`${name} is booked`, `${name}-এর বুকিং হয়েছে`), description: `${longDate(lang, date)}, ${time(lang, slot)}` });
     onDone();
   }
   return (

@@ -5,6 +5,7 @@ import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
 import { longDate, time } from "@/lib/i18n";
 import { addDays, isoDate } from "@/lib/doctor/format";
+import { HttpError, load, useOffline } from "@/lib/offline/store";
 import { sessionName } from "./shared";
 
 type Slot = { slot: string; available: boolean; past?: boolean; session?: number };
@@ -13,14 +14,21 @@ export function SlotPicker({ date, onDate, value, onPick }: { date: string; onDa
   const { t, lang } = useLang();
   const [got, setGot] = useState<{ date: string; slots: Slot[] | null }>({ date: "", slots: null });
   const today = isoDate();
+  const { online } = useOffline();
 
   useEffect(() => {
-    const ctrl = new AbortController();
-    fetch(`/api/desk?slots=${date}`, { signal: ctrl.signal, cache: "no-store" })
-      .then(async (r) => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((j) => setGot({ date, slots: j.slots ?? [] }))
-      .catch(() => { if (!ctrl.signal.aborted) setGot({ date, slots: null }); });
-    return () => ctrl.abort();
+    let live = true;
+    load<{ slots?: Slot[] }>(`/api/desk?slots=${date}`)
+      // Without internet: the times as they were when this device last looked.
+      .catch(async (e) => {
+        if (!(e instanceof HttpError) || e.status) throw e;
+        const { days } = await load<{ days: Record<string, Slot[]> }>("/api/desk?ahead=1");
+        if (!days[date]) throw e;
+        return { slots: days[date] };
+      })
+      .then((j) => live && setGot({ date, slots: j.slots ?? [] }))
+      .catch(() => live && setGot({ date, slots: null }));
+    return () => { live = false; };
   }, [date]);
 
   const loading = got.date !== date;
@@ -50,7 +58,7 @@ export function SlotPicker({ date, onDate, value, onPick }: { date: string; onDa
         {loading ? (
           <p className="text-body-2 text-text-secondary">{t("Looking for free times…", "খালি সময় দেখা হচ্ছে…")}</p>
         ) : got.slots === null ? (
-          <p className="text-body-2 text-status-error-base">{t("Couldn't load the times. Choose the day again.", "সময় আনা যায়নি। দিনটি আবার বেছে নিন।")}</p>
+          <p className="text-body-2 text-status-error-base">{t("Couldn't load the times. Choose the day again.", "সময় আনা যায়নি। দিনটি আবার বেছে নিন।")}{!online && t(" Without internet, only the next two weeks show.", " ইন্টারনেট ছাড়া শুধু আগামী দুই সপ্তাহ দেখা যায়।")}</p>
         ) : free.length === 0 ? (
           <p className="text-body-2 text-text-secondary">{t("No free time that day. Choose another day.", "সেদিন কোনো সময় খালি নেই। অন্য দিন বেছে নিন।")}</p>
         ) : (

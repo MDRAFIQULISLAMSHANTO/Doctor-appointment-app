@@ -1,4 +1,6 @@
 // Shapes and words the desk screens share (also used by the doctor's Bookings).
+import { change, type Reply } from "@/lib/offline/store";
+import { CAN_WAIT, type ChangeLabel } from "@/lib/offline/types";
 import type { BadgeColor } from "@/components/ds";
 import { pick, taka, type Lang } from "@/lib/i18n";
 
@@ -7,6 +9,8 @@ export type DeskVisit = {
   paid_amount: number | null; paid_method: string | null; fee: number | null; online: boolean; service: string | null; walk_in: boolean;
   cancel_reason: string | null; cancelled_by: string | null; needs_new_day: boolean;
   name: string; phone: string | null; code: string | null; age: number | null; gender: string | null;
+  /** Changed on this device and not sent yet. */
+  unsynced?: boolean;
 };
 export type DeskFee = { id: string; name: string; fee: number | null };
 export type DeskSession = { n: 1 | 2; start: string; end: string; off: boolean };
@@ -64,6 +68,11 @@ const BN: Record<string, string> = {
   "This booking can't be cancelled now.": "এই বুকিং এখন বাতিল করা যাবে না।",
   "Your access to this desk has ended. Ask the doctor for a new link.": "এই ডেস্কে আপনার প্রবেশ শেষ। চিকিৎসকের কাছে নতুন লিংক চান।",
   "Money was given back for this visit. Ask the doctor, or add the patient again.": "এই ভিজিটের টাকা ফেরত দেওয়া হয়েছে। চিকিৎসককে বলুন, বা রোগীকে আবার যোগ করুন।",
+  "Only the doctor can do this.": "এটি শুধু চিকিৎসক করতে পারেন।",
+  "Someone already chose. The list is up to date now.": "অন্য কেউ এর মধ্যে বেছেছেন। তালিকা এখন ঠিক আছে।",
+  "This was saved more than 3 days ago, so it wasn't added. Check it with the doctor.": "৩ দিনের বেশি আগে রাখা, তাই যোগ হয়নি। চিকিৎসকের সাথে দেখে নিন।",
+  "This visit isn't open, so no fee can be taken.": "এই ভিজিট খোলা নেই, তাই ফি নেওয়া যাবে না।",
+  "No internet. This needs it, try again when you're back online.": "ইন্টারনেট নেই। এর জন্য ইন্টারনেট লাগবে, সংযোগ ফিরলে আবার চেষ্টা করুন।",
   "Only the doctor can give money back for a finished visit.": "শেষ হওয়া ভিজিটের টাকা শুধু চিকিৎসক ফেরত দিতে পারেন।",
 };
 export function deskError(lang: Lang, error: unknown) {
@@ -77,11 +86,15 @@ export function deskError(lang: Lang, error: unknown) {
   return "করা যায়নি। আবার চেষ্টা করুন।";
 }
 
-export async function deskPost(body: Record<string, unknown>): Promise<{ ok: boolean; status: number; json: Record<string, unknown> }> {
+export const NO_INTERNET = "No internet. This needs it, try again when you're back online.";
+
+/** What can wait is saved on the device when there is no internet (lib/offline); the rest needs it. */
+export async function deskPost(body: Record<string, unknown>, label?: ChangeLabel): Promise<Reply> {
+  if ((CAN_WAIT as readonly unknown[]).includes(body.action)) return change("desk", body, label);
   try {
     const r = await fetch("/api/desk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     return { ok: r.ok, status: r.status, json: await r.json().catch(() => ({})) };
   } catch {
-    return { ok: false, status: 0, json: {} };
+    return { ok: false, status: 0, json: { error: NO_INTERNET } };
   }
 }

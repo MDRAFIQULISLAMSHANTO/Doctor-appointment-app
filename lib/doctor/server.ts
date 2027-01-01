@@ -169,6 +169,7 @@ export function toRx(r: Row): Prescription {
     vitals: r.vitals ?? null,
     created_at: r.created_at,
     edited_at: r.edited_at ?? null,
+    updated_at: r.updated_at ?? null,
   };
 }
 

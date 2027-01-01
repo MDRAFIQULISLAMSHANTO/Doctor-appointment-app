@@ -6,6 +6,8 @@ import { Alert, Button, Modal, RadioGroup, TextInput } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import type { CloseSummary } from "@/lib/booking/desk";
 import { digits, taka } from "@/lib/i18n";
+import { LostDevice } from "@/components/offline/SyncBar";
+import { useOffline } from "@/lib/offline/store";
 import { deskError, deskPost, methodName, sessionName } from "./shared";
 
 export function CloseSession({ session, leave = false, onClose, onDone }: { session: number; leave?: boolean; onClose: () => void; onDone: () => void }) {
@@ -17,6 +19,7 @@ export function CloseSession({ session, leave = false, onClose, onDone }: { sess
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ moved: number; told: number } | null>(null);
   const [tries, setTries] = useState(0);
+  const { online, queue, notices } = useOffline();
 
   useEffect(() => {
     let live = true;
@@ -25,7 +28,7 @@ export function CloseSession({ session, leave = false, onClose, onDone }: { sess
       .then((j) => { if (live) { setS(j.summary); setFailed(""); } })
       .catch((e) => live && setFailed(e instanceof Error ? e.message : " "));
     return () => { live = false; };
-  }, [session, tries]);
+  }, [session, tries, online, queue.length]);
 
   const rearrange = s ? s.unseen + (leave ? s.not_arrived : 0) : 0;
   const n = (x: number) => digits(lang, x);
@@ -47,17 +50,19 @@ export function CloseSession({ session, leave = false, onClose, onDone }: { sess
       description={sessionName(lang, session)}
       footer={done ? <Button onClick={onDone}>{t("Done", "ঠিক আছে")}</Button> : <>
         <Button variant="secondary" onClick={onClose}>{t("Back", "ফিরে যান")}</Button>
-        <Button loading={busy} disabled={!s || (leave && !reason.trim())} onClick={close}>{leave ? t("Stop today's session", "আজকের সেশন থামান") : t("Close session", "সেশন বন্ধ করুন")}</Button>
+        <Button loading={busy} disabled={!s || !online || queue.length > 0 || (leave && !reason.trim())} onClick={close}>{leave ? t("Stop today's session", "আজকের সেশন থামান") : t("Close session", "সেশন বন্ধ করুন")}</Button>
       </>}>
       <div className="flex flex-col gap-4">
-        {failed && <Alert status="error" title={deskError(lang, failed)} action={!s ? <Button size="xs" variant="secondary" onClick={() => setTries((x) => x + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</Button> : undefined} />}
+        {!done && (!online || queue.length > 0) && <Alert status="warning" title={online ? t("Your saved work is still syncing", "আপনার রাখা কাজ এখনও যাচ্ছে") : t("You can't close while offline", "ইন্টারনেট ছাড়া বন্ধ করা যায় না")} description={t("You can still record payments. Close when you're back online and everything is synced.", "ফি রাখতে পারবেন। ইন্টারনেট ফিরে সব পাঠানো হলে বন্ধ করুন।")} />}
+        {!done && online && notices.offline.map((d, i) => <LostDevice key={i} {...d} closing />)}
+        {failed && online && <Alert status="error" title={deskError(lang, failed)} action={!s ? <Button size="xs" variant="secondary" onClick={() => setTries((x) => x + 1)}>{t("Try again", "আবার চেষ্টা করুন")}</Button> : undefined} />}
         {done && (done.moved > 0 || done.told > 0) && (
           <Alert status="information" title={[
             done.moved ? t(`${done.moved} moved to the next free day`, `${n(done.moved)} জনকে পরের খালি দিনে সরানো হয়েছে`) : "",
             done.told ? t(`${done.told} need a new day`, `${n(done.told)} জনের নতুন দিন লাগবে`) : "",
           ].filter(Boolean).join(", ")} />
         )}
-        {!s ? !failed && <p className="text-body-2 text-text-secondary">{t("Adding up…", "হিসাব হচ্ছে…")}</p> : (
+        {!s ? !failed && online && <p className="text-body-2 text-text-secondary">{t("Adding up…", "হিসাব হচ্ছে…")}</p> : (
           <>
             <dl className="divide-y divide-border-tertiary rounded-12 border border-border-tertiary">
               <Line label={t("Seen", "দেখা হয়েছে")} value={n(s.seen)} />

@@ -5,19 +5,22 @@ import { Desk } from "@/components/desk/Desk";
 import { SignOut } from "@/components/desk/SignOut";
 import { createClient } from "@/lib/supabase/server";
 import { HOME, roleOf } from "@/lib/auth/identity";
+import { doctorOwner, staffOwner } from "@/lib/booking/actor";
+import { getDoctor } from "@/lib/doctor/server";
 import { getStaff } from "@/lib/staff";
 
 export const metadata: Metadata = { title: "Front desk", robots: { index: false } };
 
 export default async function DeskPage() {
   const s = await getStaff();
-  if (s) return <Desk />;
+  if (s) return <Desk owner={staffOwner(s.staff.id)} />;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/desk");
   const role = await roleOf(user.id, user.email);
   // A doctor can run the desk themselves ("Run the desk myself").
-  if (role === "doctor") return <Desk />;
+  const doctor = role === "doctor" ? await getDoctor() : null;
+  if (doctor) return <Desk owner={doctorOwner(doctor.doctor.id)} />;
   if (role === "super_admin") redirect(HOME[role]);
   return (
     <AuthShell title="No desk on this account" subtitle="Your access ended, or this account was never invited.">

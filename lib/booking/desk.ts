@@ -7,7 +7,7 @@ import "server-only";
 import { ensurePatient, noPhonePatient, doctorHasPatient, phoneForms, profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
 import type { Patient } from "@/lib/doctor/types";
 import { feesOf } from "@/lib/fees";
-import { has012 } from "@/lib/schema";
+import { has012, has016 } from "@/lib/schema";
 import { notifyBooked, notifyCancelled, notifyMoved } from "@/lib/sms";
 import { bdMobile } from "@/lib/staff";
 import { closures, daySlots, newToken, weekSchedule } from "./server";
@@ -18,8 +18,13 @@ type Db = DoctorCtx["svc"];
 type Row = Record<string, any>;
 type Body = Record<string, unknown>;
 
-/** Who is doing it: the doctor, or the assistant at the front desk. */
-export type Actor = { ctx: DoctorCtx; name: string; isDoctor: boolean };
+/**
+ * Who is doing it: the doctor, or the assistant at the front desk. `ref` is the
+ * change's own number (sending it twice never counts twice); `late` is when it
+ * was really done, for work saved offline and sent afterwards.
+ */
+export type Actor = { ctx: DoctorCtx; name: string; isDoctor: boolean; ref?: string; late?: Date };
+export const whenOf = (a: Actor) => a.late ?? new Date();
 export type Done = { ok: true; id?: string; existing?: boolean; [k: string]: unknown } | { ok: false; error: string; status: number };
 
 export const PAY_METHODS = ["cash", "bkash", "nagad", "free"] as const;
@@ -35,6 +40,27 @@ const amountOf = (v: unknown) => {
   const n = typeof v === "number" ? v : typeof v === "string" && v.trim() ? Number(v) : NaN;
   return Number.isInteger(n) && n >= 0 && n <= 1_000_000 ? n : null;
 };
+
+/** A visit made offline is known by its change's number until it is saved here. */
+export async function realId(db: Db, doctorId: string, id: unknown): Promise<string | null> {
+  if (isId(id)) return id;
+  const ref = typeof id === "string" && /^local:[A-Za-z0-9-]{16,64}$/.test(id) ? id.slice(6) : null;
+  if (!ref || !(await has012(db))) return null;
+  const { data: own } = await db.from("appointments").select("id").eq("doctor_id", doctorId).eq("client_ref", ref).maybeSingle();
+  if (own) return own.id;
+  if (!(await has016(db))) return null;
+  // They were on the list already, so no new visit was made for them.
+  const { data: sent } = await db.from("device_changes").select("result").eq("doctor_id", doctorId).eq("ref", ref).maybeSingle();
+  const found = (sent?.result as { id?: unknown } | null)?.id;
+  return isId(found) ? found : null;
+}
+
+/** The visit this very change already made, if it got through before. */
+async function madeBy(a: Actor, v12: boolean) {
+  if (!a.ref || !v12) return null;
+  const { data } = await a.ctx.svc.from("appointments").select("id, serial_number, date, time_slot").eq("doctor_id", a.ctx.doctor.id).eq("client_ref", a.ref).maybeSingle();
+  return data;
+}
 
 /** The session a walk-in joins: the one running now, or the next one today. */
 export function sessionNow(s: DaySchedule, minutes: number): 1 | 2 {
@@ -109,7 +135,9 @@ export async function addWalkIn(a: Actor, body: Body): Promise<Done> {
   const { ctx } = a;
   const db = ctx.svc;
   const v12 = await has012(db);
-  const now = clinicNow();
+  const made = await madeBy(a, v12);
+  if (made) return { ok: true, id: made.id, serial: made.serial_number, name: text(body.name, 80) };
+  const now = clinicNow(whenOf(a));
   const who = await personOf(ctx, body);
   if (typeof who === "string") return no(who);
   const { data: there } = await db.from("appointments").select("id").eq("doctor_id", ctx.doctor.id).eq("patient_id", who.id).eq("date", now.date)
@@ -121,11 +149,11 @@ export async function addWalkIn(a: Actor, body: Body): Promise<Done> {
   const row: Row = {
     doctor_id: ctx.doctor.id, patient_id: who.id, date: now.date, time_slot: minutesToLabel(now.minutes),
     service: service?.name ?? (ctx.doctor.specialty || "Consultation"), visit_type: "in-person",
-    status: "checked-in", checked_in_at: new Date().toISOString(), is_manual: true, fee: service?.fee ?? 0,
+    status: "checked-in", checked_in_at: whenOf(a).toISOString(), is_manual: true, fee: service?.fee ?? 0,
     problem_text: body.keep_health === false ? null : text(body.problem, 2000) || null,
     serial_number: await nextSerial(db, ctx.doctor.id, now.date, session, v12),
   };
-  if (v12) Object.assign(row, { session, emergency: body.emergency === true });
+  if (v12) Object.assign(row, { session, emergency: body.emergency === true, client_ref: a.ref ?? null });
   const { data, error } = await db.from("appointments").insert(row).select("id, serial_number").single();
   if (error) return no("Couldn't add the patient. Try again.", 500);
   return { ok: true, id: data.id, serial: data.serial_number, name: who.name };
@@ -136,6 +164,8 @@ export async function bookFor(a: Actor, body: Body): Promise<Done> {
   const { ctx } = a;
   const db = ctx.svc;
   const v12 = await has012(db);
+  const made = await madeBy(a, v12);
+  if (made) return { ok: true, id: made.id, serial: made.serial_number, date: made.date, time: made.time_slot, name: text(body.name, 80) };
   const who = await personOf(ctx, body);
   if (typeof who === "string") return no(who);
   if (isIsoDate(body.date)) {
@@ -152,7 +182,7 @@ export async function bookFor(a: Actor, body: Body): Promise<Done> {
     fee: service?.fee ?? 0, problem_text: body.keep_health === false ? null : text(body.problem, 2000) || null,
     serial_number: await nextSerial(db, ctx.doctor.id, held.date, held.session, v12),
   };
-  if (v12) Object.assign(row, { session: held.session, manage_token: newToken() });
+  if (v12) Object.assign(row, { session: held.session, manage_token: newToken(), client_ref: a.ref ?? null });
   const { data, error } = await db.from("appointments").insert(row).select("id, serial_number").single();
   if (error) {
     await freeSlot(db, ctx.doctor.id, held.date, held.slot);
@@ -262,6 +292,12 @@ async function nextFree(db: Db, doctorId: string, after: string) {
 
 /** The reason kept when a fee was given back. */
 const MONEY_BACK = "money-back";
+/** Work sent late: if the visit is already there, or past it, there is nothing left to do. */
+const ALREADY: Record<string, string[]> = {
+  "check-in": ["checked-in", "in-consultation", "checked-out"], "undo-check-in": ["scheduled"], "no-show": ["no-show"], "undo-no-show": ["scheduled"],
+  call: ["in-consultation", "checked-out"], uncall: ["in-consultation", "checked-out"], "back-to-waiting": ["checked-in"],
+  "left-early": ["left-early"], "undo-left-early": ["checked-in"], emergency: ["in-consultation", "checked-out"], "not-emergency": ["in-consultation", "checked-out"],
+};
 /** After money went back, only the doctor can open the visit or take a fee again. */
 const REOPENS = new Set(["paid", "restore", "check-in", "undo-no-show", "undo-left-early", "change-fee"]);
 
@@ -283,6 +319,19 @@ function simple(action: string, now: string): { from: string[]; patch: Row; v12?
     case "no-new-day": return { from: ["cancelled", "left-early"], patch: { needs_new_day: false }, v12: true };
     default: return null;
   }
+}
+
+/** Two people took a fee for one visit, one of them offline: someone has to say which is right. */
+async function secondPayment(a: Actor, v: Row, amount: number, method: string): Promise<Done> {
+  const db = a.ctx.svc;
+  if (!a.late || !(await has016(db))) return no("This fee is already saved.", 409);
+  if (v.paid_amount === amount && v.paid_method === method) return { ok: true, id: v.id };
+  const { error } = await db.from("sync_conflicts").insert({
+    doctor_id: a.ctx.doctor.id, appointment_id: v.id, kind: "payment",
+    first: { amount: v.paid_amount, method: v.paid_method, by: v.paid_by, at: v.paid_at },
+    second: { amount, method, by: a.name, at: a.late.toISOString() },
+  });
+  return error ? no("Couldn't save the fee. Try again.", 500) : { ok: true, id: v.id, conflict: true };
 }
 
 export async function runAction(a: Actor, body: Body | null): Promise<Done> {
@@ -315,8 +364,9 @@ export async function runAction(a: Actor, body: Body | null): Promise<Done> {
     return error ? no("Couldn't save. Try again.", 500) : { ok: true };
   }
 
-  if (!isId(body.id)) return no("Choose a patient.");
-  const { data: v } = await db.from("appointments").select("*").eq("id", body.id).eq("doctor_id", doctorId).maybeSingle();
+  const id = await realId(db, doctorId, body.id);
+  if (!id) return typeof body.id === "string" && body.id.startsWith("local:") ? no("That booking wasn't found.", 404) : no("Choose a patient.");
+  const { data: v } = await db.from("appointments").select("*").eq("id", id).eq("doctor_id", doctorId).maybeSingle();
   if (!v) return no("That booking wasn't found.", 404);
 
   if (v12 && !a.isDoctor && REOPENS.has(action)) {
@@ -332,19 +382,21 @@ export async function runAction(a: Actor, body: Body | null): Promise<Done> {
   if (action === "restore") return restore(a, v);
   if (action === "change-fee") return v12 ? changeFee(a, v, body) : later();
 
-  const now = new Date().toISOString();
+  const now = whenOf(a).toISOString();
   if (action === "paid") {
     if (!v12) return later();
     const method = (PAY_METHODS as readonly unknown[]).includes(body.method) ? (body.method as string) : null;
     if (!method) return no("Choose how they paid.");
     const amount = method === "free" ? 0 : amountOf(body.amount);
     if (amount === null) return no("Enter the amount in whole taka.");
-    if (v.paid_at) return no("This fee is already saved.", 409);
+    if (v.paid_at) return secondPayment(a, v, amount, method);
     if (["cancelled", "no-show"].includes(v.status)) return no("This visit isn't open, so no fee can be taken.", 409);
     const { data, error } = await db.from("appointments").update({ paid_amount: amount, paid_method: method, paid_at: now, paid_by: a.name })
       .eq("id", v.id).eq("doctor_id", doctorId).is("paid_at", null).select("id");
     if (error) return no("Couldn't save the fee. Try again.", 500);
-    return data?.length ? { ok: true, id: v.id } : no("This fee is already saved.", 409);
+    if (data?.length) return { ok: true, id: v.id };
+    const { data: fresh } = await db.from("appointments").select("*").eq("id", v.id).maybeSingle();
+    return fresh?.paid_at ? secondPayment(a, fresh, amount, method) : no("This fee is already saved.", 409);
   }
   if (action === "money-back") {
     if (!v12) return later();
@@ -366,7 +418,8 @@ export async function runAction(a: Actor, body: Body | null): Promise<Done> {
   if (!s) return no("Unknown action.");
   if (s.v12 && !v12) return later();
   // Arrivals, calls and no-shows are about today's list.
-  if (action !== "no-new-day" && v.date !== clinicNow().date) return no("That patient isn't on today's list.", 409);
+  if (action !== "no-new-day" && v.date !== clinicNow(whenOf(a)).date) return no("That patient isn't on today's list.", 409);
+  if (a.late && ALREADY[action]?.includes(v.status)) return { ok: true, id: v.id };
   if (!s.from.includes(v.status)) return no("Someone already changed this patient. The list is up to date now.", 409);
   const { data, error } = await db.from("appointments").update(s.patch).eq("id", v.id).eq("doctor_id", doctorId).in("status", s.from).select("id");
   if (error) return no("Couldn't save. Try again.", 500);

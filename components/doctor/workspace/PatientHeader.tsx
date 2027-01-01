@@ -159,9 +159,10 @@ function EditPatient({ open, onClose, patient, onSaved }: { open: boolean; onClo
       headers: { "Content-Type": "application/json" },
       // Empty strings clear blood group and allergies on the server.
       body: JSON.stringify({ ...f, age: f.age === "" ? null : Number(f.age), gender: f.gender || null }),
-    });
-    const json = await res.json().catch(() => ({}));
+    }).catch(() => null);
+    const json = await res?.json().catch(() => ({}));
     setSaving(false);
+    if (!res) return show({ status: "error", title: t("This needs the internet. Try again when you're back online.", "এর জন্য ইন্টারনেট লাগবে। সংযোগ ফিরলে আবার চেষ্টা করুন।") });
     if (!res.ok) return show({ status: "error", title: t("Couldn't save. Try again.", "রাখা যায়নি। আবার চেষ্টা করুন।") });
     onSaved(json.patient);
     show({ status: "success", title: t("Patient details saved", "রোগীর তথ্য রাখা হয়েছে") });
