@@ -124,7 +124,7 @@ async function personOf(ctx: DoctorCtx, body: Body): Promise<Patient | string> {
   }
 }
 
-const serviceOf = (ctx: DoctorCtx, body: Body) => {
+export const serviceOf = (ctx: DoctorCtx, body: Body) => {
   const fees = feesOf(ctx.doctor as Row);
   return fees.find((f) => f.id === body.service_id) ?? fees[0] ?? null;
 };

@@ -19,5 +19,5 @@ export type Conflict = {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   first: any; second: any;
 };
-export type Held = { id: string; staff: string; change: Change; /** When it reached us; the change's own time is only what the device says. */ got: string; /** False when we can't tell who it is about: it can't be added. */ known: boolean };
+export type Held = { id: string; staff: string; change: Change; /** When it reached us; the change's own time is only what the device says. */ got: string; /** False when we can't tell who it is about: it can't be added. */ known: boolean; /** What a new visit would be for. */ service: string | null };
 export type Notices = { conflicts: Conflict[]; held: Held[]; offline: { name: string; since: string; doctor: boolean }[] };

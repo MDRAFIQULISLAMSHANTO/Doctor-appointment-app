@@ -7,8 +7,8 @@ import { saveRx } from "@/lib/doctor/saveRx";
 import { profilesFor, toPatient, type DoctorCtx } from "@/lib/doctor/server";
 import { CAN_WAIT, type Change, type Conflict, type Held, type Notices, type Result } from "@/lib/offline/types";
 import { has012, has016 } from "@/lib/schema";
-import { amountOf, PAY_METHODS, realId, runAction, type Actor, type Done } from "./desk";
-import { isIsoDate, parseTime } from "./slots";
+import { amountOf, PAY_METHODS, realId, runAction, serviceOf, type Actor, type Done } from "./desk";
+import { isIsoDate } from "./slots";
 
 type Db = DoctorCtx["svc"];
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,16 +87,37 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOCAL = /^local:[A-Za-z0-9-]{16,64}$/;
 const isNew = (c: Change) => c.body.action === "walk-in" || c.body.action === "book";
 
-/** Well-formed enough for the doctor to read and decide on. */
-function holdable(c: Change) {
+const SLOT = /^(1[0-2]|0?[1-9]):[0-5]\d (AM|PM)$/;
+
+/**
+ * A removed assistant's change, cut down to the fields the doctor is shown
+ * before saying yes (CheckHeld); null if it isn't well-formed.
+ */
+function tidy(c: Change): Change | null {
   const b = c.body;
-  if (!c.late || c.kind !== "desk" || !(CAN_WAIT as readonly unknown[]).includes(b.action) || !Number.isFinite(new Date(c.at).getTime())) return false;
+  if (!c.late || c.kind !== "desk" || !(CAN_WAIT as readonly unknown[]).includes(b.action) || !Number.isFinite(new Date(c.at).getTime())) return null;
+  const only = (body: Record<string, unknown>): Change => ({ ...c, body: { action: b.action, ...body } });
   if (!isNew(c)) {
-    if (typeof b.id !== "string" || !(UUID.test(b.id) || LOCAL.test(b.id))) return false;
-    return b.action !== "paid" || ((PAY_METHODS as readonly unknown[]).includes(b.method) && (b.method === "free" || amountOf(b.amount) !== null));
+    if (typeof b.id !== "string" || !(UUID.test(b.id) || LOCAL.test(b.id))) return null;
+    if (b.action !== "paid") return only({ id: b.id });
+    const amount = b.method === "free" ? 0 : amountOf(b.amount);
+    return (PAY_METHODS as readonly unknown[]).includes(b.method) && amount !== null ? only({ id: b.id, method: b.method, amount }) : null;
   }
-  if (b.patient_id ? typeof b.patient_id !== "string" || !UUID.test(b.patient_id) : !str(b.name, 80).trim()) return false;
-  return b.action === "walk-in" || (isIsoDate(b.date) && typeof b.time_slot === "string" && parseTime(b.time_slot) !== null);
+  const clean = (v: unknown, max: number) => str(v, max).replace(/[\u0000-\u001f\u007f]+/g, " ").trim();
+  let who: Record<string, unknown>;
+  if (b.patient_id) {
+    if (typeof b.patient_id !== "string" || !UUID.test(b.patient_id)) return null;
+    who = { patient_id: b.patient_id };
+  } else {
+    const age = b.age === undefined || b.age === null || b.age === "" ? null : Number(b.age);
+    const phone = str(b.phone, 30).replace(/[^\d+]/g, "");
+    if (!clean(b.name, 80) || (age !== null && !(Number.isInteger(age) && age >= 0 && age <= 130))) return null;
+    who = { name: clean(b.name, 80), age: age === null ? "" : String(age), gender: ["male", "female", "other"].includes(b.gender as string) ? b.gender : "", phone, no_phone: !phone };
+  }
+  // A problem they didn't agree to keep isn't held either.
+  const more = { ...who, service_id: str(b.service_id, 60) || undefined, problem: b.keep_health === false ? "" : clean(b.problem, 2000), keep_health: b.keep_health !== false, emergency: b.emergency === true };
+  if (b.action === "walk-in") return only(more);
+  return isIsoDate(b.date) && typeof b.time_slot === "string" && SLOT.test(b.time_slot) ? only({ ...more, emergency: false, date: b.date, time_slot: b.time_slot }) : null;
 }
 
 /**
@@ -111,7 +132,7 @@ export async function holdChanges(db: Db, userId: string, owner: unknown, change
   const refused = (c: Change): Result => ({ ref: c.ref, ok: false, status: 403, error: "Your access to this desk has ended. Ask the doctor for a new link." });
   if (!(await has016(db)) || !gone.removed_at || Date.now() - new Date(gone.removed_at).getTime() > 7 * DAY_MS) return { results: changes.map(refused) };
   const now = Date.now();
-  const late = changes.filter(holdable);
+  const late = changes.map(tidy).filter((c): c is Change => !!c);
   const { count } = await db.from("held_changes").select("id", { count: "exact", head: true }).eq("doctor_id", gone.doctor_id).is("resolved_at", null);
   if (!late.length || (count ?? 0) > 300) return { results: changes.map(refused) };
   // Sent before they were removed, and only the answer got lost: already settled.
@@ -127,8 +148,11 @@ export async function holdChanges(db: Db, userId: string, owner: unknown, change
     const at = Math.min(new Date(c.at).getTime(), now);
     return { doctor_id: gone.doctor_id, staff_name: gone.name, ref: c.ref, change: { ...c, at: new Date(at).toISOString() } };
   }), { onConflict: "doctor_id,ref", ignoreDuplicates: true });
-  return { results: changes.map((c) => (!holdable(c) ? refused(c) : { ref: c.ref, ok: !error, status: error ? 503 : 200 })) };
+  return { results: changes.map((c) => (!tidy(c) ? refused(c) : { ref: c.ref, ok: !error, status: error ? 503 : 200 })) };
 }
+
+/** A held row as it is shown and as it is applied: one reading for both. */
+const heldChange = (h: Row) => { const c = readChange(h.change); return c && tidy(c); };
 
 /**
  * Who a held change is really about, found the same way as when it is applied;
@@ -139,7 +163,7 @@ async function heldNames(a: Actor, rows: Row[]): Promise<Map<string, { name: str
   const db = a.ctx.svc;
   const doctorId = a.ctx.doctor.id;
   const out = new Map<string, { name: string; serial: number | null } | null>(rows.map((h) => [h.id, null]));
-  const list = rows.map((h) => ({ h, c: readChange(h.change) })).filter((x): x is { h: Row; c: Change } => !!x.c && holdable(x.c));
+  const list = rows.map((h) => ({ h, c: heldChange(h) })).filter((x): x is { h: Row; c: Change } => !!x.c);
   const added = new Map(list.filter((x) => isNew(x.c)).map((x) => [`local:${x.c.ref}`, x.c]));
   const targetOf = (c: Change) => (isNew(c) ? `local:${c.ref}` : String(c.body.id));
 
@@ -225,7 +249,12 @@ export async function notices(a: Actor, device: string): Promise<Notices> {
   const about = waiting.length ? await heldNames(a, waiting) : null;
   return {
     conflicts,
-    held: waiting.map((h): Held => ({ id: h.id, staff: h.staff_name, change: { ...h.change, label: about?.get(h.id) ?? { name: "", serial: null } }, got: h.created_at, known: !!about?.get(h.id) })),
+    held: waiting.map((h): Held => {
+      const c = heldChange(h);
+      const label = about?.get(h.id) ?? null;
+      const change: Change = { ...(c ?? { ref: h.ref, kind: "desk", at: h.created_at, late: true, body: {} }), label: label ?? { name: "", serial: null } };
+      return { id: h.id, staff: h.staff_name, change, got: h.created_at, known: !!label, service: c && isNew(c) ? serviceOf(a.ctx, c.body)?.name ?? null : null };
+    }),
     offline: lost.filter((d) => d.device !== device).map((d) => ({ name: d.name, since: d.seen_at, doctor: d.is_doctor })),
   };
 }
@@ -278,7 +307,7 @@ export async function resolveHeld(a: Actor, keep: string[], drop: string[]): Pro
   const problems: { name: string; error: string }[] = [];
   let added = 0;
   const about = await heldNames(a, (data ?? []) as Row[]);
-  const rows = ((data ?? []) as Row[]).map((h) => ({ h, c: readChange(h.change) })).sort((x, y) => (x.c?.at ?? "").localeCompare(y.c?.at ?? ""));
+  const rows = ((data ?? []) as Row[]).map((h) => ({ h, c: heldChange(h) })).sort((x, y) => (x.c?.at ?? "").localeCompare(y.c?.at ?? ""));
   for (const { h, c } of rows) {
     const yes = wanted.has(h.id) && !!c;
     if (yes && !about.get(h.id)) { problems.push({ name: "", error: "That booking wasn't found." }); continue; }

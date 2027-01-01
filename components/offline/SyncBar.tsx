@@ -6,7 +6,7 @@ import { Alert, Button, Checkbox, Modal, RadioGroup, useToast } from "@/componen
 import { deskError, methodName } from "@/components/desk/shared";
 import { SlotPicker } from "@/components/desk/SlotPicker";
 import { useLang } from "@/components/i18n/LangProvider";
-import { dateOnly, digits, longDate, taka, time, type Lang } from "@/lib/i18n";
+import { ageSexLabel, dateOnly, digits, longDate, phoneText, pick, taka, time, type Lang } from "@/lib/i18n";
 import { isRequest } from "@/lib/offline/overlay";
 import { change, decide, removeProblem, seenSerials, takeBack, tryNow, useOffline, type Problem } from "@/lib/offline/store";
 import type { Conflict, Held } from "@/lib/offline/types";
@@ -174,6 +174,20 @@ function Choose({ c, onClose }: { c: Conflict; onClose: () => void }) {
   );
 }
 
+/** Everything else that gets saved with a new visit, so nothing is added unseen. */
+function detailsOf(lang: Lang, h: Held): string[] {
+  const b = h.change.body;
+  if (b.action !== "walk-in" && b.action !== "book") return [];
+  const p = (en: string, bn: string) => pick(lang, en, bn);
+  const age = b.age ? Number(b.age) : null;
+  return [
+    b.emergency === true ? p("Marked as an emergency, goes next", "জরুরি বলা আছে, এর পরেই দেখানো হবে") : "",
+    [ageSexLabel(lang, age, b.gender ? String(b.gender) : null), b.phone ? phoneText(String(b.phone)) : b.patient_id ? "" : p("no phone", "ফোন নেই")].filter(Boolean).join(", "),
+    h.service ? p(`For: ${h.service}`, `সেবা: ${h.service}`) : "",
+    b.problem ? p(`Problem: ${b.problem}`, `সমস্যা: ${b.problem}`) : "",
+  ].filter(Boolean);
+}
+
 function CheckHeld({ name, list, onClose }: { name: string; list: Held[]; onClose: () => void }) {
   const { t, lang } = useLang();
   const { show } = useToast();
@@ -204,7 +218,10 @@ function CheckHeld({ name, list, onClose }: { name: string; list: Held[]; onClos
         {list.map((h) => (
           <li key={h.id}><Checkbox checked={on.has(h.id)} disabled={!h.known} onChange={(e) => setOn((o) => { const s = new Set(o); if (e.target.checked) s.add(h.id); else s.delete(h.id); return s; })}
             label={h.known ? whoOf(lang, h.change) : t("We can't tell who this is for", "এটি কার, বোঝা যাচ্ছে না")}
-            description={t(`${whatOf(lang, h.change)}. Their device says ${clock(lang, h.change.at)}, reached us ${clock(lang, h.got)}`, `${whatOf(lang, h.change)}। ডিভাইসের সময় ${clock(lang, h.change.at)}, পৌঁছেছে ${clock(lang, h.got)}`)} /></li>
+            description={<>
+              <span className="block">{t(`${whatOf(lang, h.change)}. Their device says ${clock(lang, h.change.at)}, reached us ${clock(lang, h.got)}`, `${whatOf(lang, h.change)}। ডিভাইসের সময় ${clock(lang, h.change.at)}, পৌঁছেছে ${clock(lang, h.got)}`)}</span>
+              {detailsOf(lang, h).map((d, i) => <span key={i} className="block break-words text-text-primary">{d}</span>)}
+            </>} /></li>
         ))}
       </ul>
     </Modal>
