@@ -12,7 +12,7 @@ import { MediaButtons, Screen, useMedia } from "./media";
 
 export type VideoVisit = {
   room: string; state: PatientState; date: string; time: string; today: boolean; patient: string; phone: string;
-  doctor: { name: string; slug: string; phone: string | null }; ticket: string | null; guest: boolean; rx: boolean;
+  doctor: { name: string; slug: string; phone: string | null }; guest: boolean; rx: boolean;
 };
 
 const tel = (p: string) => `tel:${p.replace(/[^\d+]/g, "")}`;
@@ -74,7 +74,6 @@ export function PatientVideo({ visit: v }: { visit: VideoVisit }) {
     return (
       <Frame title={t("This video link doesn't work anymore", "এই ভিডিও লিংকটি আর কাজ করে না")} sub={t("The booking was moved, cancelled or has passed. If you have a newer SMS, open the link in it.", "বুকিংটি সরানো বা বাতিল হয়েছে, বা সময় পেরিয়ে গেছে। নতুন এসএমএস পেয়ে থাকলে তার লিংকটি খুলুন।")}>
         <div className="flex flex-wrap gap-2">
-          {v.ticket && <ButtonLink href={`/b/${v.ticket}`}>{t("Open my booking", "আমার বুকিং খুলুন")}</ButtonLink>}
           {chamber}
           <ButtonLink variant="secondary" href={`/${v.doctor.slug}`}>{t("Go to the doctor's page", "চিকিৎসকের পেজে যান")}</ButtonLink>
         </div>

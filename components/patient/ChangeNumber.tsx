@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, UserX } from "lucide-react";
 import { Alert, Button, ButtonLink, PhoneInput } from "@/components/ds";
+import { PhoneCode } from "@/components/auth/PhoneCode";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { useLang } from "@/components/i18n/LangProvider";
 import { phoneText } from "@/lib/i18n";
@@ -15,19 +16,23 @@ export function ChangeNumber({ data, reload }: { data: Data; reload: () => void 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [taken, setTaken] = useState(false);
+  const [asking, setAsking] = useState(false);
   const [done, setDone] = useState<{ now: string; old: string } | null>(null);
   const current = data.people.find((p) => p.self)?.phone ?? "";
 
-  async function save() {
+  async function save(code?: string): Promise<boolean> {
     setBusy(true);
     setErr("");
     try {
-      const j = await send("/api/auth/phone", "POST", { phone, password, lang });
+      const j = await send("/api/auth/phone", "POST", { phone, password, lang, ...(code ? { code } : {}) });
+      if (j.codeSent) { setAsking(true); return true; }
       setDone({ now: j.phone, old: current });
       reload();
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.code === "taken") setTaken(true);
       else setErr(say(lang, (e as Error).message));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -35,6 +40,7 @@ export function ChangeNumber({ data, reload }: { data: Data; reload: () => void 
   const again = () => {
     setTaken(false);
     setDone(null);
+    setAsking(false);
     setPhone("");
     setPassword("");
   };
@@ -57,6 +63,9 @@ export function ChangeNumber({ data, reload }: { data: Data; reload: () => void 
         <Button fullWidth variant="ghost" onClick={again}>{t("That number is wrong", "নম্বরটি ভুল হয়েছে")}</Button>
       </div>
     );
+  }
+  if (asking) {
+    return <div className="max-w-sm"><PhoneCode phone={phone} button={t("Change number", "নম্বর বদলান")} busy={busy} error={err} onCode={(code) => save(code)} onAgain={() => save()} onChange={() => { setErr(""); setAsking(false); }} /></div>;
   }
   return (
     <form className="flex max-w-sm flex-col gap-5" onSubmit={(e) => { e.preventDefault(); void save(); }}>

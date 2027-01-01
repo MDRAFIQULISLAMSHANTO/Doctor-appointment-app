@@ -8,6 +8,7 @@ import { Alert, Button, Checkbox, PhoneInput, SegmentedControl, TextInput } from
 import { useLang } from "@/components/i18n/LangProvider";
 import { ApiError, say, send } from "@/components/patient/shared";
 import { GoogleButton, Or, startGoogle, Steps } from "./parts";
+import { PhoneCode } from "./PhoneCode";
 import { PasswordInput } from "./PasswordInput";
 
 type Form = { name: string; phone: string; age: string; gender: string; password: string; consent: boolean };
@@ -34,26 +35,40 @@ export function PatientSignUp({ next, google }: { next: string; google?: { name:
     setStep(2);
   }
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  /** False when it didn't go through (the reason is on screen). */
+  async function save(e?: React.FormEvent, code?: string): Promise<boolean> {
+    e?.preventDefault();
     setBusy("save");
     setErr(null);
     try {
-      await send(google ? "/api/auth/patient/complete-profile" : "/api/auth/patient/register", "POST", f);
+      const made = await send(google ? "/api/auth/patient/complete-profile" : "/api/auth/patient/register", "POST", { ...f, lang, ...(code ? { code } : {}) });
+      if (made.codeSent) {
+        setBusy("");
+        setStep(3);
+        return true;
+      }
       if (!google) {
         // The new account is ready; if signing in fails here, they sign in themselves.
         const res = await send("/api/auth/login", "POST", { identifier: f.phone, password: f.password, next }).catch(() => null);
         router.replace(res?.redirect ?? signIn);
       } else router.replace(next || "/patient");
       router.refresh();
+      return true;
     } catch (x) {
       const a = x as ApiError;
       setErr({ field: a.field ?? null, text: say(lang, a.message), taken: a.code === "taken" });
       if (a.field === "phone" || a.field === "name") setStep(1);
       setBusy("");
+      return false;
     }
   }
 
+  if (step === 3) {
+    return (
+      <PhoneCode phone={f.phone} button={google ? t("Save and continue", "রেখে এগিয়ে যান") : t("Create account", "অ্যাকাউন্ট খুলুন")} busy={busy === "save"} error={err?.text}
+        onCode={(code) => save(undefined, code)} onAgain={() => save()} onChange={() => { setErr(null); setStep(1); }} />
+    );
+  }
   if (step === 1) {
     return (
       <>

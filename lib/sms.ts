@@ -16,7 +16,8 @@ type Row = Record<string, any>;
 export const SITE = (process.env.SITE_URL || "https://bookmydoc.online").replace(/\/$/, "");
 export const smsConfigured = () => !!(process.env.SMS_API_KEY && process.env.SMS_SENDER_ID);
 
-async function send(to: string, body: string): Promise<{ ok: boolean; error?: string }> {
+/** Straight to the gateway, kept nowhere. Only for codes; everything else uses queueSms. */
+export async function send(to: string, body: string): Promise<{ ok: boolean; error?: string }> {
   if (!smsConfigured()) return { ok: false, error: "no-gateway" };
   // Sent as a form POST so the key, the patient's number and the message stay
   // out of URLs (and out of gateway and proxy access logs).
@@ -123,6 +124,23 @@ export async function notifyVideo(db: Db, appointmentId: string, asked: Lang) {
     body: a.status === "in-consultation"
       ? pick(lang, `${d?.name} is ready to see you by video. Open ${link}`, `${d?.name} ভিডিওতে আপনার অপেক্ষায় আছেন। খুলুন: ${link}`)
       : pick(lang, `Your video visit with ${d?.name}: ${longDate(lang, a.date)}, ${time(lang, a.time_slot)}. Open ${link}`, `${d?.name}-এর সাথে ভিডিও ভিজিট: ${longDate(lang, a.date)}, ${time(lang, a.time_slot)}। খুলুন: ${link}`),
+  });
+}
+
+/** The evening before. Says when and where, never why. */
+export async function notifyTomorrow(db: Db, appointmentId: string) {
+  const x = await load(db, appointmentId);
+  if (!x || x.d?.active === false) return;
+  const { a, d, phone } = x;
+  const lang = x.own ?? "bn";
+  const when = `${longDate(lang, a.date)}, ${time(lang, a.time_slot)}`;
+  const online = a.visit_type === "online" && a.video_room;
+  const link = online ? `${SITE}/v/${a.video_room}` : linkOf(a);
+  await queueSms(db, {
+    doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "tomorrow",
+    body: online
+      ? pick(lang, `Tomorrow: video visit with ${d?.name}, ${when}. Open this link at your time: ${link}`, `আগামীকাল: ${d?.name}-এর সাথে ভিডিও ভিজিট, ${when}। সময়মতো এই লিংক খুলুন: ${link}`)
+      : pick(lang, `Tomorrow: ${d?.name}, ${when}, serial ${a.serial_number}. Can't come? Move or cancel: ${link}`, `আগামীকাল: ${d?.name}, ${when}, সিরিয়াল ${digits(lang, a.serial_number)}। আসতে না পারলে সময় বদলান বা বাতিল করুন: ${link}`),
   });
 }
 

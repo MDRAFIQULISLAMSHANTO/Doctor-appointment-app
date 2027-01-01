@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { PLACEHOLDER_DOMAIN } from "@/lib/auth/identity";
+import { checkCode, codesOn, sendCode } from "@/lib/auth/phoneCode";
 import { passwordProblem } from "@/lib/auth/password";
 import { createPatient, numberTaken, readPerson, TAKEN } from "@/lib/patient/signup";
 import { createServiceClient } from "@/lib/supabase/server";
 
 // POST /api/auth/patient/register
-// body: { phone, name, age, gender, password, consent }
-// → { success } or { error, field, code? }
+// body: { phone, name, age, gender, password, consent, code?, lang? }
+// → { success }, { codeSent: true } (send it again with the code), or
+//   { error, field, code? }
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const bad = (error: string, field: string | null, status = 400, code?: string) => NextResponse.json({ error, field, code }, { status });
@@ -23,6 +25,15 @@ export async function POST(req: NextRequest) {
     if (await numberTaken(db, person.phone)) return bad(TAKEN, "phone", 409, "taken");
   } catch {
     return bad("Couldn't make the account. Try again.", null, 500);
+  }
+
+  if (await codesOn(db)) {
+    if (!body.code) {
+      const sent = await sendCode(db, req, person.phone, "signup", body.lang === "bn" ? "bn" : "en");
+      return sent.ok ? NextResponse.json({ codeSent: true }) : bad(sent.error, null, sent.status);
+    }
+    const right = await checkCode(db, person.phone, "signup", body.code);
+    if (!right.ok) return bad(right.error, "code", right.status);
   }
 
   // The number is the sign-in: a placeholder address stands in for an email.

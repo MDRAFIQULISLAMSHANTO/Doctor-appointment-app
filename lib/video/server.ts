@@ -65,7 +65,7 @@ export async function iceServers(): Promise<RTCIceServer[]> {
 
 export async function findRoom(db: Db, room: string) {
   if (!isRoom(room)) return null;
-  const { data } = await db.from("appointments").select("*, doctors(*), patients(name, phone)").eq("video_room", room).eq("visit_type", "online").maybeSingle();
+  const { data } = await db.from("appointments").select("id, doctor_id, patient_id, guest_name, guest_phone, date, time_slot, status, session, serial_number, doctors(name, slug, phone, chamber_phone, theme_color, user_id), patients(name, phone)").eq("video_room", room).eq("visit_type", "online").maybeSingle();
   if (!data) return null;
   const a = data as Row;
   const d = (Array.isArray(a.doctors) ? a.doctors[0] : a.doctors) as Row | null;

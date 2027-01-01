@@ -31,6 +31,11 @@ export const to = (tab: Tab, extra?: Record<string, string>) => {
 
 // What the server says, in Bangla. Anything not listed shows as it came.
 const BN: Record<string, string> = {
+  "Too many codes were sent to this number today. Try again tomorrow.": "আজ এই নম্বরে অনেকবার কোড পাঠানো হয়েছে। কাল আবার চেষ্টা করুন।",
+  "A code was just sent. Wait a minute before asking for another.": "কোড এইমাত্র পাঠানো হয়েছে। এক মিনিট পরে নতুন কোড চান।",
+  "We couldn't send the code. Try again in a minute.": "কোড পাঠানো যায়নি। এক মিনিট পরে আবার চেষ্টা করুন।",
+  "That code is wrong or has expired. Check the latest message, or send a new code.": "কোড ভুল বা সময় শেষ। সর্বশেষ মেসেজ দেখুন, বা নতুন কোড পাঠান।",
+  "You changed your number today. Try again tomorrow.": "আজ একবার নম্বর বদলেছেন। কাল আবার চেষ্টা করুন।",
   "Sign in first.": "আগে সাইন ইন করুন।",
   "Something went wrong. Try again.": "কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।",
   "Check your internet and try again.": "ইন্টারনেট দেখে আবার চেষ্টা করুন।",

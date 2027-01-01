@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { candidateEmails, isPlaceholderEmail, landingFor, roleOf } from "@/lib/auth/identity";
+import { candidateEmails, isPlaceholderEmail, landingFor, phoneOnlyPatient, roleOf } from "@/lib/auth/identity";
+import { checkCode, codesOn } from "@/lib/auth/phoneCode";
+import { createServiceClient } from "@/lib/supabase/server";
 import { passwordProblem } from "@/lib/auth/password";
 import { checkResetToken, RESET_COOKIE } from "@/lib/auth/resetToken";
 
 // POST /api/auth/reset
-// body: { identifier, code, password }   — code from the reset email
+// body: { identifier, code, password }   — code from the reset email or SMS
 // body: { password }                      — after opening the reset link (already signed in)
 // Sets the new password and signs the person in.
 export async function POST(req: NextRequest) {
@@ -20,6 +22,20 @@ export async function POST(req: NextRequest) {
 
   if (code) {
     const email = (await candidateEmails(identifier)).find((e) => !isPlaceholderEmail(e));
+    if (!email) {
+      const db = createServiceClient();
+      const account = (await codesOn(db)) ? await phoneOnlyPatient(identifier) : null;
+      if (account) {
+        const right = await checkCode(db, account.phone, "reset", code);
+        if (!right.ok) return NextResponse.json({ error: right.error }, { status: right.status });
+        const { error: notSaved } = await db.auth.admin.updateUserById(account.userId, { password });
+        if (notSaved) return NextResponse.json({ error: "We couldn't save the password. Try again." }, { status: 400 });
+        const { error: notIn } = await supabase.auth.signInWithPassword({ email: account.email, password });
+        // Whoever else was signed in with the old password isn't any more.
+        if (!notIn) await supabase.auth.signOut({ scope: "others" });
+        return NextResponse.json({ redirect: notIn ? "/login" : landingFor("patient", null) });
+      }
+    }
     if (!email) return NextResponse.json({ error: "Start again: enter your email or phone." }, { status: 400 });
     const { error } = await supabase.auth.verifyOtp({ email, token: code, type: "recovery" });
     if (error) {

@@ -7,6 +7,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, Phone } from "lucide-react";
 import { Alert, Button, ButtonLink, Checkbox, PhoneInput, RadioGroup, SegmentedControl, TextArea, TextInput } from "@/components/ds";
+import { PhoneCode } from "@/components/auth/PhoneCode";
+import { say } from "@/components/patient/shared";
 import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
 import type { Fee } from "@/lib/fees";
@@ -61,6 +63,8 @@ export function BookingFlow({ doctor, today, days, closed, fullMonths, people, i
   const [problem, setProblem] = useState<Problem | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [codeError, setCodeError] = useState("");
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [step, done]);
 
@@ -95,9 +99,11 @@ export function BookingFlow({ doctor, today, days, closed, fullMonths, people, i
     return Object.keys(e).length === 0;
   }
 
-  async function confirm() {
-    if (!date || !slot) return setStep(1);
+  /** False when the code was wrong; everything else is shown on the page. */
+  async function confirm(code?: string): Promise<boolean> {
+    if (!date || !slot) { setStep(1); return true; }
     setBusy(true);
+    setCodeError("");
     setProblem(null);
     const body: Record<string, unknown> = {
       doctor_id: doctor.id, date, time_slot: slot, lang,
@@ -106,25 +112,45 @@ export function BookingFlow({ doctor, today, days, closed, fullMonths, people, i
       problem_text: f.problem, keep_health: f.keep,
     };
     if (f.personId) body.patient_id = f.personId;
-    else Object.assign(body, { guest_name: f.name, guest_phone: cleanPhone(f.phone), guest_age: f.age || null, guest_gender: f.sex || null });
+    else Object.assign(body, { guest_name: f.name, guest_phone: cleanPhone(f.phone), guest_age: f.age || null, guest_gender: f.sex || null, ...(code ? { code } : {}) });
     try {
       const res = await fetch(f.personId ? "/api/appointments" : "/api/appointments/guest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const j = await res.json().catch(() => ({}));
+      if (res.ok && j.codeSent) { setAsking(true); return true; }
+      if (j.code === "code") {
+        if (asking) setCodeError(say(lang, j.error));
+        else setProblem({ kind: "other", text: say(lang, j.error) });
+        return false;
+      }
+      if (res.status >= 500 && asking) { setCodeError(t("Check your internet and try again. Nothing was booked.", "ইন্টারনেট দেখে আবার চেষ্টা করুন। কিছুই বুক হয়নি।")); return false; }
+      setAsking(false);
       if (res.ok && j.appointment) {
-        if (j.appointment.manage_token) { router.push(`/b/${j.appointment.manage_token}?new=1`); return; }
+        if (j.appointment.manage_token) { router.push(`/b/${j.appointment.manage_token}?new=1`); return true; }
         setDone(j.appointment);
-        return;
+        return true;
       }
       if (res.status >= 500) setProblem({ kind: "network" });
       else if (j.field) { setErrors({ [j.field]: j.error }); setStep(2); }
       else if (j.code === "taken" || j.code === "day-closed") { setProblem({ kind: "taken", gone: slot }); setVersion((v) => v + 1); }
       else if (j.code === "too-many") setProblem({ kind: "too-many" });
       else setProblem({ kind: "other", text: j.error || t("Couldn't book it. Try again.", "বুক করা যায়নি। আবার চেষ্টা করুন।") });
+      return true;
     } catch {
-      setProblem({ kind: "network" });
+      if (asking) setCodeError(t("Check your internet and try again.", "ইন্টারনেট দেখে আবার চেষ্টা করুন।"));
+      else setProblem({ kind: "network" });
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  if (asking) {
+    return (
+      <main className="mx-auto w-full max-w-[430px] px-4 pb-16 pt-8">
+        <PhoneCode phone={cleanPhone(f.phone)} button={t("Confirm booking", "বুকিং নিশ্চিত করুন")} busy={busy} error={codeError}
+          onCode={(code) => confirm(code)} onAgain={() => confirm()} onChange={() => { setAsking(false); setStep(2); }} />
+      </main>
+    );
   }
 
   const header = (n: 1 | 2 | 3, title: string, backTo: React.ReactNode) => (
@@ -313,7 +339,7 @@ export function BookingFlow({ doctor, today, days, closed, fullMonths, people, i
             </div>
           )}
 
-          <Button fullWidth className="mt-6" loading={busy} onClick={confirm}>{problem?.kind === "network" ? t("Try again", "আবার চেষ্টা করুন") : t("Confirm booking", "বুকিং নিশ্চিত করুন")}</Button>
+          <Button fullWidth className="mt-6" loading={busy} onClick={() => void confirm()}>{problem?.kind === "network" ? t("Try again", "আবার চেষ্টা করুন") : t("Confirm booking", "বুকিং নিশ্চিত করুন")}</Button>
           <p className="mt-3 text-center text-body-3 text-text-secondary">{t("The chamber may call or text this number about the visit.", "এই ভিজিটের বিষয়ে চেম্বার এই নম্বরে ফোন বা এসএমএস করতে পারে।")}</p>
         </>
       )}

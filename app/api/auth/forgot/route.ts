@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { candidateEmails, isEmail, isPlaceholderEmail, maskEmail } from "@/lib/auth/identity";
+import { candidateEmails, isEmail, isPlaceholderEmail, maskEmail, phoneOnlyPatient } from "@/lib/auth/identity";
+import { codesOn, sendCode } from "@/lib/auth/phoneCode";
+import { phoneText } from "@/lib/i18n";
+import { createServiceClient } from "@/lib/supabase/server";
 
 // POST /api/auth/forgot
 // body: { identifier: email or phone }
 // Emails a 6-digit reset code (the Supabase "Reset password" template must show
 // {{ .Token }}; see docs/SETUP.md). The same email also carries a link, which
-// works too.
+// works too. A patient account without an email gets its code by SMS, when
+// codes are switched on (lib/auth/phoneCode).
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const identifier = typeof body.identifier === "string" ? body.identifier.trim() : "";
@@ -17,6 +21,12 @@ export async function POST(req: NextRequest) {
 
   if (!email) {
     // A phone with no real email on the account: nothing to send a code to.
+    const db = createServiceClient();
+    const account = (await codesOn(db)) ? await phoneOnlyPatient(identifier) : null;
+    if (account) {
+      const sent = await sendCode(db, req, account.phone, "reset", body.lang === "bn" ? "bn" : "en");
+      return sent.ok ? NextResponse.json({ sentTo: phoneText(account.phone), sms: true }) : NextResponse.json({ error: sent.error }, { status: sent.status });
+    }
     if (!isEmail(identifier) && emails.length > 0) {
       return NextResponse.json(
         {

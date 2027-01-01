@@ -4,7 +4,7 @@
 // Opening the link in the email instead lands on step "link" (new password only).
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { MailCheck } from "lucide-react";
+import { MailCheck, MessageSquareText } from "lucide-react";
 import { Alert, Button, OTPInput, TextInput } from "@/components/ds";
 import { authText } from "@/components/auth/messages";
 import { useLang } from "@/components/i18n/LangProvider";
@@ -14,12 +14,13 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 type Step = "ask" | "code" | "link";
 const RESEND_AFTER = 60;
 
-export function ForgotForm() {
+export function ForgotForm({ smsCodes = false }: { smsCodes?: boolean }) {
   const { t, lang } = useLang();
   const router = useRouter();
   const params = useSearchParams();
   const [step, setStep] = useState<Step>(params.get("step") === "link" ? "link" : "ask");
   const [identifier, setIdentifier] = useState(params.get("id") ?? "");
+  const [sms, setSms] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -38,12 +39,13 @@ export function ForgotForm() {
     setError("");
     setBusy(true);
     try {
-      const res = await fetch("/api/auth/forgot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier }) });
+      const res = await fetch("/api/auth/forgot", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ identifier, lang }) });
       const data = await res.json();
       if (!res.ok) {
         setError(authText(lang, data.error ?? "We couldn't send the code. Try again."));
       } else {
         setSentTo(data.sentTo ?? null);
+        setSms(data.sms === true);
         setCode("");
         setStep("code");
         setWait(RESEND_AFTER);
@@ -90,7 +92,7 @@ export function ForgotForm() {
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
           placeholder="you@email.com or 01712-345678"
-          hint={t("The code goes to the email on your account.", "আপনার অ্যাকাউন্টের ইমেইলে কোড যাবে।")}
+          hint={smsCodes ? t("The code goes to the email on your account, or by SMS if there is none.", "আপনার অ্যাকাউন্টের ইমেইলে কোড যাবে, ইমেইল না থাকলে এসএমএসে।") : t("The code goes to the email on your account.", "আপনার অ্যাকাউন্টের ইমেইলে কোড যাবে।")}
         />
         <Button htmlType="submit" size="lg" fullWidth loading={busy} disabled={!identifier.trim()}>
           {t("Send code", "কোড পাঠান")}
@@ -103,9 +105,9 @@ export function ForgotForm() {
     <form onSubmit={save} className="space-y-5" noValidate>
       {step === "code" && (
         <div className="flex items-start gap-3 rounded-16 bg-background-secondary p-4">
-          <MailCheck className="mt-0.5 shrink-0 text-icon-brand" size={20} aria-hidden />
+          {sms ? <MessageSquareText className="mt-0.5 shrink-0 text-icon-brand" size={20} aria-hidden /> : <MailCheck className="mt-0.5 shrink-0 text-icon-brand" size={20} aria-hidden />}
           <p className="text-body-2 text-text-secondary">
-            {t("Code sent to", "কোড পাঠানো হয়েছে:")} <span className="font-medium text-text-primary">{sentTo ?? identifier}</span>{t(". It can take a minute. Check spam too.", "। এক মিনিট লাগতে পারে। স্প্যামও দেখুন।")}
+            {t("Code sent to", "কোড পাঠানো হয়েছে:")} <span className="font-medium text-text-primary">{sentTo ?? identifier}</span>{sms ? t(". It can take a minute.", "। এক মিনিট লাগতে পারে।") : t(". It can take a minute. Check spam too.", "। এক মিনিট লাগতে পারে। স্প্যামও দেখুন।")}
           </p>
         </div>
       )}

@@ -70,6 +70,22 @@ export async function candidateEmails(identifier: string): Promise<string[]> {
   return [...new Set(out)].slice(0, 6);
 }
 
+/**
+ * The one patient account this number opens, if it has no email to send a
+ * code to. Never a doctor's or an assistant's sign-in.
+ */
+export async function phoneOnlyPatient(identifier: string): Promise<{ userId: string; email: string; phone: string } | null> {
+  if (isEmail(identifier)) return null;
+  const phone = phoneVariants(identifier).find((v) => /^01[3-9]\d{8}$/.test(v));
+  if (!phone) return null;
+  const svc = createServiceClient();
+  const { data } = await svc.from("patients").select("user_id").in("phone", phoneVariants(phone)).not("user_id", "is", null).limit(2);
+  if (data?.length !== 1) return null;
+  const { data: auth } = await svc.auth.admin.getUserById(data[0].user_id as string);
+  const email = auth?.user?.email?.toLowerCase() ?? "";
+  return email.endsWith(PLACEHOLDER_DOMAIN) ? { userId: auth!.user!.id, email, phone } : null;
+}
+
 /** What this signed-in user is, decided on the server. */
 export async function roleOf(userId: string, email: string | null | undefined): Promise<Role | null> {
   if (email && process.env.SUPER_ADMIN_EMAIL && email.toLowerCase() === process.env.SUPER_ADMIN_EMAIL.toLowerCase()) return "super_admin";

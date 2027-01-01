@@ -32,7 +32,8 @@ export default async function VideoPage({ params }: { params: Promise<{ room: st
             room, state, date: a.date, time: a.time_slot, today: a.date === clinicNow().date,
             patient: a.guest_name || p?.name || "", phone: String(a.guest_phone || p?.phone || ""),
             doctor: { name: d.name, slug: d.slug, phone: d.chamber_phone || d.phone || null },
-            ticket: a.manage_token ?? null, guest: !a.patient_id, rx: !!count,
+            // The booking's own link stays out: this page's link can also be sent by the chamber.
+            guest: !a.patient_id, rx: !!count,
           }}
         />
       </PublicFrame>

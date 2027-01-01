@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient as createPlainClient } from "@supabase/supabase-js";
 import { isPlaceholderEmail, PLACEHOLDER_DOMAIN } from "@/lib/auth/identity";
+import { checkCode, codesOn, sendCode } from "@/lib/auth/phoneCode";
 import { fail, getAccount, signedOut } from "@/lib/patient/portal";
 import { numberTaken, TAKEN } from "@/lib/patient/signup";
 import { has014 } from "@/lib/schema";
@@ -8,7 +9,7 @@ import { queueSms } from "@/lib/sms";
 import { bdMobile } from "@/lib/staff";
 import { digits, phoneText } from "@/lib/i18n";
 
-// POST /api/auth/phone  body: { phone, password } → { phone }
+// POST /api/auth/phone  body: { phone, password, code? } → { phone } or { codeSent }
 // A patient changes the number they sign in with. Bookings, visits and the
 // Patient ID stay the same. The password is asked again, and the old number is
 // told, so a phone left unlocked can't quietly lose its account. At most one
@@ -38,6 +39,18 @@ export async function POST(req: NextRequest) {
   }
 
   const { data: was } = await acc.svc.from("patients").select("sms_language, phone_changed_at").eq("id", acc.me.id).maybeSingle();
+  const limit = () => fail("You changed your number today. Try again tomorrow.", 429);
+  if (await codesOn(acc.svc)) {
+    // No code for a change that can't happen today.
+    if (was?.phone_changed_at && Date.now() - new Date(was.phone_changed_at).getTime() < 86_400_000) return limit();
+    const purpose = `change:${acc.user.id}`;
+    if (!body?.code) {
+      const sent = await sendCode(acc.svc, req, phone, purpose, body?.lang === "bn" ? "bn" : "en");
+      return sent.ok ? NextResponse.json({ codeSent: true }) : fail(sent.error, sent.status);
+    }
+    const right = await checkCode(acc.svc, phone, purpose, body.code);
+    if (!right.ok) return fail(right.error, right.status);
+  }
   // The day's limit is part of the update, so two requests at once can't both pass.
   const { data: changed, error } = await acc.svc.from("patients")
     .update({ phone, phone_changed_at: new Date().toISOString() })
@@ -45,7 +58,7 @@ export async function POST(req: NextRequest) {
     .or(`phone_changed_at.is.null,phone_changed_at.lt.${new Date(Date.now() - 86_400_000).toISOString()}`)
     .select("id").maybeSingle();
   if (error) return error.code === "23505" ? taken() : fail("Couldn't change the number. Try again.", 500);
-  if (!changed) return fail("You changed your number today. Try again tomorrow.", 429);
+  if (!changed) return limit();
 
   // Accounts without an email sign in through an address made from the number.
   if (isPlaceholderEmail(acc.user.email)) {
