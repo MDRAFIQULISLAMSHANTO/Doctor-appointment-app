@@ -3,9 +3,8 @@
 // with one tap, and a chat for quick clinical questions. Only clinical details
 // are sent (never the patient's name, phone or ID); the doctor decides.
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Check, MessageCircle, Plus, RefreshCw, Send, Sparkles, X } from "lucide-react";
-import { Alert, Button, Modal } from "@/components/ds";
+import { Alert, Button, ButtonLink, Modal, Skeleton } from "@/components/ds";
 import { useLang } from "@/components/i18n/LangProvider";
 import { cx } from "@/lib/cx";
 import type { AiSuggestions } from "@/lib/ai/models";
@@ -89,6 +88,8 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+const card = "flex flex-col gap-3 rounded-16 border border-border-brand bg-background-secondary p-4";
+
 export function AiBar({
   context,
   added,
@@ -119,24 +120,39 @@ export function AiBar({
     }
   }
 
-  if (configured === null) return null;
+  const title = (
+    <h3 id="rx-ai" className="flex items-center gap-2 text-label-2 font-semibold text-text-primary">
+      <Sparkles size={18} aria-hidden className="shrink-0 text-icon-brand" /> {t("AI help", "AI সহায়তা")}
+    </h3>
+  );
+  if (configured === null) return <section aria-labelledby="rx-ai" aria-busy className={card}>{title}<Skeleton className="h-9 w-56 max-w-full" /></section>;
   if (!configured) {
     return (
-      <p className="flex items-center gap-1.5 text-body-3 text-text-tertiary">
-        <Sparkles size={14} aria-hidden /> {t("AI suggestions are off.", "AI পরামর্শ বন্ধ আছে।")}{" "}
-        <Link href="/doctor/settings#ai" className="font-medium text-text-brand hover:underline">{t("Set up AI", "AI চালু করুন")}</Link>
-      </p>
+      <section aria-labelledby="rx-ai" className={cx(card, "sm:flex-row sm:items-center sm:justify-between")}>
+        <div className="min-w-0">
+          {title}
+          <p className="mt-1 text-body-2 text-text-secondary">{t("Suggests diagnoses, medicines, tests and advice from the complaints, and answers your questions. You choose what goes on the prescription.", "সমস্যা দেখে রোগ, ওষুধ, পরীক্ষা ও পরামর্শ সাজেস্ট করে, প্রশ্নের উত্তরও দেয়। প্রেসক্রিপশনে কী যাবে, আপনি ঠিক করবেন।")}</p>
+        </div>
+        <ButtonLink href="/doctor/settings#ai" size="sm" className="shrink-0 max-sm:w-full">{t("Set up AI", "AI চালু করুন")}</ButtonLink>
+      </section>
     );
   }
 
   const empty = result && !result.diagnoses.length && !result.investigations.length && !result.medicines.length && !result.advice.length && !result.warnings.length;
 
   return (
-    <section aria-label={t("AI assistant", "AI সহকারী")} className="flex flex-col gap-3">
+    <section aria-labelledby="rx-ai" className={card}>
+      <div>
+        {title}
+        <p className="mt-1 text-body-3 text-text-secondary">
+          {canSuggest || result
+            ? t("Tap a suggestion to add it. Check it before printing.", "যোগ করতে পরামর্শে চাপুন। প্রিন্টের আগে দেখে নিন।")
+            : t("Write the complaints or a diagnosis above to get suggestions.", "পরামর্শ পেতে উপরে সমস্যা বা রোগ লিখুন।")}
+        </p>
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <Button
           size="sm"
-          variant="secondary"
           leftIcon={<Sparkles size={16} aria-hidden />}
           loading={busy}
           disabled={busy || !canSuggest}
@@ -145,20 +161,18 @@ export function AiBar({
         >
           {busy ? t("Thinking…", "ভাবছে…") : result ? t("Suggest again", "আবার সাজেস্ট করুন") : t("Suggest with AI", "AI দিয়ে সাজেস্ট")}
         </Button>
-        <Button size="sm" variant="ghost" leftIcon={<MessageCircle size={16} aria-hidden />} onClick={() => setChatOpen(true)}>
+        <Button size="sm" variant="secondary" leftIcon={<MessageCircle size={16} aria-hidden />} onClick={() => setChatOpen(true)}>
           {t("Ask AI", "AI-কে জিজ্ঞাসা")}
         </Button>
-        {!canSuggest && !result && <span className="text-body-3 text-text-tertiary">{t("Write the complaints first, then ask for suggestions.", "আগে সমস্যা লিখুন, তারপর পরামর্শ চান।")}</span>}
       </div>
 
       {error && <Alert status="error" title={t("No suggestions", "পরামর্শ আসেনি")} description={error} onDismiss={() => setError("")} />}
 
       {result && (
-        <div className="rounded-16 border border-border-tertiary bg-background-secondary p-3.5" aria-live="polite">
+        <div className="rounded-16 border border-border-tertiary bg-background-primary p-3.5" aria-live="polite">
           <div className="mb-3 flex items-center justify-between gap-2">
             <p className="flex items-center gap-1.5 text-label-3 font-semibold text-text-primary">
               <Sparkles size={15} aria-hidden className="text-icon-brand" /> {t("Suggestions", "পরামর্শ")}
-              <span className="font-normal text-text-tertiary max-sm:hidden">{t("· tap to add, check before printing", "· চাপ দিয়ে যোগ করুন, প্রিন্টের আগে দেখে নিন")}</span>
             </p>
             <span className="flex gap-1">
               <Button size="xs" variant="ghost" iconOnly label={t("Suggest again", "আবার সাজেস্ট করুন")} leftIcon={<RefreshCw size={15} />} onClick={suggest} disabled={busy} />
