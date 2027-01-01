@@ -5,14 +5,13 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { codesOn } from "@/lib/auth/phoneCode";
 import { pick } from "@/lib/i18n";
 import { getLang } from "@/lib/i18n-server";
-import { createServiceClient } from "@/lib/supabase/server";
 import { ForgotForm } from "./ForgotForm";
 
 export const metadata: Metadata = { title: "Reset password" };
 
 export default async function ForgotPasswordPage() {
   const lang = await getLang();
-  const smsCodes = await codesOn(createServiceClient());
+  const smsCodes = codesOn();
   return (
     <AuthShell
       title={pick(lang, "Choose a new password", "নতুন পাসওয়ার্ড নিন")}

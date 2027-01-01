@@ -2,13 +2,14 @@
 // Used for patient sign-up, changing the number, a new password for accounts
 // without an email, and (if switched on) bookings without an account.
 //
-// Off unless SMS_CODES=on, an SMS gateway is set up and migration 016 is in;
-// bookings also need BOOKING_CODES=on. Only a keyed hash of the code is kept.
+// Off unless SMS_CODES=on and an SMS gateway is set up; bookings also need
+// BOOKING_CODES=on. Once on, a code is always asked for: if the table from
+// migration 016 is missing or the database is down, sending fails and nothing
+// goes through unproven. Only a keyed hash of the code is kept.
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { digits, type Lang } from "@/lib/i18n";
-import { has016 } from "@/lib/schema";
 import { send, smsConfigured } from "@/lib/sms";
 import type { createServiceClient } from "@/lib/supabase/server";
 
@@ -20,11 +21,8 @@ const A_DAY_PER_NUMBER = 5;
 const A_DAY_PER_VISITOR = 20;
 const DAY_MS = 86_400_000;
 
-export async function codesOn(db: Db, forBooking = false) {
-  if (process.env.SMS_CODES !== "on" || !smsConfigured()) return false;
-  if (forBooking && process.env.BOOKING_CODES !== "on") return false;
-  return has016(db);
-}
+export const codesOn = (forBooking = false) =>
+  process.env.SMS_CODES === "on" && smsConfigured() && (!forBooking || process.env.BOOKING_CODES === "on");
 
 const secret = () => process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const mac = (text: string) => createHmac("sha256", `phone-code:${secret()}`).update(text).digest("base64url");
@@ -47,8 +45,10 @@ export async function sendCode(db: Db, req: NextRequest, phone: string, purpose:
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const ip_hash = visitor(req);
   // Written down before counting, so several asked for at once can't slip past.
+  // It starts out expired: a code only works once it was really sent, so asking
+  // again and again never opens more chances to guess.
   const { data: row, error } = await db.from("phone_codes")
-    .insert({ phone, purpose, code_hash: mac(`${phone}|${purpose}|${code}`), ip_hash, expires_at: new Date(now + MINUTES * 60_000).toISOString() })
+    .insert({ phone, purpose, code_hash: mac(`${phone}|${purpose}|${code}`), ip_hash, expires_at: new Date(0).toISOString() })
     .select("id").single();
   if (error || !row) return { ok: false, error: NOT_SENT, status: 500 };
   const undo = async (message: string, status: number): Promise<CodeResult> => {
@@ -70,6 +70,8 @@ export async function sendCode(db: Db, req: NextRequest, phone: string, purpose:
     : `Your BookMyDoc code is ${code}. It works for ${MINUTES} minutes. Don't share it with anyone.`;
   const sent = await send(phone, body);
   if (!sent.ok) return undo(NOT_SENT, 502);
+  const { error: notLive } = await db.from("phone_codes").update({ expires_at: new Date(Date.now() + MINUTES * 60_000).toISOString() }).eq("id", row.id);
+  if (notLive) return { ok: false, error: NOT_SENT, status: 500 };
   // Codes older than the limits look back are no use to anyone.
   await db.from("phone_codes").delete().lt("created_at", since);
   return { ok: true };

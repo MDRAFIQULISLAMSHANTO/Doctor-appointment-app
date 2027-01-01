@@ -83,7 +83,14 @@ export async function phoneOnlyPatient(identifier: string): Promise<{ userId: st
   if (data?.length !== 1) return null;
   const { data: auth } = await svc.auth.admin.getUserById(data[0].user_id as string);
   const email = auth?.user?.email?.toLowerCase() ?? "";
-  return email.endsWith(PLACEHOLDER_DOMAIN) ? { userId: auth!.user!.id, email, phone } : null;
+  // One sign-in can be both: a doctor or assistant resets another way.
+  if (!email.endsWith(PLACEHOLDER_DOMAIN) || (await roleOf(auth!.user!.id, email)) !== "patient") return null;
+  const [doctor, staff] = await Promise.all([
+    svc.from("doctors").select("id").eq("user_id", auth!.user!.id).limit(1),
+    svc.from("clinic_staff").select("id").eq("user_id", auth!.user!.id).eq("status", "active").limit(1),
+  ]);
+  if (doctor.error || doctor.data?.length || staff.error || staff.data?.length) return null;
+  return auth?.user ? { userId: auth.user.id, email, phone } : null;
 }
 
 /** What this signed-in user is, decided on the server. */

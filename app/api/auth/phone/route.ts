@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   const { data: was } = await acc.svc.from("patients").select("sms_language, phone_changed_at").eq("id", acc.me.id).maybeSingle();
   const limit = () => fail("You changed your number today. Try again tomorrow.", 429);
-  if (await codesOn(acc.svc)) {
+  if (codesOn()) {
     // No code for a change that can't happen today.
     if (was?.phone_changed_at && Date.now() - new Date(was.phone_changed_at).getTime() < 86_400_000) return limit();
     const purpose = `change:${acc.user.id}`;

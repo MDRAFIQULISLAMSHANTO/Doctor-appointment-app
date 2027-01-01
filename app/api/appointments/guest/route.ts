@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const age = Number.parseInt(String(body.guest_age ?? ""), 10);
 
   const db = createServiceClient();
-  const ask = (await codesOn(db, true)) && !isProven(req.cookies.get(PROVEN_COOKIE)?.value, phone);
+  const ask = codesOn(true) && !isProven(req.cookies.get(PROVEN_COOKIE)?.value, phone);
   if (ask) {
     if (!body.code) {
       const sent = await sendCode(db, req, phone, "booking", bn ? "bn" : "en");

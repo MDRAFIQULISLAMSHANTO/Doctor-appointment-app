@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     const email = (await candidateEmails(identifier)).find((e) => !isPlaceholderEmail(e));
     if (!email) {
       const db = createServiceClient();
-      const account = (await codesOn(db)) ? await phoneOnlyPatient(identifier) : null;
+      const account = codesOn() ? await phoneOnlyPatient(identifier) : null;
       if (account) {
         const right = await checkCode(db, account.phone, "reset", code);
         if (!right.ok) return NextResponse.json({ error: right.error }, { status: right.status });

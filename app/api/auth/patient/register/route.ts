@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     return bad("Couldn't make the account. Try again.", null, 500);
   }
 
-  if (await codesOn(db)) {
+  if (codesOn()) {
     if (!body.code) {
       const sent = await sendCode(db, req, person.phone, "signup", body.lang === "bn" ? "bn" : "en");
       return sent.ok ? NextResponse.json({ codeSent: true }) : bad(sent.error, null, sent.status);

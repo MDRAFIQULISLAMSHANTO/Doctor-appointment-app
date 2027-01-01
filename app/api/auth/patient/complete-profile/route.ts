@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return failed();
   }
-  if (await codesOn(db)) {
+  if (codesOn()) {
     const purpose = `profile:${user.id}`;
     if (!body.code) {
       const sent = await sendCode(db, req, read.person.phone, purpose, body.lang === "bn" ? "bn" : "en");

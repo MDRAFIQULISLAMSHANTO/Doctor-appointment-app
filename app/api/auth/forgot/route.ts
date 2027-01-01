@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   if (!email) {
     // A phone with no real email on the account: nothing to send a code to.
     const db = createServiceClient();
-    const account = (await codesOn(db)) ? await phoneOnlyPatient(identifier) : null;
+    const account = codesOn() ? await phoneOnlyPatient(identifier) : null;
     if (account) {
       const sent = await sendCode(db, req, account.phone, "reset", body.lang === "bn" ? "bn" : "en");
       return sent.ok ? NextResponse.json({ sentTo: phoneText(account.phone), sms: true }) : NextResponse.json({ error: sent.error }, { status: sent.status });
