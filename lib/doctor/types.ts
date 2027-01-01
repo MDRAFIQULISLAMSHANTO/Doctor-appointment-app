@@ -42,6 +42,8 @@ export type Visit = {
   cancelled_by?: string | null;
   needs_new_day?: boolean;
   walk_in?: boolean;
+  /** A video visit with its own link. */
+  video?: boolean;
   patient: Patient | null;
   has_rx?: boolean;
 };

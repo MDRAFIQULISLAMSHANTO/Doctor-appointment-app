@@ -38,3 +38,24 @@ export async function has014(db: Db) {
   ok14 = checks.every((c) => !c.error);
   return ok14;
 }
+
+let ok16 = false;
+let last16 = 0;
+/** Migration 016: video visits, codes by SMS, working offline. */
+export async function has016(db: Db) {
+  if (ok16) return true;
+  if (Date.now() - last16 < 15_000) return false;
+  last16 = Date.now();
+  const checks = await Promise.all([
+    has012(db).then((yes) => ({ error: yes ? null : true })),
+    db.from("video_calls").select("appointment_id").limit(1),
+    db.from("phone_codes").select("id").limit(1),
+    db.from("sync_conflicts").select("id").limit(1),
+    db.from("held_changes").select("id").limit(1),
+    db.from("chamber_devices").select("device").limit(1),
+    db.from("device_changes").select("ref").limit(1),
+    db.from("appointments").select("reminded_for").limit(1),
+  ]);
+  ok16 = checks.every((c) => !c.error);
+  return ok16;
+}

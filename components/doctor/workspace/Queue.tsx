@@ -167,7 +167,7 @@ export function Queue({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-label-3 font-medium text-text-primary">{v.patient?.name ?? t("Patient", "রোগী")}{v.emergency && <span className="ml-1.5 text-label-4 text-status-error-dark">{t("Emergency", "জরুরি")}</span>}</span>
                   <span className="block truncate text-body-3 text-text-secondary">
-                    {[time(lang, v.time_slot), ageSexLabel(lang, v.patient?.age, v.patient?.gender), v.problem_text].filter(Boolean).join(" · ")}
+                    {[time(lang, v.time_slot), v.video && t("video", "ভিডিও"), ageSexLabel(lang, v.patient?.age, v.patient?.gender), v.problem_text].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {v.status === "scheduled" && date === today ? (

@@ -174,7 +174,7 @@ async function move(a: Actor, v: Row, date: unknown, slot: unknown): Promise<Don
   const held = await holdSlot(db, ctx.doctor.id, date, slot);
   if (!held.ok) return held;
   const patch: Row = { date: held.date, time_slot: held.slot, status: "scheduled", checked_in_at: null, serial_number: await nextSerial(db, ctx.doctor.id, held.date, held.session, v12) };
-  if (v12) Object.assign(patch, { session: held.session, needs_new_day: false, called_at: null, cancel_reason: null, cancelled_by: null, cancelled_at: null });
+  if (v12) Object.assign(patch, { session: held.session, ...(v.video_room ? { video_room: newToken() } : {}), needs_new_day: false, called_at: null, cancel_reason: null, cancelled_by: null, cancelled_at: null });
   // The chamber's own move doesn't use up the patient's two moves.
   const { data, error } = await db.from("appointments").update(patch).eq("id", v.id).eq("doctor_id", ctx.doctor.id).eq("status", v.status).eq("date", v.date).select("id");
   if (error || !data?.length) {
@@ -270,7 +270,8 @@ function simple(action: string, now: string): { from: string[]; patch: Row; v12?
   switch (action) {
     case "check-in": return { from: ["scheduled", "no-show"], patch: { status: "checked-in", checked_in_at: now } };
     case "undo-check-in": return { from: ["checked-in"], patch: { status: "scheduled", checked_in_at: null } };
-    case "no-show": return { from: ["scheduled", "checked-in"], patch: { status: "no-show" } };
+    // From "in-consultation": a video patient who never joined.
+    case "no-show": return { from: ["scheduled", "checked-in", "in-consultation"], patch: { status: "no-show" } };
     case "undo-no-show": return { from: ["no-show"], patch: { status: "scheduled" } };
     case "call": return { from: ["checked-in"], patch: { called_at: now }, v12: true };
     case "uncall": return { from: ["checked-in"], patch: { called_at: null }, v12: true };

@@ -233,6 +233,7 @@ export function VisitPage({ data, id, reload }: { data: Data; id: string; reload
             {online && <Fact last label={t("Where", "কোথায়")}>{t("Video visit. The doctor contacts you at your time.", "ভিডিও ভিজিট। আপনার সময়ে চিকিৎসক যোগাযোগ করবেন।")}</Fact>}
           </dl>
           <div className="flex flex-wrap gap-2">
+            {online && v.token && <ButtonLink size="sm" href={`/b/${v.token}`}>{t("Open the video visit", "ভিডিও ভিজিট খুলুন")}</ButtonLink>}
             {!online && where && <ButtonLink variant="secondary" size="sm" target="_blank" rel="noreferrer" href={d?.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where)}`} leftIcon={<Navigation size={16} aria-hidden />}>{t("Get directions", "পথ দেখুন")}</ButtonLink>}
             {tel && <ButtonLink variant="secondary" size="sm" href={`tel:${tel}`} leftIcon={<Phone size={16} aria-hidden />}>{t("Call chamber", "চেম্বারে ফোন")}</ButtonLink>}
           </div>

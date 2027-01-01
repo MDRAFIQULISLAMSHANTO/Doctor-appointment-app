@@ -13,8 +13,8 @@ import type { PublicDoctor } from "@/lib/booking/public";
 import { PATIENT_REASONS } from "./reasons";
 import { ageSexLabel, digits, longDate, phoneText, taka, time } from "@/lib/i18n";
 
-export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving, signedIn }: {
-  token: string; ticket: TicketData; doctor: PublicDoctor; fresh: boolean; moved: boolean; smsOn: boolean; serving: number | null; signedIn: boolean;
+export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving, signedIn, videoReady }: {
+  token: string; ticket: TicketData; doctor: PublicDoctor; fresh: boolean; moved: boolean; smsOn: boolean; serving: number | null; signedIn: boolean; videoReady: boolean;
 }) {
   const { t, lang } = useLang();
   const why = reasonText(lang, k.cancelReason);
@@ -27,6 +27,7 @@ export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving,
   const [err, setErr] = useState<string | null>(null);
   const where = [doctor.chamber, doctor.address].filter(Boolean).join(", ");
   const live = k.state === "upcoming" || k.state === "today";
+  const videoOn = videoReady && !!k.video_room;
   const pay = k.online && doctor.online_pay;
 
   async function cancel() {
@@ -100,8 +101,9 @@ export function Ticket({ token, ticket: k, doctor, fresh, moved, smsOn, serving,
             <Alert
               className="mt-6"
               status="information"
-              title={t("Be ready a few minutes before", "কয়েক মিনিট আগে তৈরি থাকুন")}
-              description={t(`The doctor calls you on video at your time. If video doesn't work, the doctor phones you on ${phoneText(k.patient.phone)}.`, `আপনার সময়ে চিকিৎসক ভিডিও কল করবেন। ভিডিও না চললে ${phoneText(k.patient.phone)} নম্বরে ফোন করবেন।`)}
+              title={t("You don't need an app", "কোনো অ্যাপ লাগবে না")}
+              description={t(`${videoOn ? "Open the video page a few minutes before your time. " : "The doctor calls you on video at your time. "}If video doesn't work, the doctor phones you on ${phoneText(k.patient.phone)}.`, `${videoOn ? "সময়ের কয়েক মিনিট আগে ভিডিও পেজটি খুলুন।" : "আপনার সময়ে চিকিৎসক ভিডিও কল করবেন।"} ভিডিও না চললে ${phoneText(k.patient.phone)} নম্বরে ফোন করবেন।`)}
+              action={videoOn ? <ButtonLink size="sm" href={`/v/${k.video_room}`}>{k.state === "today" ? t("Join the video visit", "ভিডিও ভিজিটে যোগ দিন") : t("Check your camera and sound", "ক্যামেরা ও শব্দ দেখে নিন")}</ButtonLink> : undefined}
             />
           )}
 

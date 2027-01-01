@@ -111,6 +111,21 @@ export async function notifyBooked(db: Db, appointmentId: string, asked: Lang) {
   await queueSms(db, { doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "booked", body });
 }
 
+/** The doctor is ready (or the link got lost): the video link itself. */
+export async function notifyVideo(db: Db, appointmentId: string, asked: Lang) {
+  const x = await load(db, appointmentId);
+  if (!x?.a.video_room) return;
+  const { a, d, phone } = x;
+  const lang = x.own ?? asked;
+  const link = `${SITE}/v/${a.video_room}`;
+  await queueSms(db, {
+    doctor_id: a.doctor_id, appointment_id: a.id, to: phone, kind: "video",
+    body: a.status === "in-consultation"
+      ? pick(lang, `${d?.name} is ready to see you by video. Open ${link}`, `${d?.name} ভিডিওতে আপনার অপেক্ষায় আছেন। খুলুন: ${link}`)
+      : pick(lang, `Your video visit with ${d?.name}: ${longDate(lang, a.date)}, ${time(lang, a.time_slot)}. Open ${link}`, `${d?.name}-এর সাথে ভিডিও ভিজিট: ${longDate(lang, a.date)}, ${time(lang, a.time_slot)}। খুলুন: ${link}`),
+  });
+}
+
 /** Moved by the patient or the chamber. */
 export async function notifyMoved(db: Db, appointmentId: string, asked: Lang, byChamber: boolean) {
   const x = await load(db, appointmentId);

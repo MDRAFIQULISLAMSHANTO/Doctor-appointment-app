@@ -12,6 +12,7 @@ import { viewerOf } from "@/lib/booking/viewer";
 import { brandStyle } from "@/lib/brand";
 import { getLang } from "@/lib/i18n-server";
 import { smsConfigured } from "@/lib/sms";
+import { has016 } from "@/lib/schema";
 import { createServiceClient } from "@/lib/supabase/server";
 
 type Props = { params: Promise<{ token: string }>; searchParams: Promise<{ new?: string; moved?: string }> };
@@ -40,6 +41,7 @@ export default async function BookingTicket({ params, searchParams }: Props) {
           moved={q.moved === "1"}
           smsOn={smsConfigured()}
           serving={status?.kind === "now" ? status.serving : null}
+          videoReady={await has016(db)}
           signedIn={viewer.kind === "patient"}
         />
       </PublicFrame>

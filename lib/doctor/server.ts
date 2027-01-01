@@ -148,6 +148,7 @@ export function toVisit(a: Row, profile?: Profile | null): Visit {
     cancelled_by: a.cancelled_by ?? null,
     needs_new_day: a.needs_new_day === true,
     walk_in: a.is_manual === true,
+    video: a.visit_type === "online" && !!a.video_room,
     patient,
   };
 }

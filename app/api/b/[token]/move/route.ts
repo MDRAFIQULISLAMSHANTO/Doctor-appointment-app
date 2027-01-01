@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { freeSlot } from "@/lib/booking/desk";
 import { CHANGE_CUTOFF_MINUTES, MAX_MOVES, findByToken, minutesUntil } from "@/lib/booking/manage";
-import { daySlots } from "@/lib/booking/server";
+import { daySlots, newToken } from "@/lib/booking/server";
 import { BOOK_AHEAD_DAYS, clinicNow, isIsoDate, plusDays, sessionOfTime } from "@/lib/booking/slots";
 import { fullMonths, monthOf } from "@/lib/plans";
 import { notifyMoved } from "@/lib/sms";
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   // must not leave a time held for nobody.
   const { data: moved, error } = await db
     .from("appointments")
-    .update({ date, time_slot: slot, session, serial_number: (last?.serial_number ?? 0) + 1, moved_count: Number(a.moved_count ?? 0) + 1, needs_new_day: false })
+    .update({ date, time_slot: slot, session, serial_number: (last?.serial_number ?? 0) + 1, moved_count: Number(a.moved_count ?? 0) + 1, needs_new_day: false, ...(a.video_room ? { video_room: newToken() } : {}) })
     .eq("id", a.id)
     .eq("status", "scheduled")
     .eq("date", a.date)

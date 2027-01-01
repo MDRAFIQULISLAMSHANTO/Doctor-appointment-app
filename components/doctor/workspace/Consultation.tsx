@@ -9,6 +9,7 @@ import { isoDate, nowSlot } from "@/lib/doctor/format";
 import { dateOnly, digits } from "@/lib/i18n";
 import { printPrescription, type PrintDoctor } from "@/lib/doctor/printRx";
 import type { Medicine, Patient, PatientHistory, Prescription, Visit, VisitStatus } from "@/lib/doctor/types";
+import { DoctorVideo, VideoStart } from "@/components/video/DoctorVideo";
 import { useDoctor } from "../DoctorContext";
 import { History } from "./History";
 import { PatientHeader } from "./PatientHeader";
@@ -100,6 +101,7 @@ export function Consultation({
           onChanged={() => { onRefresh(visit); setTick((x) => x + 1); }}
         />
       )}
+      {visit?.video && visit.date === isoDate() && (visit.status === "scheduled" || visit.status === "checked-in") && <VideoStart visit={visit} onStart={() => onStatus(visit, "in-consultation")} />}
       {loading ? (
         <div className="space-y-4 p-5">
           <Skeleton className="h-10" /><Skeleton className="h-24" /><Skeleton className="h-24" />
@@ -112,6 +114,7 @@ export function Consultation({
           patient={patient}
           history={history}
           hasNext={hasNext}
+          onStatus={onStatus}
           onSaved={async (v, mode) => {
             onSaved(v, mode);
             setTick((t) => t + 1);
@@ -159,6 +162,7 @@ function Body({
   patient,
   history,
   hasNext,
+  onStatus,
   onSaved,
 }: {
   draftKey: string;
@@ -166,6 +170,7 @@ function Body({
   patient: Patient;
   history: Loaded | null;
   hasNext: boolean;
+  onStatus: (visit: Visit, status: VisitStatus) => void;
   onSaved: (v: Visit, mode: SaveMode) => Promise<void>;
 }) {
   const { doctor } = useDoctor();
@@ -321,6 +326,17 @@ function Body({
 
   return (
     <div className="flex flex-1 flex-col xl:flex-row">
+      {/* On a phone the video sits above the prescription; on a wide screen, above the history. */}
+      <div className="max-xl:contents xl:order-last xl:flex xl:w-[320px] xl:shrink-0 xl:flex-col xl:border-l xl:border-border-tertiary xl:bg-background-secondary">
+      {visit?.video && visit.status === "in-consultation" && (
+        <div className="order-first border-b border-border-tertiary bg-background-secondary max-xl:mx-auto max-xl:w-full max-xl:max-w-[480px]">
+          <DoctorVideo visit={visit} doctor={doctor.name} onLater={() => onStatus(visit, "checked-in")} onNoShow={() => onStatus(visit, "no-show")} />
+        </div>
+      )}
+      <aside className={tab === "history" ? "order-last bg-background-secondary" : "hidden bg-background-secondary xl:block"}>
+        <div className="xl:sticky xl:top-0 xl:max-h-[calc(100dvh-56px)] xl:overflow-y-auto">{historyPanel}</div>
+      </aside>
+      </div>
       <div className="border-b border-border-tertiary bg-background-primary px-4 py-2 xl:hidden">
         <SegmentedControl
           label={t("View", "দেখুন")}
@@ -333,9 +349,6 @@ function Body({
       <div className={tab === "rx" ? "min-w-0 flex-1 bg-background-primary" : "hidden min-w-0 flex-1 bg-background-primary xl:block"}>
         <RxWriter form={form} setForm={setForm} onSave={save} saving={saving} draftNote={draftNote} canNext={hasNext} patient={patient} past={past} />
       </div>
-      <aside className={tab === "history" ? "bg-background-secondary xl:w-[320px] xl:shrink-0 xl:border-l xl:border-border-tertiary" : "hidden bg-background-secondary xl:block xl:w-[320px] xl:shrink-0 xl:border-l xl:border-border-tertiary"}>
-        <div className="xl:sticky xl:top-0 xl:max-h-[calc(100dvh-56px)] xl:overflow-y-auto">{historyPanel}</div>
-      </aside>
     </div>
   );
 }
